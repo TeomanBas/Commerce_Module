@@ -22,7 +22,7 @@ git remote -v
 git status
 ```
 
-Private depo erişimi güvenli Git kimlik doğrulaması ile sağlanır. Sırlar kaynak kod veya komut geçmişine eklenmez. Docker Compose, PHP ve MariaDB sürümleri CM-002'de gerçek kurulum testlerine göre belirlenir. Mevcut örnek Docker dosyaları doğrulanmadan üretim ortamı için kullanılmaz.
+Private depo erişimi güvenli Git kimlik doğrulaması ile sağlanır. Sırlar kaynak kod veya komut geçmişine eklenmez. CM-002 yerel Docker ortamı ve kurulum adımları: [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Sürüm ailelerinin gerçek kurulum doğrulaması tamamlanmadan üretim ortamı için kullanılması önerilmez.
 
 ## Görev akışı
 1. GitHub Issue'da teknik amaç ve kabul kriterleri oluştur.

@@ -15,7 +15,7 @@ Orijinal OpenCart updater, resmi yükleme paketlerini mevcut dosyaların üzerin
 6. Maintainer onayı ve uygun sürüm kontrolünden sonra paketle.
 
 ## Yükseltme hedefi
-Doğrulanmış sürümden paket üretilecek. Paket bütünlüğü/imza doğrulaması, sürüm uyumluluğu, bakım modu, dosya ve veritabanı yedeği, kontrollü migration, smoke test ve kod/veri geri dönüşü birlikte tasarlanacaktır. Üretim kimlik bilgileri ve kullanıcı verileri sürüm paketine dahil edilmez. Otomatik updater henüz geliştirilmedi.
+Doğrulanmış sürümden paket üretilecek. Paket bütünlüğü/imza doğrulaması, sürüm uyumluluğu, bakım modu, dosya ve veritabanı yedeği, kontrollü migration, smoke test ve kod/veri geri dönüşü birlikte tasarlanacaktır. Üretim kimlik bilgileri ve kullanıcı verileri sürüm paketine dahil edilmez. CM-010 hedefi: yönetim paneli, TeomanBas/Commerce_Module deposundaki onaylı GitHub Release sürümlerinden üretilen paketleri alır; herhangi bir branch'in anlık kaynak kodu veya orijinal OpenCart dağıtımı güncelleme kaynağı değildir. Private depo erişimi için imzalı paketleri sunan kontrollü bir dağıtım katmanı veya dar kapsamlı yetkilendirme ayrı tasarlanır. Kurulumlara geniş yetkili GitHub token'ı gömülmez. Paket içindeki görünür ürün kimliği Commerce_Module'a ait olacak; yasal lisans ve kaynak bildirimleri korunacaktır. Otomatik updater henüz geliştirilmedi.
 
 ## Harici yama kayıtları
 | Kaynak / commit | Etkilenen bileşen | Karar | Test / sürüm |
