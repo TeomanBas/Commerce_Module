@@ -4,7 +4,7 @@ Bağımsız kurulabilen, modüler ve genişletilebilir PHP e-ticaret uygulaması
 
 ## Durum
 
-Geliştirme temeli hazırlanıyor. Yerel çalışma ortamı, otomatik testler ve bağımsız sürüm mekanizması henüz doğrulanmadı.
+Geliştirme temeli ve yerel Docker ortamı hazırlanmıştır. Yerel kurulum, mağaza ve yönetim oturumunun çalıştığı bildirildi; kapsamlı kabul testleri, otomatik testler ve bağımsız sürüm mekanizması henüz tamamlanmadı.
 
 ## Teknik temel
 
@@ -12,6 +12,12 @@ Geliştirme temeli hazırlanıyor. Yerel çalışma ortamı, otomatik testler ve
 - MVC-L, extension ve event mekanizmaları
 - Web uygulaması kökü: `upload/`
 - Kaynak başlangıcı: OpenCart 4.1.0.4, commit `3b0597ec91cae3de040a63fee3834a6d910372ea`
+
+## Hızlı başlangıç ve test
+
+- [Adım adım yerel geliştirme kılavuzu](docs/commerce/DEVELOPMENT_GUIDE.md)
+- [Bağımsız Pull Request test kurulumu](docs/commerce/PR_TEST_GUIDE.md)
+- [WSL, Docker ve veritabanı sorun giderme](docs/commerce/TROUBLESHOOTING.md)
 
 ## Dokümantasyon
 

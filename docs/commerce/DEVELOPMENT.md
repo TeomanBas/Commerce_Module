@@ -1,5 +1,10 @@
 # Geliştirme akışı
 
+## Adım adım kılavuzlar
+- [İlk geliştirme ortamının kurulumu ve günlük kullanım](DEVELOPMENT_GUIDE.md)
+- [Ayrı klon ve Docker projesiyle PR testi](PR_TEST_GUIDE.md)
+- [Sorun giderme](TROUBLESHOOTING.md)
+
 ## Dallar
 | Dal | Amaç |
 |---|---|
@@ -39,7 +44,8 @@ git pull --ff-only origin develop
 git switch -c feature/cm-example
 # İncelenmiş görev değişiklikleri
 git diff
-git add <göreve-ait-dosyalar>
+# Örnek: yalnızca görev kapsamındaki dosyayı ekle; yolu uyarlayın.
+git add -- docs/commerce/DEVELOPMENT.md
 git diff --cached
 git commit -m "feat: describe the change"
 git push -u origin feature/cm-example
