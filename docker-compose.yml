@@ -6,6 +6,10 @@ services:
       args:
         DEV_UID: "${DEV_UID:?Run bash scripts/dev/prepare.sh first}"
         DEV_GID: "${DEV_GID:?Run bash scripts/dev/prepare.sh first}"
+    environment:
+      COMMERCE_INSTALL_DB_HOST: db
+      COMMERCE_INSTALL_DB_USERNAME: "${DB_USERNAME:?Missing DB_USERNAME}"
+      COMMERCE_INSTALL_DB_DATABASE: "${DB_DATABASE:?Missing DB_DATABASE}"
     ports:
       - "127.0.0.1:${DEV_HTTP_PORT:-8085}:80"
     volumes:
