@@ -5,6 +5,7 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 ## Unreleased — v0.0.2 hazırlığı
 
 - CM-002: Yerel PHP/Apache ve MariaDB Docker ortamı, güvenli yerel hazırlık ve kontrol betikleri; temiz kurulum doğrulaması bekleniyor.
+- CM-002A: Kurulum DB host, kullanıcı ve veritabanı varsayılanları ortamdan alınır; parola otomatik doldurulmaz ve root varsayılanı kaldırılır.
 - Ürün kimliği ve bağımsız GitHub Release güncelleme hedefleri netleştirildi.
 
 ## v0.0.1 temeli (henüz yayımlanmadı)
