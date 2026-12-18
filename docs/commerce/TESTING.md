@@ -1,6 +1,6 @@
 # Test stratejisi
 
-Henüz bağımsız Commerce_Module Docker ortamı ve CI testleri hazırlanmadı. Aşağıdakiler planlanan kabul testleridir.
+CM-002 ile yerel Docker ortamı ve altyapı kontrol betiği hazırlanıyor; gerçek çalışma/temiz kurulum doğrulaması beklenmektedir. CI testleri CM-003 kapsamındadır. Bkz. [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Aşağıdakiler planlanan kabul testleridir.
 
 | Alan | Kabul kriteri |
 |---|---|

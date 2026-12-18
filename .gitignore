@@ -44,3 +44,9 @@
 /.DS_Store
 /.cache
 /.php-cs-fixer.cache
+
+# Commerce_Module local development secrets and installer lock
+/.env
+/.env.*
+!/.env.example
+/upload/install.lock
