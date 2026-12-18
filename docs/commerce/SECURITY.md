@@ -1,0 +1,16 @@
+# Güvenlik politikası
+
+Bu dosya hedeflenen güvenlik süreçlerini belirtir; bir denetim sonucu veya üretime hazır olma beyanı değildir.
+
+- Sırlar, gerçek config/.env, token, anahtar, veritabanı dökümü, log, yedek ve kişisel veri Git'e eklenmez.
+- Geliştirme/test, staging ve üretim ortamları ayrı tutulur; minimum gerekli yetkiler uygulanır.
+- Girdiler doğrulanır; çıktılar kullanım bağlamına göre escape edilir. Veri sorguları güvenli erişim kalıplarını izler.
+- Admin, API, dosya yükleme ve bütün yazma işlemlerinde sunucu tarafı erişim ve CSRF şartları değerlendirilir.
+- Ödeme ve diğer entegrasyonlar test ortamında, gerçek sırlar olmadan doğrulanır.
+- PHP, Composer ve diğer bağımlılıkların destek/güvenlik duyuruları incelenir; lock dosyası ve uyumluluk kontrolleri yapılır.
+- Üretimde web root, storage, dosya izinleri, kurulum erişiminin kaldırılması, HTTPS ve hata/log görünürlüğü ayrıca doğrulanır.
+- Güvenlik bildirimi herkese açık issue'ya hassas veri veya istismar ayrıntısı yazmadan maintainer ile güvenli kanalda değerlendirilir.
+- Güncelleme ve yayın öncesi kritik bulgular incelenir, ilgili düzeltmeler test edilir.
+- Orijinal güncelleme mekanizması CM-004 tamamlanana kadar kullanılmaz.
+
+Dış yama akışı: [RELEASE_AND_PATCH_POLICY.md](RELEASE_AND_PATCH_POLICY.md).
