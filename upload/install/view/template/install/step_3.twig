@@ -35,12 +35,12 @@
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-hostname" class="form-label">{{ entry_db_hostname }}</label>
-                    <input type="text" name="db_hostname" value="localhost" placeholder="{{ entry_db_hostname }}" id="input-db-hostname" class="form-control"/>
+                    <input type="text" name="db_hostname" value="{{ db_hostname|e('html_attr') }}" placeholder="{{ entry_db_hostname }}" id="input-db-hostname" class="form-control"/>
                     <div id="error-db-hostname" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-username" class="form-label">{{ entry_db_username }}</label>
-                    <input type="text" name="db_username" value="root" placeholder="{{ entry_db_username }}" id="input-db-username" class="form-control"/>
+                    <input type="text" name="db_username" value="{{ db_username|e('html_attr') }}" placeholder="{{ entry_db_username }}" id="input-db-username" class="form-control"/>
                     <div id="error-db-username" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3">
@@ -49,7 +49,7 @@
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-database" class="form-label">{{ entry_db_database }}</label>
-                    <input type="text" name="db_database" value="" placeholder="{{ entry_db_database }}" id="input-db-database" class="form-control"/>
+                    <input type="text" name="db_database" value="{{ db_database|e('html_attr') }}" placeholder="{{ entry_db_database }}" id="input-db-database" class="form-control"/>
                     <div id="error-db-database" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3">

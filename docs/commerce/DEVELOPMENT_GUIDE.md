@@ -275,7 +275,7 @@ Host tarayıcısında http://localhost:8085/ açılır. Web root config boş ise
 
 Kullandığınız .env farklıysa ilgili değerleri uyarlayın. **localhost, web PHP container'ının kendisidir; MariaDB ayrı db servisindedir.** DB bağlantısı için root değil, uygulama DB hesabı kullanılır.
 
-CM-002 temelinde kurulum alanları eski kaynak varsayılanlarıyla gelir; host, kullanıcı, database alanlarını elle düzeltin. CM-002A / PR #6 test dalında host, kullanıcı ve database ortamdan doldurulur; parola yine elle girilir. Bir sonraki develop sürümünde bu davranış PR'ın gerçekten birleştirilmesine bağlıdır; bkz. [PR test kılavuzu](PR_TEST_GUIDE.md). Docker dışında host localhost, kullanıcı ve database boş varsayılanı hedeflenir ve ayrıca doğrulanacaktır.
+CM-002A / PR #6 develop'a birleştirildi. Güncel develop ile Docker kurulumunda host, kullanıcı ve database ortamdan önceden doldurulur; parola elle girilir. Eski CM-002 kaynak kopyasında eski localhost/root varsayılanları görünürse ilgili alanları elle düzeltin veya geliştirmenin dahil olduğu güncel develop'a geçin. Bkz. [PR test kılavuzu](PR_TEST_GUIDE.md). Docker dışında host localhost, kullanıcı ve database boş varsayılanı uygulanmıştır; gerçek Docker dışı çalışma ayrıca doğrulanacaktır.
 
 Yönetici hesabı için bağımsız bir kullanıcı adı, güçlü test parolası ve gerçek kişisel veri içermeyen test e-postası (ör. admin@example.test) belirleyin. MariaDB root, MariaDB uygulama hesabı ve web yönetici hesabı farklı kimliklerdir.
 

@@ -29,7 +29,7 @@ prepare.sh yalnızca eksik .env ve iki config.php dosyasını oluşturur; içeri
 
 http://localhost:8085/ adresini açın. Port .env içindeki DEV_HTTP_PORT ile değiştirilebilir; kurulumdan sonra adresi değiştirirseniz oluşturulan HTTP_SERVER değerlerini de incelemek gerekir.
 
-Kurulum sihirbazında DB bilgileri:
+Kurulum sihirbazında DB host (db), kullanıcı ve database alanları Docker ortam değişkenlerinden önceden doldurulur. Parola boş ve düzenlenebilir kalır; yalnızca DB_PASSWORD değerini girin. Docker dışında host localhost, kullanıcı ve database boş gelir; bu alanlar kuruluma göre doldurulmalıdır. DB bilgileri:
 
 | Alan | Değer |
 |---|---|
@@ -51,6 +51,12 @@ curl -I http://localhost:8085/install/
 ```
 
 Beklenen HTTP kodu 403. Kilit, yerel Apache yapılandırmasında kurulum URL'lerini engeller; kaynak install klasörü silinmez. Mağaza: http://localhost:8085/ — yönetim: http://localhost:8085/admin/. Admin güvenlik penceresinde install klasörünü silme, storage taşıma ve admin klasörünü yeniden adlandırma işlemlerini bu geliştirme kopyasında yapmayın. Bind mount nedeniyle bunlar takip edilen kaynak dosyalarına dokunabilir. Orijinal uygulama güncelleyicisini de çalıştırmayın.
+
+## Mevcut kurulumda DB hesabı
+
+DB root hesabı uygulama bağlantısı için kullanılmamalıdır. İlk kurulumda root kullanılmışsa veritabanını sıfırlamayın. DB servisinin sağlıklı olduğunu ve .env içinde tanımlı uygulama kullanıcısının mevcut uygulama veritabanına bağlanabildiğini doğrulayın (ör. varsayılan değerlerle `docker compose exec db mariadb -u commerce -p commerce_module`, parola isteminde DB_PASSWORD, ardından `SELECT CURRENT_USER(), DATABASE();` ve `SHOW TABLES;`). Hesap erişimi doğrulanırsa yapılandırmaların yerel, korumalı yedeğini alın. `upload/config.php` ve `upload/admin/config.php` dosyalarındaki DB_USERNAME ve DB_PASSWORD değerlerini uygulama hesabına göre düzenleyin; host db, database ve port değerlerini koruyun. Mevcut veri tabanı farklı adla kurulmuşsa, uygulama hesabı o veritabanına yetkilendirilmeden config değiştirmeyin. Parolaları Git'e, komut satırı argümanlarına veya paylaşılan çıktılara eklemeyin. Mağazayı ve yönetim panelini tekrar doğrulayın. Uygulama yönetici hesabı DB kullanıcısından ayrıdır.
+
+Yeni Compose environment değerlerinin web container'a aktarılması için `docker compose up -d --no-deps web` ile web servisini güncelleyin. DB volume'u korunur.
 
 ## Günlük çalışma ve durdurma
 

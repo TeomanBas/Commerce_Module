@@ -149,7 +149,7 @@ Port örnekte verilmiştir; kendi .env değeriniz farklıysa adresi ona göre de
 
 ## 5. CM-002A örneği: varsayılan DB bilgilerini test etme
 
-İlgili görev [#5](https://github.com/TeomanBas/Commerce_Module/issues/5), PR [#6](https://github.com/TeomanBas/Commerce_Module/pull/6). CM-002 kaynak tabanında web kurulum template'inde sabit localhost ve root değerleri vardı. CM-002A değişikliği, Docker'ın yalnızca sır içermeyen üç ortam değişkenini web servisine vermesini hedefler:
+İlgili görev [#5](https://github.com/TeomanBas/Commerce_Module/issues/5), PR [#6](https://github.com/TeomanBas/Commerce_Module/pull/6). CM-002 kaynak tabanında web kurulum template'inde sabit localhost ve root değerleri vardı. CM-002A değişikliği develop'a birleştirildi. Docker web servisine yalnızca sır içermeyen üç kurulum ortam değişkeni verilir:
 
 ```text
 .env içindeki DB_USERNAME ve DB_DATABASE
@@ -165,7 +165,7 @@ upload/install/view/template/install/step_3.twig
 Tarayıcı: düzenlenebilir başlangıç değerleri
 ```
 
-Parola HTML'e otomatik basılmaz; DB_PASSWORD yerel .env'den elle girilir. Root parolası web environment'a eklenmez. Docker dışında host localhost, kullanıcı ve database boş (düzenlenebilir) hedeflenir. POST/save, CLI kurulum, mevcut DB şeması ve mevcut config'ler bu görevde değiştirilmez.
+Parola HTML'e otomatik basılmaz; DB_PASSWORD yerel .env'den elle girilir. Root parolası web environment'a eklenmez. Docker dışında host localhost, kullanıcı ve database boş (düzenlenebilir) olarak uygulanır; bu ortamın gerçek runtime testi ayrıca yapılacaktır. POST/save, CLI kurulum, mevcut DB şeması ve mevcut config'ler bu görevde değiştirilmez.
 
 ### Beklenen değerler
 
