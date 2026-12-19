@@ -20,4 +20,17 @@ Doğrulanmış sürümden paket üretilecek. Paket bütünlüğü/imza doğrulam
 ## Harici yama kayıtları
 | Kaynak / commit | Etkilenen bileşen | Karar | Test / sürüm |
 |---|---|---|---|
-| — | — | Henüz dış yama uygulanmadı | — |
+| [Twig v3.31.1](https://github.com/twigphp/Twig/releases/tag/v3.31.1), `6f6ec372231b53d1d564567a78beb8844cafa132` | twig/twig | CM-003A: v3.24.0 → v3.31.1; Composer ile seçili güncelleme | [Audit ve Docker smoke](https://github.com/TeomanBas/Commerce_Module/actions/runs/50510116002) başarılı / Unreleased |
+| [Symfony CVE-2026-135803](https://symfony.com/blog/ghsa-6prc-h956-hxjq-filesystem-path-treats-any-prefix-before-as-a-root-letting-paths-escape-their-base-directory), [Filesystem v6.4.50](https://github.com/symfony/filesystem/tree/v6.4.50), `9c54f695d2fcfb0bb21c8003b7a038bc631aa2e9` | symfony/filesystem | CM-003A: v6.4.34 → v6.4.50; Composer ile seçili güncelleme | [Audit ve Docker smoke](https://github.com/TeomanBas/Commerce_Module/actions/runs/50510116002) başarılı / Unreleased |
+
+CM-003A üretim komutu (PHP 8.1, Composer 2):
+
+```bash
+composer update twig/twig:3.31.1 symfony/filesystem:6.4.50 --with-dependencies --minimal-changes --no-interaction --no-plugins --no-scripts --prefer-dist
+composer validate --no-check-publish --no-interaction
+composer audit --locked --no-interaction
+composer check-platform-reqs --no-interaction
+```
+
+`composer.json` değiştirilmedi; `composer.lock` ve izlenen vendor dosyaları birlikte üretildi. Başka paket sürümü değişmedi. 25 bildirimi raporlayan önceki audit, yamalı bağımlılıklarda 0 bildirim raporladı. PHP 8.3 Docker ortamında temiz kurulum, mağaza ve admin giriş/paneli, korumalı HTTP yolları ve Compose yeniden oluşturulduktan sonra veri kalıcılığı doğrulandı. Smoke betiği CM-003 görev dalından `2c58535ce4c75c1fa16502f304339377ca8b0586` referansıyla geçici olarak çalıştırıldı. Var olan canlı kurulum yükseltmesi ve bütün eklenti/tema senaryoları bu test kapsamına dahil değildir. Veri şeması ve uygulama çekirdeği değişmedi. Gerekirse yama commit'i `22c92ccf7acaf754b7bf4a1f92da8886a7e870e1` ayrı bir geri dönüş PR'ında revert edilebilir; bu işlem bilinen açıkları yeniden getireceğinden yalnızca güvenli alternatif sürümle birlikte değerlendirilmelidir.
+

@@ -5,8 +5,9 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 ## Unreleased — v0.0.2 hazırlığı
 
 - CM-002: Yerel PHP/Apache ve MariaDB Docker ortamı, güvenli yerel hazırlık ve kontrol betikleri; temiz kurulum doğrulaması bekleniyor.
-- CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.
 - CM-002A: Kurulum DB host, kullanıcı ve veritabanı varsayılanları ortamdan alınır; parola otomatik doldurulmaz ve root varsayılanı kaldırılır.
+- CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.
+- CM-003A: Twig 3.31.1 ve Symfony Filesystem 6.4.50 güvenlik güncellemesi; Composer audit ve izole Docker kurulum/giriş/kalıcılık testi başarılı.
 - Ürün kimliği ve bağımsız GitHub Release güncelleme hedefleri netleştirildi.
 
 ## v0.0.1 temeli (henüz yayımlanmadı)
