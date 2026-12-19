@@ -65,7 +65,7 @@ if ($configured) {
 if (is_file(DIR_OPENCART . 'install.lock') || !$method_allowed || !is_string($route) || !in_array($route, $allowed, true)) {
 	// Select from fixed language paths; never use a request as a file path.
 	$language = ($_GET['language'] ?? '') === 'fr-fr' ? 'fr-fr' : 'en-gb';
-	$_ = [];
+	$_ = ['error_legacy_upgrade_disabled' => 'Application upgrades are disabled.'];
 
 	require DIR_LANGUAGE . $language . '/upgrade/upgrade.php';
 
@@ -73,7 +73,7 @@ if (is_file(DIR_OPENCART . 'install.lock') || !$method_allowed || !is_string($ro
 	header('Content-Type: application/json');
 	echo json_encode([
 		'code'  => 'updater_disabled',
-		'error' => $_['error_legacy_upgrade_disabled'] ?? 'Application upgrades are disabled.'
+		'error' => $_['error_legacy_upgrade_disabled']
 	]);
 	exit();
 }
