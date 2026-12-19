@@ -1,6 +1,6 @@
 <?php
 // En-tête
-$_['heading_title']        = 'Mise à niveau';
+$_['heading_title']        = 'Mises à jour du système';
 
 // Texte
 $_['text_success']         = 'Succès: Vous utilisez la dernière version %s!';
@@ -27,3 +27,12 @@ $_['error_file']           = 'Le fichier de mise à niveau est introuvable!';
 $_['error_directory']      = 'Impossible de créer le répertoire %s!';
 $_['error_copy']           = 'Impossible de copier le fichier %s vers %s!';
 $_['error_unzip']          = 'Impossible d\'ouvrir le fichier .zip!';
+
+// Commerce_Module update status
+$_['text_update_product']          = 'Produit';
+$_['text_update_provider']         = 'Source des mises à jour';
+$_['text_update_provider_pending'] = 'Commerce_Module (non configurée)';
+$_['text_update_service']          = 'Service de mise à jour';
+$_['text_update_pending']          = 'Indisponible';
+$_['text_update_notice']           = 'Les anciennes mises à niveau sont désactivées. Les mises à jour indépendantes seront disponibles après configuration.';
+$_['error_updater_disabled']       = 'Les mises à jour de l\'application sont actuellement désactivées.';

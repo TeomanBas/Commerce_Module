@@ -11,6 +11,6 @@ Bu dosya hedeflenen güvenlik süreçlerini belirtir; bir denetim sonucu veya ü
 - Üretimde web root, storage, dosya izinleri, kurulum erişiminin kaldırılması, HTTPS ve hata/log görünürlüğü ayrıca doğrulanır.
 - Güvenlik bildirimi herkese açık issue'ya hassas veri veya istismar ayrıntısı yazmadan maintainer ile güvenli kanalda değerlendirilir.
 - Güncelleme ve yayın öncesi kritik bulgular incelenir, ilgili düzeltmeler test edilir.
-- Orijinal güncelleme mekanizması CM-004 tamamlanana kadar kullanılmaz.
+- CM-004: orijinal uygulama updater'ı devre dışıdır; bağımsız updater CM-010 kapsamındadır. Admin download/install ve installer legacy upgrade/reinstall HTTP girişleri kapalıdır. Üretimde installer'ın web erişimi ayrıca engellenir.
 
 Dış yama akışı: [RELEASE_AND_PATCH_POLICY.md](RELEASE_AND_PATCH_POLICY.md).

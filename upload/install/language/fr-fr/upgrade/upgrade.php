@@ -34,3 +34,4 @@ $_['error_db_password'] = 'Erreur : La constante DB_PASSWORD est introuvable !';
 $_['error_db_database'] = 'Erreur : La constante DB_DATABASE est introuvable !';
 $_['error_db_port']     = 'Erreur : La constante DB_PORT est introuvable !';
 $_['error_db_prefix']   = 'Erreur : La constante DB_PREFIX est introuvable !';
+$_['error_legacy_upgrade_disabled'] = 'Les anciennes mises à niveau et les routes d\'installation inactives sont désactivées.';
