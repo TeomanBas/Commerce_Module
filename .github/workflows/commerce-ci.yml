@@ -1,0 +1,74 @@
+name: Commerce CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerce-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: PHP syntax and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+      - name: Syntax checks
+        run: |
+          bash -n scripts/dev/prepare.sh
+          bash -n scripts/dev/check.sh
+          python3 -m py_compile scripts/ci/smoke.py
+          python3 scripts/ci/lint.py
+      - name: Composer lock audit
+        run: |
+          composer validate --no-check-publish --no-interaction
+          composer audit --locked --no-interaction
+
+  smoke:
+    name: Docker clean install and login
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: commerce_module_ci_${{ github.run_id }}_${{ github.run_attempt }}
+      DEV_HTTP_PORT: '8085'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare isolated environment
+        run: |
+          bash scripts/dev/prepare.sh
+          docker compose config -q
+      - name: Build and start
+        run: |
+          docker compose build --pull
+          docker compose up -d --wait --wait-timeout 180
+          bash scripts/dev/check.sh
+      - name: Test installer, store, admin, and access rules
+        run: python3 scripts/ci/smoke.py
+      - name: Verify persistence
+        run: |
+          docker compose down
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --verify-existing
+      - name: Service status
+        if: always()
+        run: docker compose ps
+      - name: Clean up isolated runner
+        if: always()
+        run: docker compose down -v --remove-orphans
