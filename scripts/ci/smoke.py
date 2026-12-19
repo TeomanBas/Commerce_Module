@@ -129,10 +129,16 @@ def scalar(sql):
 
 
 def require_updater_disabled(client, path, form=None):
+    method = "POST" if form is not None else "GET"
+    # Only report the route, never the full URL, query token or response.
+    params = parse_qs(urlsplit(path).query)
+    label = params.get("route", ["malformed route"])[0]
     try:
         result = json.loads(client.request(path, form=form, expected=403))
+    except Failure as error:
+        raise Failure(f"{method} {label}: {error}") from None
     except ValueError:
-        raise Failure("Updater refusal was not JSON.") from None
+        raise Failure(f"{method} {label}: updater refusal was not JSON.") from None
     require(isinstance(result, dict) and result.get("code") == "updater_disabled"
             and result.get("error") and not result.get("next") and not result.get("redirect"),
             "Updater did not return the explicit disabled response.")

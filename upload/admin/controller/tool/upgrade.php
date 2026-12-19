@@ -62,6 +62,7 @@ class Upgrade extends \Opencart\System\Engine\Controller {
 	private function disabled(): void {
 		$this->load->language('tool/upgrade');
 
+		http_response_code(403);
 		$this->response->addHeader($this->request->server['SERVER_PROTOCOL'] . ' 403 Forbidden');
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode([
