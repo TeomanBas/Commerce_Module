@@ -1,6 +1,6 @@
 # Test stratejisi
 
-CM-002 ile yerel Docker ortamı ve altyapı kontrol betiği hazırlanıyor; gerçek çalışma/temiz kurulum doğrulaması beklenmektedir. CI testleri CM-003 kapsamındadır. Bkz. [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Aşağıdakiler planlanan kabul testleridir.
+CM-002 yerel Docker ortamı ve CM-002A kurulum varsayılanları yerel olarak çalıştırıldı. CM-003 otomatik kontroller ve izole temiz kurulum smoke testi ekler; gerçek Actions sonuçları PR üzerinde doğrulanır. Bkz. [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) ve [CI.md](CI.md). Aşağıdakiler planlanan kabul testleridir.
 
 | Alan | Kabul kriteri |
 |---|---|

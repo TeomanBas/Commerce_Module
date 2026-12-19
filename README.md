@@ -27,6 +27,7 @@ Geliştirme temeli ve yerel Docker ortamı hazırlanmıştır. Yerel kurulum, ma
 - [Sürüm ve güncelleme politikası](docs/commerce/RELEASE_AND_PATCH_POLICY.md)
 - [Güvenlik](docs/commerce/SECURITY.md)
 - [Test stratejisi](docs/commerce/TESTING.md)
+- [CI ve otomatik testler](docs/commerce/CI.md)
 - [Çekirdek değişiklik kaydı](docs/commerce/CORE_MODIFICATIONS.md)
 - [AI geliştirme kuralları](AGENTS.md)
 - [Değişiklik günlüğü](COMMERCE_CHANGELOG.md)
