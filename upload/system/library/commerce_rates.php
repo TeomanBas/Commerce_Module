@@ -9,6 +9,7 @@ final class CommerceRates {
 	public const MODES = ['manual', 'tcmb_fx_buy', 'tcmb_fx_sell', 'tcmb_cash_buy', 'tcmb_cash_sell', 'ecb'];
 
 	private const TCMB_FIELDS = ['tcmb_fx_buy' => 'ForexBuying', 'tcmb_fx_sell' => 'ForexSelling', 'tcmb_cash_buy' => 'BanknoteBuying', 'tcmb_cash_sell' => 'BanknoteSelling'];
+
 	/**
 	 * @param string $provider
 	 * @param string $base
@@ -117,11 +118,12 @@ final class CommerceRates {
 
 	/**
 	 * @param DB                   $db
-	 * @param array<string, float> $rates Base units per one source unit
+	 * @param array<string, float> $rates       Base units per one source unit
 	 * @param string               $provider
 	 * @param string               $date
 	 * @param string               $base
 	 * @param bool                 $transaction
+	 *
 	 * @return int
 	 */
 	public static function apply(DB $db, array $rates, string $provider, string $date, string $base, bool $transaction = true): int {
@@ -202,6 +204,7 @@ final class CommerceRates {
 	 * @param DB     $db
 	 * @param string $base
 	 * @param bool   $force
+	 *
 	 * @return int
 	 */
 	public static function refreshConfigured(DB $db, string $base, bool $force = false): int {
@@ -253,5 +256,4 @@ final class CommerceRates {
 			$db->query("SELECT RELEASE_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))))");
 		}
 	}
-
 }

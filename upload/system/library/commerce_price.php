@@ -9,6 +9,7 @@ final class CommercePrice {
 
 	/**
 	 * @param mixed $value
+	 *
 	 * @return float
 	 */
 	public static function amount($value): float {
@@ -21,7 +22,8 @@ final class CommercePrice {
 
 	/**
 	 * @param float $amount
-	 * @param float $rate Base currency per source unit
+	 * @param float $rate   Base currency per source unit
+	 *
 	 * @return float
 	 */
 	public static function net(float $amount, float $rate): float {
@@ -39,6 +41,7 @@ final class CommercePrice {
 	 * @param string               $base
 	 * @param array<string, mixed> $data
 	 * @param bool                 $lock
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function resolve(DB $db, string $base, array $data, bool $lock = false): array {
@@ -67,6 +70,7 @@ final class CommercePrice {
 	/**
 	 * @param DB                   $db
 	 * @param array<string, mixed> $data
+	 *
 	 * @return string
 	 */
 	public static function fields(DB $db, array $data): string {
