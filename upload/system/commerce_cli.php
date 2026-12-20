@@ -6,6 +6,12 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__) . '/config.php';
+
+if (!defined('DIR_SYSTEM') || !defined('DB_PREFIX')) {
+	fwrite(STDERR, "A configured installation is required.\n");
+	exit(1);
+}
+
 require DIR_SYSTEM . 'library/db.php';
 require DIR_SYSTEM . 'library/db/mysqli.php';
 require DIR_SYSTEM . 'library/commerce_price.php';

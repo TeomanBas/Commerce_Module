@@ -370,6 +370,11 @@ def check_turkey_market():
                 f"Wrong Turkey market default: {key}")
     require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
                    "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
+                   "AND table_name IN ('cm_product','cm_order_product') AND column_name LIKE 'cm_price_%'") == 14,
+            "Commerce source price schema missing.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
+                   "AND table_name='cm_commerce_rate_history'") == 1, "Rate history schema missing.")
     require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code IN ('USD','EUR') AND value=0 AND status=0") == 2,
             "Currencies without confirmed rates must be inactive.")
     require(scalar("SELECT COUNT(*) FROM cm_country WHERE country_id=215 AND address_format_id=2 "
@@ -451,6 +456,45 @@ def check_multilingual_seed(default_code):
     require(scalar("SELECT COUNT(*) FROM cm_order_status WHERE language_id=2 AND order_status_id=1 "
                    "AND name='Bekliyor'") == 1, "Turkish order status missing.")
     print("All three locales, shared entity IDs, SEO, defaults and Turkish seed data OK.")
+
+
+def check_commerce_cart(client, user_token):
+    # Isolated demo product, restored before persistence tests.
+    product_id = 43
+    old_price = scalar("SELECT CAST(price*10000 AS SIGNED) FROM cm_product WHERE product_id=43")
+    old_tax = scalar("SELECT tax_class_id FROM cm_product WHERE product_id=43")
+    admin = client.request("/admin/index.php?" + urlencode({
+        "route": "catalog/product.form", "product_id": product_id, "user_token": user_token}))
+    require("input-cm-foreign-price" in admin and "input-cm-inclusive" in admin,
+            "Source price controls missing from product form.")
+    require("menu-commerce-finance" in admin, "Finance navigation missing.")
+    role = client.request("/admin/index.php?" + urlencode({
+        "route": "user/user_permission.form", "user_token": user_token}))
+    require("input-cm-role" in role, "Role templates missing.")
+    denied = json.loads(client.request("/admin/index.php?" + urlencode({
+        "route": "user/user_permission.save", "user_token": user_token}), {
+        "name": "CI invalid role",
+        "permission[access][]": "catalog/product",
+        "permission[modify][]": "tool/upgrade"
+    }))
+    require(denied.get("error") and not denied.get("success"),
+            "Modify permission without access was granted.")
+
+    try:
+        scalar("UPDATE cm_product SET price=1000,tax_class_id=9 WHERE product_id=43; SELECT ROW_COUNT()")
+        shop = Client(client.base)
+        shop.request("/index.php?route=product/product&language=tr-tr&product_id=43")
+        result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
+                                         {"product_id": 43, "quantity": 2}))
+        require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
+        for route in ("checkout/cart.list", "checkout/confirm"):
+            html = shop.request("/index.php?route=" + route + "&language=tr-tr")
+            require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
+                    "Quantity VAT totals missing in " + route)
+        print("Real cart and checkout: 2 x 1000 net + 400 KDV = 2400 gross OK.")
+    finally:
+        scalar(f"UPDATE cm_product SET price={old_price}/10000,tax_class_id={old_tax} "
+               "WHERE product_id=43; SELECT ROW_COUNT()")
 
 
 def check_language_switch(client, user_token, default_code):
@@ -688,6 +732,7 @@ def main():
         require("form-login" in page.forms, "Unauthenticated updater request did not require login.")
     check_admin_updater(client, query["user_token"][0])
     check_language_switch(client, query["user_token"][0], default_code)
+    check_commerce_cart(client, query["user_token"][0])
 
 
 if __name__ == "__main__":

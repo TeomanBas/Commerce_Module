@@ -69,6 +69,7 @@ jobs:
       - name: Test installer, store, admin, and access rules
         run: python3 scripts/ci/smoke.py --mode ${{ matrix.mode }}
       - name: Verify commerce schema and rates
+        if: matrix.mode != 'cloud'
         run: |
           docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
           docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
