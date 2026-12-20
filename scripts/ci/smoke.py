@@ -487,7 +487,7 @@ def check_commerce_cart(client, user_token):
         result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
                                          {"product_id": 43, "quantity": 2}))
         require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
-        for route in ("checkout/cart.list", "checkout/confirm"):
+        for route in ("checkout/cart.list", "checkout/confirm.confirm"):
             html = shop.request("/index.php?route=" + route + "&language=tr-tr")
             require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
                     "Quantity VAT totals missing in " + route)
