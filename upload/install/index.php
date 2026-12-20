@@ -64,7 +64,9 @@ if ($configured) {
 
 if (is_file(DIR_OPENCART . 'install.lock') || !$method_allowed || !is_string($route) || !in_array($route, $allowed, true)) {
 	// Select from fixed language paths; never use a request as a file path.
-	$language = ($_GET['language'] ?? '') === 'fr-fr' ? 'fr-fr' : 'en-gb';
+	require_once DIR_SYSTEM . 'library/install_language.php';
+	$requested = $_GET['language'] ?? \Opencart\System\Library\InstallLanguage::DEFAULT_CODE;
+	$language = is_string($requested) && in_array($requested, \Opencart\System\Library\InstallLanguage::ENABLED, true) ? $requested : \Opencart\System\Library\InstallLanguage::DEFAULT_CODE;
 	$_ = ['error_legacy_upgrade_disabled' => 'Application upgrades are disabled.'];
 
 	require DIR_LANGUAGE . $language . '/upgrade/upgrade.php';

@@ -3,9 +3,9 @@
 $_['site_url']          = HTTP_SERVER;
 
 // Language
-$_['language_code']     = 'en-gb';
+$_['language_code']     = \Opencart\System\Library\InstallLanguage::DEFAULT_CODE;
 // Enable a locale only after its complete language files and SQL seed pass CI.
-$_['install_languages'] = ['en-gb', 'fr-fr'];
+$_['install_languages'] = \Opencart\System\Library\InstallLanguage::ENABLED;
 
 // Template
 $_['template_engine']   = 'twig';

@@ -36,3 +36,4 @@ $_['error_username'] = 'Kullanıcı adı zorunludur!';
 $_['error_password'] = 'Şifre zorunludur!';
 $_['error_email'] = 'E-posta adresi geçerli görünmüyor!';
 $_['error_config'] = 'Hata: config.php dosyasına yazılamadı. Şu konumun izinlerini kontrol edin: ';
+$_['error_install_seed'] = 'Kurulum başlatılamadı. Yerel dil veri dosyalarını kontrol edin ve boş bir veritabanı veya kullanılmayan bir tablo ön eki seçin.';

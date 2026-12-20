@@ -42,3 +42,4 @@ $_['error_username']         = 'Nom d\'utilisateur requis !';
 $_['error_password']         = 'Mot de passe requis !';
 $_['error_email']            = 'L\'adresse e-mail ne semble pas être valide !';
 $_['error_config']           = 'Erreur : Impossible d\'écrire dans config.php, veuillez vérifier que vous avez défini les permissions correctes sur : ';
+$_['error_install_seed'] = 'L’installation n’a pas pu démarrer. Vérifiez les fichiers de données linguistiques et utilisez une base vide ou un préfixe de tables inutilisé.';

@@ -2,21 +2,35 @@
 namespace Opencart\System\Library;
 
 /**
- * Only explicitly enabled, locally installed locale bundles may be selected
- * for web installation. Translation work in progress must not select a seed.
+ * Reviewed local language bundles and additive data for clean installations.
+ * Existing installations must never run these seeds as a migration.
  */
 final class InstallLanguage {
+	public const DEFAULT_CODE = 'tr-tr';
+	public const ENABLED = ['tr-tr', 'en-gb', 'fr-fr'];
+
+	/**
+	 * @param string $code
+	 * @return string
+	 */
+	public static function seedPath(string $code): string {
+		if (!preg_match('/^[a-z]{2}-[a-z]{2}$/D', $code)) {
+			throw new \RuntimeException('Invalid installation locale.');
+		}
+
+		return $code === 'en-gb' ? 'install/opencart-en-gb.sql' : 'install/locale/' . $code . '.sql';
+	}
+
 	/**
 	 * @param string       $root
 	 * @param array<mixed> $enabled
-	 *
 	 * @return list<string>
 	 */
 	public static function available(string $root, array $enabled): array {
 		$languages = [];
 
 		foreach ($enabled as $code) {
-			if (!is_string($code) || !preg_match('/^[a-z]{2,3}(?:-[a-z0-9]{2,8})+$/D', $code)) {
+			if (!is_string($code) || !preg_match('/^[a-z]{2}-[a-z]{2}$/D', $code)) {
 				continue;
 			}
 
@@ -24,7 +38,7 @@ final class InstallLanguage {
 				'install/language/' . $code . '/default.php',
 				'admin/language/' . $code . '/default.php',
 				'catalog/language/' . $code . '/default.php',
-				'install/opencart-' . $code . '.sql'
+				self::seedPath($code)
 			];
 
 			foreach ($files as $file) {
@@ -37,5 +51,115 @@ final class InstallLanguage {
 		}
 
 		return array_values(array_unique($languages));
+	}
+
+	/**
+	 * Read all reviewed INSERT statements before making any schema changes.
+	 * English is the canonical base; each additional locale supplies only its
+	 * own language-specific rows, regardless of the selected default locale.
+	 *
+	 * @param string       $root
+	 * @param array<mixed> $enabled
+	 * @param string       $selected
+	 * @return list<string>
+	 */
+	public static function statements(string $root, array $enabled, string $selected): array {
+		$available = self::available($root, $enabled);
+
+		if (count($available) !== count($enabled) || !in_array('en-gb', $available, true) || !in_array($selected, $available, true)) {
+			throw new \RuntimeException('Installation locale is not available.');
+		}
+
+		$statements = self::read($root . self::seedPath('en-gb'));
+
+		foreach ($available as $code) {
+			if ($code !== 'en-gb') {
+				$statements = array_merge($statements, self::read($root . self::seedPath($code)));
+			}
+		}
+
+		return $statements;
+	}
+
+	/**
+	 * @param string $path
+	 * @return list<string>
+	 */
+	private static function read(string $path): array {
+		$lines = file($path, FILE_IGNORE_NEW_LINES);
+
+		if (!$lines) {
+			throw new \RuntimeException('Installation locale seed is empty or unreadable.');
+		}
+
+		$statements = [];
+		$sql = '';
+
+		foreach ($lines as $line) {
+			if (str_starts_with($line, 'INSERT INTO ')) {
+				if ($sql || !preg_match('/^INSERT INTO `oc_[a-z0-9_]+` \(/D', $line)) {
+					throw new \RuntimeException('Invalid installation seed statement.');
+				}
+
+				$sql = $line;
+			} elseif ($sql) {
+				$sql .= $line;
+			}
+
+			if ($sql && str_ends_with($line, ');')) {
+				$statements[] = $sql;
+				$sql = '';
+			}
+		}
+
+		if ($sql || !$statements) {
+			throw new \RuntimeException('Incomplete installation seed.');
+		}
+
+		return $statements;
+	}
+
+	/**
+	 * Check for existing application tables before creating any table.
+	 *
+	 * @param \Opencart\System\Library\DB $db
+	 * @param string $prefix
+	 * @param array<string> $tables
+	 * @return void
+	 */
+	public static function assertEmpty(DB $db, string $prefix, array $tables): void {
+		if (!preg_match('/^[a-z0-9_]*$/D', $prefix)) {
+			throw new \RuntimeException('Invalid database prefix.');
+		}
+
+		$query = $db->query('SELECT TABLE_NAME AS name FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE()');
+
+		$existing = array_column($query->rows, 'name');
+
+		foreach ($tables as $table) {
+			if (in_array($prefix . $table, $existing, true)) {
+				throw new \RuntimeException('Installation database already contains application tables.');
+			}
+		}
+	}
+
+	/**
+	 * @param \Opencart\System\Library\DB $db
+	 * @param string $prefix
+	 * @param list<string> $statements
+	 * @param string $selected
+	 * @return void
+	 */
+	public static function apply(DB $db, string $prefix, array $statements, string $selected): void {
+		if (!preg_match('/^[a-z0-9_]*$/D', $prefix)) {
+			throw new \RuntimeException('Invalid database prefix.');
+		}
+
+		foreach ($statements as $sql) {
+			// Replace only the table prefix at the start, never quoted data.
+			$db->query('INSERT INTO `' . $prefix . substr($sql, strlen('INSERT INTO `oc_')));
+		}
+
+		$db->query("UPDATE `" . $prefix . "setting` SET `value` = '" . $db->escape($selected) . "' WHERE `store_id` = '0' AND `code` = 'config' AND `key` IN ('config_language_catalog', 'config_language_admin')");
 	}
 }

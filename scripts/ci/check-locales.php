@@ -87,8 +87,8 @@ foreach ($roots as $dir) {
 
 // Installer registration is an explicit release gate, not directory discovery.
 define('HTTP_SERVER', 'http://localhost/install/');
-$config = locale_values($root . 'system/config/install.php');
 require $root . 'system/library/install_language.php';
+$config = locale_values($root . 'system/config/install.php');
 $enabled = $config['install_languages'];
 $available = \Opencart\System\Library\InstallLanguage::available($root, $enabled);
 
@@ -100,6 +100,25 @@ if (\Opencart\System\Library\InstallLanguage::available($root, ['../en-gb', 'en-
 	$errors[] = 'Malformed locale codes were accepted.';
 }
 
+// All configured locales use the same seed set, regardless of selected default.
+try {
+	$statements = \Opencart\System\Library\InstallLanguage::statements($root, $enabled, $config['language_code']);
+	foreach ($enabled as $locale) {
+		if (\Opencart\System\Library\InstallLanguage::statements($root, $enabled, $locale) !== $statements) {
+			$errors[] = 'Seed set differs by selected default locale.';
+		}
+	}
+	try {
+		\Opencart\System\Library\InstallLanguage::statements($root, $enabled, '../en-gb');
+		$errors[] = 'Invalid locale can select a seed.';
+	} catch (\RuntimeException $expected) {
+		// Expected refusal.
+	}
+	printf("Shared installation seed: %d INSERT statements.\n", count($statements));
+} catch (\RuntimeException $e) {
+	$errors[] = 'Installation seed validation failed: ' . $e->getMessage();
+}
+
 $complete = in_array('--complete', $argv, true) || in_array($code, $enabled, true);
 if ($complete || in_array('--require-files', $argv, true)) {
 	foreach ($missing as $path) {
@@ -108,7 +127,7 @@ if ($complete || in_array('--require-files', $argv, true)) {
 }
 
 if ($complete) {
-	if (!is_file($root . 'install/opencart-' . $code . '.sql')) {
+	if (!is_file($root . \Opencart\System\Library\InstallLanguage::seedPath($code))) {
 		$errors[] = 'Missing localized installation SQL seed';
 	}
 	foreach (array_slice($roots, 0, 3) as $dir) {

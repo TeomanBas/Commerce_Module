@@ -42,3 +42,4 @@ $_['error_username']         = 'Username required!';
 $_['error_password']         = 'Password required!';
 $_['error_email']            = 'E-Mail Address does not appear to be valid!';
 $_['error_config']           = 'Error: Could not write to config.php please check you have set the correct permissions on: ';
+$_['error_install_seed'] = 'Installation could not start. Check the local language seed files and use an empty database or an unused table prefix.';

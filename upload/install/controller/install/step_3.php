@@ -151,7 +151,15 @@ class Step3 extends \Opencart\System\Engine\Controller {
 			// Install
 			$this->load->model('install/install');
 
-			$this->model_install_install->database($this->request->post);
+			try {
+				$this->model_install_install->database($this->request->post);
+			} catch (\RuntimeException $e) {
+				// Do not leak database, path or connection details in the response.
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode(['error' => ['warning' => $this->language->get('error_install_seed')]]));
+
+				return;
+			}
 
 			// Catalog config.php
 			$output  = '<?php' . "\n";
