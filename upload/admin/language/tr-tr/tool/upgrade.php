@@ -1,0 +1,30 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Sistem Güncellemeleri';
+$_['text_success'] = 'Başarılı: En güncel %s sürümünü kullanıyorsunuz!';
+$_['text_upgrade'] = 'Son Sürümü Kontrol Et';
+$_['text_information'] = 'Sürüm Bilgileri';
+$_['text_current_version'] = 'Mevcut Sürüm';
+$_['text_latest_version'] = 'Son Sürüm';
+$_['text_date_added'] = 'Yayın Tarihi';
+$_['text_change'] = 'Değişiklik Günlüğü';
+$_['text_status'] = 'Güncelleme Durumu';
+$_['text_ready'] = 'En yeni sürüme yükseltmek için güncelleme düğmesine basın...';
+$_['text_download'] = 'Son sürüm indiriliyor...';
+$_['text_install'] = 'Dosyalar kopyalanıyor...';
+$_['text_patch'] = 'Yamalar uygulanıyor...';
+$_['button_upgrade'] = 'Güncelle';
+$_['error_permission'] = 'Uyarı: Güncelleme yetkiniz yok!';
+$_['error_version'] = 'Sürüm mevcut sürümden daha düşük!';
+$_['error_download'] = 'Güncelleme indirilemedi!';
+$_['error_file'] = 'Güncelleme dosyası bulunamadı!';
+$_['error_directory'] = '%s dizini oluşturulamadı!';
+$_['error_copy'] = '%s dosyası %s konumuna kopyalanamadı!';
+$_['error_unzip'] = 'ZIP dosyası açılamadı!';
+$_['text_update_product'] = 'Ürün';
+$_['text_update_provider'] = 'Güncelleme Kaynağı';
+$_['text_update_provider_pending'] = 'Commerce_Module (yapılandırılmadı)';
+$_['text_update_service'] = 'Güncelleme Hizmeti';
+$_['text_update_pending'] = 'Kullanılamıyor';
+$_['text_update_notice'] = 'Eski uygulama yükseltmeleri devre dışıdır. Bağımsız güncelleme hizmeti yapılandırıldığında kullanılabilir olacaktır.';
+$_['error_updater_disabled'] = 'Uygulama güncellemeleri şu anda devre dışıdır.';

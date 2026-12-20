@@ -15,6 +15,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		$this->load->language('common/header');
 
 		$data['title'] = $this->document->getTitle();
+		$data['lang'] = $this->config->get('language_code');
 		$data['description'] = $this->document->getDescription();
 		$data['base'] = HTTP_SERVER;
 		$data['links'] = $this->document->getLinks();

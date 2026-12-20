@@ -233,6 +233,16 @@ def main():
 
     install = "/install/index.php?route=install/step_3&language=en-gb"
     html = client.wait(install)
+    require('lang="en-gb"' in html, "Installer default language metadata incorrect.")
+    # Incomplete locales must not become selectable by folder discovery or input.
+    for locale in ("tr-tr", "../fr-fr", "unknown"):
+        preview = client.wait("/install/index.php?" + urlencode({"route": "install/step_3", "language": locale}))
+        require('lang="en-gb"' in preview, "Unavailable locale did not fall back safely.")
+    preview = client.wait("/install/index.php?route=install%2Fstep_3&language%5B%5D=fr-fr")
+    require('lang="en-gb"' in preview, "Array locale did not fall back safely.")
+    french = client.wait("/install/index.php?route=install%2Fstep_3&language=fr-fr")
+    require('lang="fr-fr"' in french, "Existing French installer locale failed.")
+    require("language/tr-tr/tr-tr.png" not in html, "Unfinished locale exposed by selector.")
     inputs = FormParser(html).inputs
     for key, expected in {
         "db_hostname": "db", "db_username": env["DB_USERNAME"],

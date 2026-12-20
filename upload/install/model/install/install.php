@@ -20,6 +20,20 @@ class Install extends \Opencart\System\Engine\Model {
 	 * @return void
 	 */
 	public function database(array $data): void {
+		// Resolve and read the reviewed seed before any destructive schema operation.
+		$code = $this->config->get('language_code');
+		$available = \Opencart\System\Library\InstallLanguage::available(DIR_OPENCART, $this->config->get('install_languages'));
+
+		if (!in_array($code, $available, true)) {
+			throw new \RuntimeException('Installation locale is not available.');
+		}
+
+		$lines = file(DIR_APPLICATION . 'opencart-' . $code . '.sql', FILE_IGNORE_NEW_LINES);
+
+		if (!$lines) {
+			throw new \RuntimeException('Installation locale seed is empty or unreadable.');
+		}
+
 		$db = new \Opencart\System\Library\DB($data['db_driver'], html_entity_decode($data['db_hostname'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_username'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_password'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_database'], ENT_QUOTES, 'UTF-8'), $data['db_port'], $this->request->post['db_ssl_key'], $this->request->post['db_ssl_cert'], $this->request->post['db_ssl_ca']);
 
 		// Structure
@@ -91,8 +105,6 @@ class Install extends \Opencart\System\Engine\Model {
 		}
 		*/
 		// Data
-		$lines = file(DIR_APPLICATION . 'opencart-' . $this->config->get('language_code') . '.sql', FILE_IGNORE_NEW_LINES);
-
 		if ($lines) {
 			$sql = '';
 
