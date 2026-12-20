@@ -594,6 +594,10 @@ def check_commerce_cart(client, user_token):
         def save_settings(**overrides):
             page = client.request(admin("setting/setting"))
             fields = SettingsForm(page).fields
+            # The browser populates the zone dropdown asynchronously. The installed
+            # fixture uses no selected province; preserve that submitted value.
+            if not any(key == "config_zone_id" for key, _ in fields):
+                fields.append(("config_zone_id", "0"))
             fields = [(key, value) for key, value in fields if key not in overrides]
             fields.extend(overrides.items())
             return json.loads(client.request(admin("setting/setting.save"), fields))
@@ -625,6 +629,15 @@ def check_commerce_cart(client, user_token):
         require("price-breakdown" in detail and "1 USD" in detail and "100 USD" in detail
                 and "200,00" in detail and "1.200,00" in detail
                 and "(%20) (20%)" not in unescape(detail), "Product rate and VAT breakdown missing or repeated.")
+        euro_view = Client(client.base)
+        redirect = euro_view.json_post("/index.php?route=common/currency.save&language=tr-tr",
+                                      {"code": "EUR", "redirect": euro_view.base +
+                                       f"index.php?route=product/product&language=tr-tr&product_id={product_id}"},
+                                      "Customer currency switch")
+        euro_detail = euro_view.request(redirect)
+        require("60,00" in euro_detail and "€" in euro_detail
+                and scalar("SELECT COUNT(*) FROM cm_setting WHERE `key`='config_currency' AND value='TRY'") == 1,
+                "Customer EUR selection changed accounting currency or failed to convert price.")
         result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
                                          {"product_id": product_id, "quantity": 2}))
         require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
@@ -632,6 +645,14 @@ def check_commerce_cart(client, user_token):
             html = shop.request("/index.php?route=" + route + "&language=tr-tr")
             require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
                     "Original quantity VAT totals missing in " + route)
+        require(save_settings(config_maintenance="1").get("success"), "Could not enable maintenance for guard test.")
+        try:
+            blocked = save_settings(config_currency="USD", cm_confirm_base="1")
+            require(blocked.get("error") and not blocked.get("success")
+                    and scalar("SELECT COUNT(*) FROM cm_setting WHERE `key`='config_currency' AND value='TRY'") == 1,
+                    "Base change with a live cart/history was not rejected.")
+        finally:
+            require(save_settings(config_maintenance="0").get("success"), "Could not restore storefront access.")
         data["value"] = "12"
         saved = json.loads(client.request(admin("localisation/currency.save"), data))
         require(saved.get("success") and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} "
