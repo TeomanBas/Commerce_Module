@@ -35,6 +35,7 @@
   <header id="header" class="navbar navbar-expand navbar-light bg-light">
     <div class="container-fluid">
       <a href="{{ home }}" class="navbar-brand d-none d-sm-block">{% if product_logo %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" title="{{ product_name|e('html_attr') }}"/>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a>
+      <a id="legal-information" href="{{ legal_url|e('html_attr') }}" target="_blank" rel="noopener" class="nav-link small">{{ text_legal_notices|e }}</a>
       {% if logged %}
         <button type="button" id="button-menu" class="btn btn-link d-inline-block d-lg-none"><i class="fa-solid fa-bars"></i></button>
         <ul class="nav navbar-nav">

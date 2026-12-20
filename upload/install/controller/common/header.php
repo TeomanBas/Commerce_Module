@@ -13,6 +13,7 @@ class Header extends \Opencart\System\Engine\Controller {
 	 */
 	public function index(): string {
 		$this->load->language('common/header');
+		$data['legal_url'] = HTTP_OPENCART . 'legal-notices.html';
 
 		$data['title'] = $this->document->getTitle();
 		$data['lang'] = $this->config->get('language_code');

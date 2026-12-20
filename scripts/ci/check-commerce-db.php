@@ -21,16 +21,27 @@ try {
 	$ids[] = $db->getLastId();
 	$db->query("INSERT INTO cm_product SET model='CM_CI_FX', price=4000, cm_price_currency='USD', cm_price_amount=100, cm_price_rate=40");
 	$ids[] = $db->getLastId();
-	CommerceRates::apply($db, ['USD' => 0.02], 'manual', date('Y-m-d'), 'TRY');
+	CommerceRates::apply($db, ['USD' => 50.0], 'manual', date('Y-m-d'), 'TRY');
 	$fixed = $db->query("SELECT price FROM cm_product WHERE product_id=" . (int)$ids[0]);
 	$foreign = $db->query("SELECT price, cm_price_amount FROM cm_product WHERE product_id=" . (int)$ids[1]);
 	if ((float)$fixed->row['price'] !== 1000.0 || (float)$foreign->row['price'] !== 5000.0 || (float)$foreign->row['cm_price_amount'] !== 100.0) {
 		throw new RuntimeException('Fixed/foreign price projection mismatch.');
 	}
 
-	$input = CommercePrice::resolve($db, 'TRY', ['price' => '1200', 'cm_foreign_price' => '100', 'cm_foreign_currency' => 'USD', 'cm_price_inclusive' => '1', 'tax_class_id' => 9]);
-	if ($input['price'] !== 1000.0 || $input['cm_price_currency'] !== 'TRY' || $input['cm_price_alt_currency'] !== 'USD' || $input['cm_price_alt_amount'] !== 100.0) {
-		throw new RuntimeException('Gross input or base-price precedence failed.');
+	$input = CommercePrice::resolve($db, 'TRY', ['price' => '100', 'price_currency' => 'USD']);
+	$fixed_input = CommercePrice::resolve($db, 'TRY', ['price' => '100', 'price_currency' => 'TRY']);
+
+	if ($input['price'] !== 5000.0 || $input['cm_price_currency'] !== 'USD' || $input['cm_price_amount'] !== 100.0 || $fixed_input['price'] !== 100.0) {
+		throw new RuntimeException('Single amount/currency price input failed.');
+	}
+
+	$db->query("UPDATE cm_currency SET cm_rate_mode='tcmb_cash_sell' WHERE code='USD'");
+	CommerceRates::apply($db, ['USD' => 55.0, 'EUR' => 60.0], 'tcmb_cash_sell', date('Y-m-d'), 'TRY');
+	$foreign = $db->query("SELECT price FROM cm_product WHERE product_id=" . (int)$ids[1]);
+	$eur = $db->query("SELECT value FROM cm_currency WHERE code='EUR'");
+
+	if ((float)$foreign->row['price'] !== 5500.0 || (float)$eur->row['value'] !== 0.0) {
+		throw new RuntimeException('Automatic rate mode modified a manual currency or failed to reprice.');
 	}
 
 	try {
@@ -39,7 +50,7 @@ try {
 	} catch (RuntimeException $e) {
 	}
 	$foreign = $db->query("SELECT price FROM cm_product WHERE product_id=" . (int)$ids[1]);
-	if ((float)$foreign->row['price'] !== 5000.0) {
+	if ((float)$foreign->row['price'] !== 5500.0) {
 		throw new RuntimeException('Invalid rate changed price.');
 	}
 	echo "Database price projection, fixed price and rate rejection OK.\n";
@@ -47,6 +58,6 @@ try {
 	foreach ($ids as $id) {
 		$db->query("DELETE FROM cm_product WHERE product_id=" . (int)$id);
 	}
-	$db->query("UPDATE cm_currency SET value=0, status=0 WHERE code='USD'");
-	$db->query("DELETE FROM cm_commerce_rate_history WHERE provider='manual' AND code='USD'");
+	$db->query("UPDATE cm_currency SET value=0, status=0, cm_rate_base=0, cm_rate_mode='manual', cm_rate_checked='' WHERE code='USD'");
+	$db->query("DELETE FROM cm_commerce_rate_history WHERE code='USD'");
 }

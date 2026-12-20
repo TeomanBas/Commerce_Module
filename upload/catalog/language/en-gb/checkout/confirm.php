@@ -12,9 +12,3 @@ $_['column_product']    = 'Product';
 $_['column_quantity']   = 'Quantity';
 $_['column_price']      = 'Unit Price';
 $_['column_total']      = 'Total';
-
-// Commerce
-$_['column_cm_unit'] = 'Net unit price';
-$_['column_cm_net'] = 'Net subtotal';
-$_['column_cm_tax'] = 'Tax total';
-$_['column_cm_gross'] = 'Tax-inclusive total';

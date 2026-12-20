@@ -35,19 +35,13 @@ class Flat extends \Opencart\System\Engine\Model {
 
 		if ($status) {
 			$quote_data = [];
-			$cost = (float)$this->config->get('shipping_flat_cost');
-			$minimum = (float)$this->config->get('shipping_flat_free_minimum');
-
-			if ($minimum > 0 && $this->cart->getSubTotal() >= $minimum) {
-				$cost = 0.0;
-			}
 
 			$quote_data['flat'] = [
 				'code'         => 'flat.flat',
 				'name'         => $this->language->get('text_description'),
-				'cost'         => $cost,
+				'cost'         => $this->config->get('shipping_flat_cost'),
 				'tax_class_id' => $this->config->get('shipping_flat_tax_class_id'),
-				'text'         => $this->currency->format($this->tax->calculate($cost, $this->config->get('shipping_flat_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency'])
+				'text'         => $this->currency->format($this->tax->calculate($this->config->get('shipping_flat_cost'), $this->config->get('shipping_flat_tax_class_id'), $this->config->get('config_tax')), $this->session->data['currency'])
 			];
 
 			$method_data = [

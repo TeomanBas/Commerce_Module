@@ -1,7 +1,7 @@
 # Local development only. Do not deploy this configuration to production.
 services:
   web:
-    build:
+    build: &commerce_build
       context: ./docker/dev
       args:
         DEV_UID: "${DEV_UID:?Run bash scripts/dev/prepare.sh first}"
@@ -12,6 +12,18 @@ services:
       COMMERCE_INSTALL_DB_DATABASE: "${DB_DATABASE:?Missing DB_DATABASE}"
     ports:
       - "127.0.0.1:${DEV_HTTP_PORT:-8085}:80"
+    volumes:
+      - ./upload:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Dedicated local background worker; no HTTP port and no root privileges.
+  rates:
+    build: *commerce_build
+    user: "${DEV_UID}:${DEV_GID}"
+    command: ["sh", "-c", "while true; do if [ -s /var/www/html/config.php ]; then php /var/www/html/system/commerce_cli.php rates; fi; sleep 900; done"]
+    restart: unless-stopped
     volumes:
       - ./upload:/var/www/html
     depends_on:

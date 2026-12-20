@@ -41,4 +41,16 @@ $_['error_order']          = 'Warning: This currency cannot be deleted as it is 
 
 // Commerce
 $_['error_cm_rate'] = 'Invalid or unavailable exchange rate. Last valid values are retained.';
-$_['text_cm_base_rate'] = 'Base amount per unit';
+
+$_['text_cm_base_rate'] = 'Value of one unit';
+$_['entry_cm_rate_mode'] = 'Rate type';
+$_['text_cm_manual'] = 'Manual';
+$_['text_cm_tcmb_fx_buy'] = 'TCMB forex buying';
+$_['text_cm_tcmb_fx_sell'] = 'TCMB forex selling';
+$_['text_cm_tcmb_cash_buy'] = 'TCMB cash buying';
+$_['text_cm_tcmb_cash_sell'] = 'TCMB cash selling';
+$_['text_cm_ecb'] = 'ECB reference rate';
+$_['entry_cm_direct_rate'] = 'Rate (one unit)';
+$_['help_cm_direct_rate'] = 'Example: if 1 USD = 40 TRY, enter 40. Zero means no rate is configured.';
+$_['help_cm_rate_mode'] = 'Automatic modes refresh on schedule. Manual rates remain fixed; enable automatic currency updates in settings.';
+$_['entry_cm_quote'] = 'Quote currency';

@@ -33,6 +33,9 @@ $_['tab_description']            = 'Description';
 $_['tab_attribute']              = 'Spécifications';
 $_['tab_review']                 = 'Avis (%s)';
 
-// Commerce
-$_['text_cm_tax_inclusive'] = 'Taxes comprises';
-$_['text_cm_tax_exclusive'] = 'Hors taxes';
+$_['text_cm_source'] = 'Prix catalogue source';
+$_['text_cm_rate'] = 'Taux de change';
+$_['text_cm_converted'] = 'Prix catalogue converti';
+$_['text_cm_net'] = 'Prix unitaire hors taxe';
+$_['text_cm_tax_total'] = 'Total des taxes';
+$_['text_cm_gross'] = 'Total unitaire TTC';

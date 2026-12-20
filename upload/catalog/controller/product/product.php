@@ -339,14 +339,38 @@ class Product extends \Opencart\System\Engine\Controller {
 				$data['special'] = false;
 			}
 
-			$data['cm_tax_included'] = (bool)$this->config->get('config_tax');
-			$data['cm_tax_rates'] = [];
+			// Explain the actual unit price using the unchanged destination tax engine.
+			$data['cm_breakdown'] = [];
 
 			if ($data['price']) {
-				$amount = (float)$product_info['special'] ? $product_info['special'] : $product_info['price'];
+				$amount = (float)((float)$product_info['special'] ? $product_info['special'] : $product_info['price']);
+				$display = $this->session->data['currency'];
+				$base = $this->config->get('config_currency');
+				$tax = $this->tax->getTax($amount, (int)$product_info['tax_class_id']);
+				$decimal = $this->language->get('decimal_point');
+				$thousand = $this->language->get('thousand_point');
 
-				foreach ($this->tax->getRates($amount, $product_info['tax_class_id']) as $tax_rate) {
-					$data['cm_tax_rates'][] = $tax_rate['name'];
+				$data['cm_breakdown'] = [
+					'net'   => $this->currency->format($amount, $display),
+					'tax'   => $this->currency->format($tax, $display),
+					'gross' => $this->currency->format($amount + $tax, $display),
+					'rates' => []
+				];
+
+				foreach ($this->tax->getRates($amount, (int)$product_info['tax_class_id']) as $rate) {
+					$label = $rate['name'];
+
+					if ($rate['type'] === 'P') {
+						$label .= ' (' . rtrim(rtrim(number_format((float)$rate['rate'], 4, $decimal, ''), '0'), $decimal) . '%)';
+					}
+
+					$data['cm_breakdown']['rates'][] = ['label' => $label, 'amount' => $this->currency->format($rate['amount'], $display)];
+				}
+
+				if (!empty($product_info['cm_price_currency']) && $product_info['cm_price_currency'] !== $base && (float)$product_info['cm_price_rate'] > 0) {
+					$data['cm_breakdown']['source'] = rtrim(rtrim(number_format((float)$product_info['cm_price_amount'], 4, $decimal, $thousand), '0'), $decimal) . ' ' . $product_info['cm_price_currency'];
+					$data['cm_breakdown']['rate'] = '1 ' . $product_info['cm_price_currency'] . ' = ' . rtrim(rtrim(number_format((float)$product_info['cm_price_rate'], 8, $decimal, $thousand), '0'), $decimal) . ' ' . $base;
+					$data['cm_breakdown']['converted'] = $this->currency->format((float)$product_info['cm_price_amount'] * (float)$product_info['cm_price_rate'], $base);
 				}
 			}
 

@@ -30,9 +30,3 @@ $_['error_required'] = '%s zorunludur!';
 $_['error_regex'] = '%s geçerli bir değer değil!';
 $_['error_product'] = 'Uyarı: Ürün bulunamadı!';
 $_['error_subscription'] = 'Abonelik planı geçersiz!';
-
-// Commerce
-$_['column_cm_unit'] = 'Birim fiyat (KDV hariç)';
-$_['column_cm_net'] = 'Ara toplam (KDV hariç)';
-$_['column_cm_tax'] = 'KDV toplamı';
-$_['column_cm_gross'] = 'KDV dahil toplam';

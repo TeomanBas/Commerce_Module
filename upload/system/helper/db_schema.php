@@ -1771,6 +1771,21 @@ function oc_db_schema() {
 				'type' => 'double(15,8)'
 			],
 			[
+				'name'    => 'cm_rate_base',
+				'type'    => 'decimal(20,8)',
+				'default' => '0.00000000'
+			],
+			[
+				'name'    => 'cm_rate_mode',
+				'type'    => 'varchar(24)',
+				'default' => 'manual'
+			],
+			[
+				'name'    => 'cm_rate_checked',
+				'type'    => 'varchar(10)',
+				'default' => ''
+			],
+			[
 				'name'    => 'status',
 				'type'    => 'tinyint(1)',
 				'default' => '0'
@@ -4823,29 +4838,9 @@ function oc_db_schema() {
 				'default' => '0.0000'
 			],
 			[
-				'name'    => 'cm_price_inclusive',
-				'type'    => 'tinyint(1)',
-				'default' => '0'
-			],
-			[
-				'name'    => 'cm_price_tax_rate',
-				'type'    => 'decimal(7,4)',
-				'default' => '0.0000'
-			],
-			[
 				'name'    => 'cm_price_rate',
 				'type'    => 'decimal(20,8)',
 				'default' => '1.00000000'
-			],
-			[
-				'name'    => 'cm_price_alt_currency',
-				'type'    => 'varchar(3)',
-				'default' => ''
-			],
-			[
-				'name'    => 'cm_price_alt_amount',
-				'type'    => 'decimal(15,4)',
-				'default' => '0.0000'
 			],
 			[
 				'name'    => 'price',
@@ -5173,29 +5168,9 @@ function oc_db_schema() {
 				'default' => '0.0000'
 			],
 			[
-				'name'    => 'cm_price_inclusive',
-				'type'    => 'tinyint(1)',
-				'default' => '0'
-			],
-			[
-				'name'    => 'cm_price_tax_rate',
-				'type'    => 'decimal(7,4)',
-				'default' => '0.0000'
-			],
-			[
 				'name'    => 'cm_price_rate',
 				'type'    => 'decimal(20,8)',
 				'default' => '1.00000000'
-			],
-			[
-				'name'    => 'cm_price_alt_currency',
-				'type'    => 'varchar(3)',
-				'default' => ''
-			],
-			[
-				'name'    => 'cm_price_alt_amount',
-				'type'    => 'decimal(15,4)',
-				'default' => '0.0000'
 			],
 			[
 				'name'    => 'price',

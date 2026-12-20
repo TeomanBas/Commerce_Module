@@ -23,14 +23,12 @@ class Currency extends \Opencart\System\Engine\Controller {
 		}
 
 		try {
-			$provider = $this->config->get('config_currency_engine');
-			$base = $this->config->get('config_currency');
-			$batch = \Opencart\System\Library\CommerceRates::fetch($provider, $base);
-			\Opencart\System\Library\CommerceRates::apply($this->db, $batch['rates'], $provider, $batch['date'], $base);
-			$this->cache->delete('currency');
-			$this->cache->delete('product');
+			\Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $this->config->get('config_currency'));
 		} catch (\Throwable $e) {
 			$this->log->write('Currency refresh failed: ' . get_class($e));
+		} finally {
+			$this->cache->delete('currency');
+			$this->cache->delete('product');
 		}
 	}
 }

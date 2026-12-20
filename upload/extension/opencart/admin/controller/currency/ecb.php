@@ -85,12 +85,12 @@ class ECB extends \Opencart\System\Engine\Controller {
 		}
 
 		try {
-			$batch = \Opencart\System\Library\CommerceRates::fetch('ecb', $default);
-			\Opencart\System\Library\CommerceRates::apply($this->db, $batch['rates'], 'ecb', $batch['date'], $default);
-			$this->cache->delete('currency');
-			$this->cache->delete('product');
+			\Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $default);
 		} catch (\Throwable $e) {
 			$this->log->write('Currency refresh failed: ' . get_class($e));
+		} finally {
+			$this->cache->delete('currency');
+			$this->cache->delete('product');
 		}
 	}
 }

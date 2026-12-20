@@ -36,9 +36,3 @@ $_['error_required']             = '%s required!';
 $_['error_regex']                = '%s is not a valid input!';
 $_['error_product']              = 'Warning: Product could not be found!';
 $_['error_subscription']         = 'Subscription Plan is not valid!';
-
-// Commerce
-$_['column_cm_unit'] = 'Net unit price';
-$_['column_cm_net'] = 'Net subtotal';
-$_['column_cm_tax'] = 'Tax total';
-$_['column_cm_gross'] = 'Tax-inclusive total';

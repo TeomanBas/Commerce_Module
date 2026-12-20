@@ -12,3 +12,5 @@ $_['text_documentation'] = 'Belgeler';
 $_['text_logout'] = 'Çıkış Yap';
 
 $_['text_legal_notices'] = 'Lisans ve kaynak bildirimleri';
+
+$_['text_legal_notices'] = 'Yasal bilgiler';

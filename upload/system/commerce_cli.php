@@ -40,17 +40,18 @@ try {
 		}
 
 		try {
-			$fields = [
-				'cm_price_currency'     => "VARCHAR(3) NOT NULL DEFAULT ''",
-				'cm_price_amount'       => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'",
-				'cm_price_inclusive'    => "TINYINT(1) NOT NULL DEFAULT '0'",
-				'cm_price_tax_rate'     => "DECIMAL(7,4) NOT NULL DEFAULT '0.0000'",
-				'cm_price_rate'         => "DECIMAL(20,8) NOT NULL DEFAULT '1.00000000'",
-				'cm_price_alt_currency' => "VARCHAR(3) NOT NULL DEFAULT ''",
-				'cm_price_alt_amount'   => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'"
+			$price_fields = [
+				'cm_price_currency' => "VARCHAR(3) NOT NULL DEFAULT ''",
+				'cm_price_amount'   => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'",
+				'cm_price_rate'     => "DECIMAL(20,8) NOT NULL DEFAULT '1.00000000'"
+			];
+			$currency_fields = [
+				'cm_rate_base'    => "DECIMAL(20,8) NOT NULL DEFAULT '0.00000000'",
+				'cm_rate_mode'    => "VARCHAR(24) NOT NULL DEFAULT 'manual'",
+				'cm_rate_checked' => "VARCHAR(10) NOT NULL DEFAULT ''"
 			];
 
-			foreach (['product', 'order_product'] as $table) {
+			foreach (['product' => $price_fields, 'order_product' => $price_fields, 'currency' => $currency_fields] as $table => $fields) {
 				foreach ($fields as $name => $definition) {
 					$existing = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . DB_PREFIX . $table . "' AND COLUMN_NAME = '" . $name . "'");
 
@@ -59,6 +60,8 @@ try {
 					}
 				}
 			}
+
+			$db->query("UPDATE `" . DB_PREFIX . "currency` SET cm_rate_base = ROUND(1 / value, 8) WHERE cm_rate_base = 0 AND value > 0");
 
 			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_rate_history` (`rate_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `code` VARCHAR(3), `value` DECIMAL(15,8), `provider` VARCHAR(16), `rate_date` DATE, `date_added` DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
@@ -83,13 +86,14 @@ try {
 			exit;
 		}
 
-		$batch = CommerceRates::fetch($config['config_currency_engine'], $config['config_currency']);
-		$count = CommerceRates::apply($db, $batch['rates'], $config['config_currency_engine'], $batch['date'], $config['config_currency']);
-
-		// Clear only local file-cache keys, not sessions or other storage.
-		foreach (glob(DIR_STORAGE . 'cache/cache.{currency,product}.*', GLOB_BRACE) ?: [] as $file) {
-			if (is_file($file)) {
-				unlink($file);
+		try {
+			$count = CommerceRates::refreshConfigured($db, $config['config_currency']);
+		} finally {
+			// Clear only local file-cache keys, not sessions or other storage.
+			foreach (glob(DIR_STORAGE . 'cache/cache.{currency,product}.*', GLOB_BRACE) ?: [] as $file) {
+				if (is_file($file)) {
+					unlink($file);
+				}
 			}
 		}
 

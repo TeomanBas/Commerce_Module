@@ -130,13 +130,8 @@ $_['error_keyword_character'] = 'Anahtar kelime yalnızca a-z, 0-9, - ve _ karak
 $_['error_required'] = '%s zorunludur!';
 $_['error_option_value'] = '%s için seçenek değerleri zorunludur!';
 
-// Commerce pricing
-$_['entry_cm_foreign_price'] = 'Döviz fiyatı';
+// Commerce source price
 $_['entry_cm_currency'] = 'Para birimi';
-$_['text_cm_no_rate'] = 'Kur yok';
-$_['help_cm_price'] = 'TL fiyatı doluysa (0 dahil) önceliklidir; boşsa döviz fiyatı kullanılır.';
-$_['entry_cm_tax_mode'] = 'Girilen fiyat';
-$_['text_cm_tax_exclusive'] = 'KDV hariç';
-$_['text_cm_tax_inclusive'] = 'KDV dahil';
-$_['text_cm_calculated'] = 'Son hesaplanan KDV hariç fiyat';
-$_['error_cm_price'] = 'Fiyatı, geçerli kuru ve vergi sınıfını kontrol edin. KDV dahil giriş tek yüzdesel vergi sınıfı gerektirir.';
+$_['text_cm_no_rate'] = 'Kur tanımlanmamış';
+$_['help_cm_price'] = 'KDV hariç birim fiyatı ve para birimini seçin. Kur, Para Birimleri ayarından alınır.';
+$_['error_cm_price'] = 'Geçerli bir fiyat ve kuru tanımlı para birimi seçin.';

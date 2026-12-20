@@ -14,3 +14,5 @@ $_['text_documentation']     = 'Documentation';
 $_['text_logout']            = 'Déconnexion';
 
 $_['text_legal_notices'] = 'Mentions légales';
+
+$_['text_legal_notices'] = 'Mentions légales';

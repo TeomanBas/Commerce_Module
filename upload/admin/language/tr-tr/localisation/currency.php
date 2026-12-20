@@ -31,4 +31,16 @@ $_['error_order'] = 'Uyarı: Bu para birimi %s siparişte kullanıldığı için
 
 // Commerce
 $_['error_cm_rate'] = 'Kur geçersiz veya güncellenemedi. Son geçerli değerler korunur.';
+
 $_['text_cm_base_rate'] = '1 birim karşılığı';
+$_['entry_cm_rate_mode'] = 'Kur türü';
+$_['text_cm_manual'] = 'Manuel';
+$_['text_cm_tcmb_fx_buy'] = 'TCMB döviz alış';
+$_['text_cm_tcmb_fx_sell'] = 'TCMB döviz satış';
+$_['text_cm_tcmb_cash_buy'] = 'TCMB efektif alış';
+$_['text_cm_tcmb_cash_sell'] = 'TCMB efektif satış';
+$_['text_cm_ecb'] = 'ECB referans kuru';
+$_['entry_cm_direct_rate'] = 'Kur (1 birim karşılığı)';
+$_['help_cm_direct_rate'] = 'Örnek: 1 USD = 40 TL ise 40 girin. 0, kur henüz tanımlı değil demektir.';
+$_['help_cm_rate_mode'] = 'Otomatik tür seçilirse sistem güncelleme zamanlarında kuru yeniler. Manuel kurlar değişmez; otomatik güncelleme genel ayarlarda açık olmalıdır.';
+$_['entry_cm_quote'] = 'Karşı para birimi';

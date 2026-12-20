@@ -140,13 +140,8 @@ $_['error_keyword_character']    = 'Le mot-clé ne peut utiliser que les caract�
 $_['error_required']             = '%s requis!';
 $_['error_option_value']         = 'Les valeurs de l\'option sont requises pour %s!';
 
-// Commerce pricing
-$_['entry_cm_foreign_price'] = 'Prix en devise';
+// Commerce source price
 $_['entry_cm_currency'] = 'Devise';
-$_['text_cm_no_rate'] = 'Taux indisponible';
-$_['help_cm_price'] = 'Le prix de base est prioritaire (même zéro) ; laissez-le vide pour utiliser la devise.';
-$_['entry_cm_tax_mode'] = 'Prix saisi';
-$_['text_cm_tax_exclusive'] = 'Hors taxe';
-$_['text_cm_tax_inclusive'] = 'Toutes taxes comprises';
-$_['text_cm_calculated'] = 'Dernier prix net calculé';
-$_['error_cm_price'] = 'Vérifiez le prix, le taux et la classe fiscale. Le prix TTC exige une seule taxe en pourcentage.';
+$_['text_cm_no_rate'] = 'Sans taux';
+$_['help_cm_price'] = 'Saisissez le prix unitaire hors taxe et choisissez sa devise. Les taux sont gérés dans Devises.';
+$_['error_cm_price'] = 'Saisissez un prix valide et une devise avec un taux valide.';

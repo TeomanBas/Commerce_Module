@@ -33,6 +33,9 @@ $_['tab_description']            = 'Description';
 $_['tab_attribute']              = 'Specification';
 $_['tab_review']                 = 'Reviews (%s)';
 
-// Commerce
-$_['text_cm_tax_inclusive'] = 'Tax included';
-$_['text_cm_tax_exclusive'] = 'Tax excluded';
+$_['text_cm_source'] = 'Source list price';
+$_['text_cm_rate'] = 'Exchange rate';
+$_['text_cm_converted'] = 'Converted list price';
+$_['text_cm_net'] = 'Unit price excluding tax';
+$_['text_cm_tax_total'] = 'Total tax';
+$_['text_cm_gross'] = 'Unit total including tax';

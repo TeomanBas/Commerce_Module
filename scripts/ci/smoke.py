@@ -363,7 +363,7 @@ def check_turkey_market():
     for key, value in {
         "config_country_id": "215", "config_zone_id": "0",
         "config_timezone": "Europe/Istanbul", "config_currency": "TRY",
-        "config_currency_auto": "0", "config_length_class_id": "1",
+        "config_currency_auto": "1", "config_length_class_id": "1",
         "config_weight_class_id": "1", "config_address_format_id": "2",
         "config_logo": "", "config_icon": "", "config_name": "Mağazam",
         "config_currency_engine": "tcmb",
@@ -374,10 +374,13 @@ def check_turkey_market():
     require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
                    "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
     require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
-                   "AND table_name IN ('cm_product','cm_order_product') AND column_name LIKE 'cm_price_%'") == 14,
+                   "AND table_name IN ('cm_product','cm_order_product') AND column_name LIKE 'cm_price_%'") == 6,
             "Commerce source price schema missing.")
     require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
                    "AND table_name='cm_commerce_rate_history'") == 1, "Rate history schema missing.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
+                   "AND table_name='cm_currency' AND column_name LIKE 'cm_rate_%'") == 3,
+            "Rate configuration schema missing.")
     require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code IN ('USD','EUR') AND value=0 AND status=0") == 2,
             "Currencies without confirmed rates must be inactive.")
     require(scalar("SELECT COUNT(*) FROM cm_country WHERE country_id=215 AND address_format_id=2 "
@@ -462,42 +465,79 @@ def check_multilingual_seed(default_code):
 
 
 def check_commerce_cart(client, user_token):
-    # Isolated demo product, restored before persistence tests.
-    product_id = 43
-    old_price = scalar("SELECT CAST(price*10000 AS SIGNED) FROM cm_product WHERE product_id=43")
-    old_tax = scalar("SELECT tax_class_id FROM cm_product WHERE product_id=43")
-    admin = client.request("/admin/index.php?" + urlencode({
-        "route": "catalog/product.form", "product_id": product_id, "user_token": user_token}))
-    require("input-cm-foreign-price" in admin and "input-cm-inclusive" in admin,
-            "Source price controls missing from product form.")
-    require("menu-commerce-finance" in admin, "Finance navigation missing.")
-    role = client.request("/admin/index.php?" + urlencode({
-        "route": "user/user_permission.form", "user_token": user_token}))
+    def admin(route, **params):
+        return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
+
+    page = client.request(admin("catalog/product.form", product_id=43))
+    require("input-price-currency" in page and "input-tax-class" in page
+            and "input-cm-foreign-price" not in page and "input-cm-inclusive" not in page,
+            "Single amount/currency and original tax class form missing.")
+    require("menu-commerce-finance" not in page and "localisation/currency" in unescape(page)
+            and "localisation/tax_class" in unescape(page), "Original localization menus missing.")
+    role = client.request(admin("user/user_permission.form"))
     require("input-cm-role" in role, "Role templates missing.")
-    denied = json.loads(client.request("/admin/index.php?" + urlencode({
-        "route": "user/user_permission.save", "user_token": user_token}), {
+    denied = json.loads(client.request(admin("user/user_permission.save"), {
         "name": "CI invalid role",
         "permission[access][]": "catalog/product",
         "permission[modify][]": "tool/upgrade"
     }))
-    require(denied.get("error") and not denied.get("success"),
-            "Modify permission without access was granted.")
-
+    require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
+    currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
+    currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
+    require("input-rate-mode" in currency_page and "tcmb_cash_sell" in currency_page,
+            "Currency source modes missing.")
+    data = {"currency_id": currency_id, "code": "USD", "title": "US Dollar",
+            "symbol_left": "$", "symbol_right": "", "decimal_place": 2,
+            "value": "10", "cm_rate_mode": "manual", "status": 0}
+    product_id = 0
     try:
-        scalar("UPDATE cm_product SET price=1000,tax_class_id=9 WHERE product_id=43; SELECT ROW_COUNT()")
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success") and not saved.get("error"), "Manual currency rate save failed.")
+        require(scalar("SELECT CAST(cm_rate_base AS SIGNED) FROM cm_currency WHERE code='USD'") == 10,
+                "Wrong manual rate direction.")
+        eur_id = scalar("SELECT currency_id FROM cm_currency WHERE code='EUR'")
+        cross = dict(data, currency_id=eur_id, code="EUR", title="Euro", symbol_left="€",
+                     value="1.2", quote_currency="USD")
+        saved = json.loads(client.request(admin("localisation/currency.save"), cross))
+        require(saved.get("success") and scalar("SELECT COUNT(*) FROM cm_currency WHERE code='EUR' "
+                "AND cm_rate_base=12") == 1, "Manual cross-currency quote failed.")
+        form = {"model": "CM_CI_USD", "price": "100", "price_currency": "USD", "tax_class_id": 9,
+                "quantity": 10, "minimum": 1, "status": 1, "shipping": 0, "subtract": 0,
+                "date_available": "2020-01-01", "width": 0, "height": 0, "image": "",
+                "product_store[]": 0}
+        for lid in (1, 2, 3):
+            for field, value in {"name": "CI USD product", "description": "", "tag": "",
+                                 "meta_title": "CI USD product", "meta_description": "", "meta_keyword": ""}.items():
+                form[f"product_description[{lid}][{field}]"] = value
+            form[f"product_seo_url[0][{lid}]"] = "cm-ci-usd-" + str(lid)
+        saved = json.loads(client.request(admin("catalog/product.save"), form))
+        require(saved.get("success") and not saved.get("error") and saved.get("product_id"),
+                "USD product save failed.")
+        product_id = int(saved["product_id"])
+        require(scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 "
+                       "AND cm_price_currency='USD' AND cm_price_amount=100 AND cm_price_rate=10") == 1,
+                "USD source was not projected to base currency.")
         shop = Client(client.base)
-        shop.request("/index.php?route=product/product&language=tr-tr&product_id=43")
+        detail = shop.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+        require("price-breakdown" in detail and "1 USD" in detail and "100 USD" in detail
+                and "200,00" in detail and "1.200,00" in detail, "Product rate and VAT breakdown missing.")
         result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
-                                         {"product_id": 43, "quantity": 2}))
+                                         {"product_id": product_id, "quantity": 2}))
         require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
         for route in ("checkout/cart.list", "checkout/confirm.confirm"):
             html = shop.request("/index.php?route=" + route + "&language=tr-tr")
             require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
-                    "Quantity VAT totals missing in " + route)
-        print("Real cart and checkout: 2 x 1000 net + 400 KDV = 2400 gross OK.")
+                    "Original quantity VAT totals missing in " + route)
+        data["value"] = "12"
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success") and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} "
+                    "AND price=1200 AND cm_price_amount=100") == 1, "Rate edit did not reprice USD product.")
+        print("Single USD price, actual admin rate edits, native KDV totals and repricing OK.")
     finally:
-        scalar(f"UPDATE cm_product SET price={old_price}/10000,tax_class_id={old_tax} "
-               "WHERE product_id=43; SELECT ROW_COUNT()")
+        if product_id:
+            client.request(admin("catalog/product.delete"), {"selected[]": product_id})
+        scalar("UPDATE cm_currency SET value=0, cm_rate_base=0, status=0, cm_rate_mode='manual', "
+               "cm_rate_checked='' WHERE code IN ('USD','EUR'); DELETE FROM cm_commerce_rate_history WHERE code IN ('USD','EUR'); SELECT 1")
 
 
 def check_language_switch(client, user_token, default_code):

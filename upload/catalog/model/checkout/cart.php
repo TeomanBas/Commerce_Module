@@ -76,21 +76,12 @@ class Cart extends \Opencart\System\Engine\Model {
 				] + $product['subscription'];
 			}
 
-			$quantity = (int)$product['quantity'];
-			$net = $product['price'] * $quantity;
-			$tax = $this->tax->getTax($product['price'], $product['tax_class_id']) * $quantity;
-			$currency = $this->session->data['currency'];
-
 			$product_data[] = [
-				'net_unit_text'    => $this->currency->format($product['price'], $currency),
-				'net_total_text'   => $this->currency->format($net, $currency),
-				'tax_total_text'   => $this->currency->format($tax, $currency),
-				'gross_total_text' => $this->currency->format($net + $tax, $currency),
-				'image'            => $image,
-				'subscription'     => $subscription_data,
-				'option'           => $option_data,
-				'price_text'       => $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
-				'total_text'       => $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')) * $product['quantity'], $this->session->data['currency'])
+				'image'        => $image,
+				'subscription' => $subscription_data,
+				'option'       => $option_data,
+				'price_text'   => $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']),
+				'total_text'   => $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')) * $product['quantity'], $this->session->data['currency'])
 			] + $product;
 		}
 

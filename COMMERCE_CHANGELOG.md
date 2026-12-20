@@ -27,7 +27,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Uygulama çalışma kodu ve veritabanı henüz değiştirilmedi; ilk sürüm yayımlanmadı.
 
 ## CM-007–010 (unreleased)
-- Source currency and gross/net pricing, rate history, checkout line tax and order-source snapshots.
-- TCMB/ECB refresh, display preference, free shipping threshold, role templates, and finance menu.
-- Additive CLI schema migration and staged signed release verification; no automatic install.
-- Simplified first installer screen (localized start action; legal notices remain accessible) and added confirmed, scoped local development reset with clean-restart regression test.
+- Tek KDV hariç ürün fiyatı + para birimi; mevcut vergi sınıfı, vergi/kargo menüleri, ödeme ve sepet toplamları korunur.
+- Mevcut Para Birimleri ekranında manuel doğrudan kur/çapraz kur, TCMB döviz ve efektif alış/satış, ECB referans kuru; seçili otomatik kurlar için yerel Docker arka plan işlemcisi.
+- Ürün detayında kaynak fiyat, kur, çevrilmiş fiyat, KDV hariç/dahil hesap özeti; sipariş kaynak fiyat kaydı.
+- Kullanıcı rol şablonları, eklemeli CLI migration ve imzalı yerel güncelleme paketi doğrulaması.
+- Sade kurulum başlangıcı, footer yerine yasal bilgi bağlantıları ve onaylı yerel reset.

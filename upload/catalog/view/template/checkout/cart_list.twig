@@ -19,10 +19,8 @@
           <th class="text-center">{{ column_image }}</th>
           <th>{{ column_name }}</th>
           <th>{{ column_quantity }}</th>
-          <th class="text-end">{{ column_cm_unit }}</th>
-          <th class="text-end">{{ column_cm_net }}</th>
-          <th class="text-end">{{ column_cm_tax }}</th>
-          <th class="text-end">{{ column_cm_gross }}</th>
+          <th class="text-end">{{ column_price }}</th>
+          <th class="text-end">{{ column_total }}</th>
         </tr>
       </thead>
       <tbody>
@@ -63,17 +61,15 @@
               {% if product.minimum %}
                 <small class="invalid-feedback d-block">{{ product.minimum }}</small>
               {% endif %}</td>
-            <td class="text-end">{% if show_cm_prices %}{{ product.net_unit_text }}{% endif %}</td>
-            <td class="text-end">{% if show_cm_prices %}{{ product.net_total_text }}{% endif %}</td>
-            <td class="text-end">{% if show_cm_prices %}{{ product.tax_total_text }}{% endif %}</td>
-            <td class="text-end">{% if show_cm_prices %}{{ product.gross_total_text }}{% endif %}</td>
+            <td class="text-end">{{ product.price }}</td>
+            <td class="text-end">{{ product.total }}</td>
           </tr>
         {% endfor %}
       </tbody>
       <tfoot id="checkout-total">
         {% for total in totals %}
           <tr>
-            <td colspan="6" class="text-end"><strong>{{ total.title }}</strong></td>
+            <td colspan="4" class="text-end"><strong>{{ total.title }}</strong></td>
             <td class="text-end">{{ total.text }}</td>
           </tr>
         {% endfor %}

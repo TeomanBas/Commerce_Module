@@ -41,6 +41,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['legal_url'] = HTTP_CATALOG . 'legal-notices.html';
 
 		$this->load->language('common/header');
+		$data['legal_url'] = HTTP_CATALOG . 'legal-notices.html';
 
 		if (!isset($this->request->get['user_token']) || !isset($this->session->data['user_token']) || ($this->request->get['user_token'] != $this->session->data['user_token'])) {
 			$data['logged'] = false;

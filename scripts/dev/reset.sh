@@ -49,9 +49,11 @@ db = services.get("db", {})
 web_mounts = web.get("volumes", [])
 db_mounts = db.get("volumes", [])
 ports = web.get("ports", [])
+worker = services.get("rates", {})
+worker_mounts = worker.get("volumes", [])
 valid = (
     re.fullmatch(r"commerce_module_[a-z0-9_-]+", project)
-    and set(services) == {"web", "db"}
+    and set(services) == {"web", "db", "rates"}
     and set(volumes) == {"db_data"} and not volume.get("external")
     and volume.get("name") == project + "_db_data"
     and len(web_mounts) == 1 and web_mounts[0].get("type") == "bind"
@@ -59,6 +61,9 @@ valid = (
     and web_mounts[0].get("target") == "/var/www/html"
     and len(db_mounts) == 1 and db_mounts[0].get("type") == "volume"
     and db_mounts[0].get("source") == "db_data" and db_mounts[0].get("target") == "/var/lib/mysql"
+    and len(worker_mounts) == 1 and worker_mounts[0].get("type") == "bind"
+    and Path(worker_mounts[0].get("source", "")).resolve() == Path(sys.argv[1], "upload").resolve()
+    and worker_mounts[0].get("target") == "/var/www/html" and not worker.get("ports")
     and not db.get("ports")
     and len(ports) == 1 and ports[0].get("host_ip") == "127.0.0.1"
     and ports[0].get("target") == 80

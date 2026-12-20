@@ -14,3 +14,5 @@ $_['text_documentation']     = 'Documentation';
 $_['text_logout']            = 'Logout';
 
 $_['text_legal_notices'] = 'Legal notices';
+
+$_['text_legal_notices'] = 'Legal information';

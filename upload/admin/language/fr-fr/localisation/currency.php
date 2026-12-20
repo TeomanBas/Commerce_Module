@@ -41,4 +41,16 @@ $_['error_order']          = 'Attention: Cette devise ne peut pas être supprim�
 
 // Commerce
 $_['error_cm_rate'] = 'Taux invalide ou indisponible. Les dernières valeurs valides sont conservées.';
-$_['text_cm_base_rate'] = 'Montant de base par unité';
+
+$_['text_cm_base_rate'] = 'Valeur d’une unité';
+$_['entry_cm_rate_mode'] = 'Type de taux';
+$_['text_cm_manual'] = 'Manuel';
+$_['text_cm_tcmb_fx_buy'] = 'TCMB achat devises';
+$_['text_cm_tcmb_fx_sell'] = 'TCMB vente devises';
+$_['text_cm_tcmb_cash_buy'] = 'TCMB achat espèces';
+$_['text_cm_tcmb_cash_sell'] = 'TCMB vente espèces';
+$_['text_cm_ecb'] = 'Taux de référence BCE';
+$_['entry_cm_direct_rate'] = 'Taux (une unité)';
+$_['help_cm_direct_rate'] = 'Exemple : si 1 USD = 40 TRY, saisissez 40. Zéro signifie que le taux est absent.';
+$_['help_cm_rate_mode'] = 'Les taux automatiques sont actualisés selon le calendrier. Les taux manuels restent fixes ; activez les mises à jour automatiques dans les paramètres.';
+$_['entry_cm_quote'] = 'Devise de cotation';

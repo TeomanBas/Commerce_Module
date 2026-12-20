@@ -2,10 +2,13 @@
 namespace Opencart\System\Library;
 
 /**
- * Shared currency refresh. Stored values are foreign units per base unit.
+ * Shared currency refresh. Input rates are base units per foreign unit; legacy value remains inverse.
  * Fetches only fixed HTTPS endpoints; a failed batch never changes prices.
  */
 final class CommerceRates {
+	public const MODES = ['manual', 'tcmb_fx_buy', 'tcmb_fx_sell', 'tcmb_cash_buy', 'tcmb_cash_sell', 'ecb'];
+
+	private const TCMB_FIELDS = ['tcmb_fx_buy' => 'ForexBuying', 'tcmb_fx_sell' => 'ForexSelling', 'tcmb_cash_buy' => 'BanknoteBuying', 'tcmb_cash_sell' => 'BanknoteSelling'];
 	/**
 	 * @param string $provider
 	 * @param string $base
@@ -13,10 +16,8 @@ final class CommerceRates {
 	 * @return array{date: string, rates: array<string, float>}
 	 */
 	public static function fetch(string $provider, string $base): array {
-		$urls = [
-			'tcmb' => 'https://www.tcmb.gov.tr/kurlar/today.xml',
-			'ecb'  => 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
-		];
+		$urls = array_fill_keys(array_keys(self::TCMB_FIELDS), 'https://www.tcmb.gov.tr/kurlar/today.xml');
+		$urls['ecb'] = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 
 		if (!isset($urls[$provider])) {
 			throw new \RuntimeException('Unknown rate provider.');
@@ -63,15 +64,18 @@ final class CommerceRates {
 		$rates = [];
 		$date = '';
 
-		if ($provider === 'tcmb') {
-			$day = \DateTimeImmutable::createFromFormat('!d.m.Y', $dom->documentElement->getAttribute('Tarih'));
-			$date = $day ? $day->format('Y-m-d') : '';
+		if (isset(self::TCMB_FIELDS[$provider])) {
+			$raw_date = $dom->documentElement->getAttribute('Tarih');
+			$day = \DateTimeImmutable::createFromFormat('!d.m.Y', $raw_date);
+			$date = $day && $day->format('d.m.Y') === $raw_date ? $day->format('Y-m-d') : '';
 			$rates['TRY'] = 1.0;
 
 			foreach ($dom->getElementsByTagName('Currency') as $node) {
 				$code = $node->getAttribute('CurrencyCode');
-				$unit = (float)($node->getElementsByTagName('Unit')->item(0)->textContent ?? 0);
-				$sale = (float)($node->getElementsByTagName('ForexSelling')->item(0)->textContent ?? 0);
+				$raw_unit = trim($node->getElementsByTagName('Unit')->item(0)->textContent ?? '');
+				$raw_rate = trim($node->getElementsByTagName(self::TCMB_FIELDS[$provider])->item(0)->textContent ?? '');
+				$unit = is_numeric($raw_unit) ? (float)$raw_unit : 0;
+				$sale = is_numeric($raw_rate) ? (float)$raw_rate : 0;
 
 				if (preg_match('/^[A-Z]{3}$/D', $code) && $unit > 0 && $sale > 0) {
 					$rates[$code] = $unit / $sale;
@@ -86,7 +90,8 @@ final class CommerceRates {
 				}
 
 				$code = $node->getAttribute('currency');
-				$value = (float)$node->getAttribute('rate');
+				$raw_rate = $node->getAttribute('rate');
+				$value = is_numeric($raw_rate) ? (float)$raw_rate : 0;
 
 				if (preg_match('/^[A-Z]{3}$/D', $code) && $value > 0) {
 					$rates[$code] = $value;
@@ -104,7 +109,7 @@ final class CommerceRates {
 		$base_rate = $rates[$base];
 
 		foreach ($rates as $code => $value) {
-			$rates[$code] = $value / $base_rate;
+			$rates[$code] = $base_rate / $value;
 		}
 
 		return ['date' => $date, 'rates' => $rates];
@@ -112,74 +117,141 @@ final class CommerceRates {
 
 	/**
 	 * @param DB                   $db
-	 * @param array<string, float> $rates
+	 * @param array<string, float> $rates Base units per one source unit
 	 * @param string               $provider
 	 * @param string               $date
 	 * @param string               $base
-	 *
+	 * @param bool                 $transaction
 	 * @return int
 	 */
-	public static function apply(DB $db, array $rates, string $provider, string $date, string $base): int {
+	public static function apply(DB $db, array $rates, string $provider, string $date, string $base, bool $transaction = true): int {
+		if (!in_array($provider, self::MODES, true) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
+			throw new \RuntimeException('Invalid rate metadata.');
+		}
+
 		$count = 0;
-		$db->query("START TRANSACTION");
+
+		if ($transaction) {
+			$db->query("START TRANSACTION");
+		}
 
 		try {
-			// Lock the rate table and update only configured currencies.
-			$rows = $db->query("SELECT `code`, `value` FROM `" . DB_PREFIX . "currency` ORDER BY `code` FOR UPDATE");
-			$seen = [];
+			$rows = $db->query("SELECT code, cm_rate_mode FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
 
 			foreach ($rows->rows as $row) {
 				$code = $row['code'];
 
-				if (!isset($rates[$code])) {
+				if (!isset($rates[$code]) || ($provider !== 'manual' && ($code === $base || $row['cm_rate_mode'] !== $provider))) {
 					continue;
 				}
 
-				$value = round($rates[$code], 8);
+				$direct = round($rates[$code], 8);
+				$value = $direct > 0 ? round(1 / $direct, 8) : 0;
 
-				if (!is_finite($value) || $value <= 0 || $value >= 10000000 || ($code === $base && $value !== 1.0)) {
+				if (!is_finite($direct) || $direct <= 0 || $direct >= 100000000 || $value <= 0 || $value >= 10000000 || ($code === $base && $direct !== 1.0)) {
 					throw new \RuntimeException('Invalid rate.');
 				}
 
 				$escaped = $db->escape($code);
 				$numeric = number_format($value, 8, '.', '');
+				$rate = number_format($direct, 8, '.', '');
 
 				if ($code !== $base) {
-					$products = $db->query("SELECT `product_id`, `cm_price_amount`, `cm_price_tax_rate` FROM `" . DB_PREFIX . "product` WHERE `cm_price_currency` = '" . $escaped . "' FOR UPDATE");
+					$products = $db->query("SELECT product_id, cm_price_amount FROM `" . DB_PREFIX . "product` WHERE cm_price_currency = '" . $escaped . "' FOR UPDATE");
 
 					foreach ($products->rows as $product) {
-						$net = CommercePrice::net((float)$product['cm_price_amount'], 1 / $value, (float)$product['cm_price_tax_rate']);
-						$db->query("UPDATE `" . DB_PREFIX . "product` SET `price` = '" . number_format($net, 4, '.', '') . "', `cm_price_rate` = '" . number_format(1 / $value, 8, '.', '') . "' WHERE `product_id` = '" . (int)$product['product_id'] . "'");
+						$net = CommercePrice::net((float)$product['cm_price_amount'], $direct);
+						$db->query("UPDATE `" . DB_PREFIX . "product` SET price = '" . number_format($net, 4, '.', '') . "', cm_price_rate = '" . $rate . "' WHERE product_id = '" . (int)$product['product_id'] . "'");
 					}
 				}
 
-				$db->query("UPDATE `" . DB_PREFIX . "currency` SET `value` = '" . $numeric . "', `date_modified` = NOW() WHERE `code` = '" . $escaped . "'");
+				$checked = $provider === 'manual' ? '' : (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul')))->format('Y-m-d');
+				$db->query("UPDATE `" . DB_PREFIX . "currency` SET value = '" . $numeric . "', cm_rate_base = '" . $rate . "', cm_rate_checked = '" . $checked . "', date_modified = NOW() WHERE code = '" . $escaped . "'");
 
-				$history = $db->query("SELECT `rate_id` FROM `" . DB_PREFIX . "commerce_rate_history` WHERE `code` = '" . $escaped . "' AND `provider` = '" . $db->escape($provider) . "' AND `rate_date` = '" . $db->escape($date) . "' AND `value` = '" . $numeric . "' LIMIT 1");
+				$history = $db->query("SELECT rate_id FROM `" . DB_PREFIX . "commerce_rate_history` WHERE code = '" . $escaped . "' AND provider = '" . $db->escape($provider) . "' AND rate_date = '" . $db->escape($date) . "' AND value = '" . $numeric . "' LIMIT 1");
 
 				if (!$history->num_rows) {
-					$db->query("INSERT INTO `" . DB_PREFIX . "commerce_rate_history` SET `code` = '" . $escaped . "', `value` = '" . $numeric . "', `provider` = '" . $db->escape($provider) . "', `rate_date` = '" . $db->escape($date) . "', `date_added` = NOW()");
+					$db->query("INSERT INTO `" . DB_PREFIX . "commerce_rate_history` SET code = '" . $escaped . "', value = '" . $numeric . "', provider = '" . $db->escape($provider) . "', rate_date = '" . $db->escape($date) . "', date_added = NOW()");
 				}
 
-				$seen[$code] = true;
 				$count++;
 			}
 
-			if (!isset($seen[$base]) && $provider !== 'manual') {
-				throw new \RuntimeException('Base currency missing.');
-			}
-
 			if (!$count) {
-				throw new \RuntimeException('No configured rates returned.');
+				throw new \RuntimeException('No matching configured rates.');
 			}
 
-			$db->query("COMMIT");
+			if ($transaction) {
+				$db->query("COMMIT");
+			}
 		} catch (\Throwable $e) {
-			$db->query("ROLLBACK");
+			if ($transaction) {
+				$db->query("ROLLBACK");
+			}
 
 			throw $e;
 		}
 
 		return $count;
 	}
+
+	/**
+	 * Refresh currencies set to an automatic mode. Manual currencies are untouched.
+	 * A daily successful check is persisted; unavailable data is retried.
+	 *
+	 * @param DB     $db
+	 * @param string $base
+	 * @param bool   $force
+	 * @return int
+	 */
+	public static function refreshConfigured(DB $db, string $base, bool $force = false): int {
+		$lock = $db->query("SELECT GET_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))), 0) AS acquired");
+
+		if (!(int)$lock->row['acquired']) {
+			return 0;
+		}
+
+		try {
+			$now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul'));
+			$today = $now->format('Y-m-d');
+			$time = $now->format('H:i');
+			$rows = $db->query("SELECT code, cm_rate_mode, cm_rate_checked FROM `" . DB_PREFIX . "currency`");
+			$groups = [];
+
+			foreach ($rows->rows as $row) {
+				$mode = $row['cm_rate_mode'];
+
+				if ($row['code'] !== $base && $mode !== 'manual' && in_array($mode, self::MODES, true) && ($force || ($row['cm_rate_checked'] !== $today && $time >= ($mode === 'ecb' ? '18:30' : '16:00')))) {
+					$groups[$mode][] = $row['code'];
+				}
+			}
+
+			$count = 0;
+			$failed = false;
+
+			foreach ($groups as $mode => $codes) {
+				try {
+					$batch = self::fetch($mode, $base);
+					$rates = array_intersect_key($batch['rates'], array_flip($codes));
+
+					if (count($rates) !== count($codes)) {
+						throw new \RuntimeException('Selected rate missing from provider.');
+					}
+
+					$count += self::apply($db, $rates, $mode, $batch['date'], $base);
+				} catch (\Throwable $e) {
+					$failed = true;
+				}
+			}
+
+			if ($failed) {
+				throw new \RuntimeException('One or more currency groups could not be refreshed.');
+			}
+
+			return $count;
+		} finally {
+			$db->query("SELECT RELEASE_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))))");
+		}
+	}
+
 }

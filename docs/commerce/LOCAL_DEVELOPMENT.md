@@ -83,6 +83,14 @@ Betiğin çalışması için Python 3 ve Docker Compose v2 gerekir. Sadece yerel
 
 Yalnızca seçilen projenin container'ları/ağı durdurulur ve kendi `db_data` volume'u silinir. İki yerel config.php boşaltılır, `install.lock` kaldırılır; .env, Git dosyaları, medya ve storage korunur. Sonrasında web adresini açarak yeniden kurulum yapılabilir. Global Docker prune çalıştırılmaz. Config dosyaları boşken yeni volume henüz başlatılmadıysa temiz kurulum ekranı normaldir.
 
+## Otomatik kur güncellemeleri
+
+Compose içindeki `rates` servisi web'den bağımsız olarak her 15 dakikada güvenli CLI kontrolünü çalıştırır. Yeni kurulumda Para Birimleri ekranındaki kurlar başlangıçta manuel; bir otomatik kur türü seçince ve genel otomatik kur güncellemesi açık olduğunda zamanı gelince güncellenir. Üretim için ayrı scheduler gerekir; bkz. [Commerce core](COMMERCE_CORE.md).
+
+```bash
+docker compose logs --tail=50 rates
+```
+
 ## Kabul testi
 
 - [ ] Docker build, healthcheck, check.sh başarılı.

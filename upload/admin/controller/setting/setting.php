@@ -157,7 +157,6 @@ class Setting extends \Opencart\System\Engine\Controller {
 			}
 		}
 
-		$data['currency_engines'][] = ['text' => 'TCMB', 'value' => 'tcmb'];
 		$data['config_currency_engine'] = $this->config->get('config_currency_engine');
 		$data['config_currency_auto'] = $this->config->get('config_currency_auto');
 
