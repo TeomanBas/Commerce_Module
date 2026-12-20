@@ -139,12 +139,18 @@ class Currency extends \Opencart\System\Engine\Controller {
 		$results = $this->model_localisation_currency->getCurrencies($filter_data);
 
 		$data['base_currency'] = $this->config->get('config_currency');
+		$data['sale_currency'] = $this->config->get('config_sale_currency') ?: $data['base_currency'];
+		$all_currencies = $this->model_localisation_currency->getCurrencies();
 
 		foreach ($results as $result) {
+			$direct = (float)$result['value'] > 0 ? ((float)$result['cm_rate_base'] ?: 1 / (float)$result['value']) : 0;
+			$cross_rates = $this->crossRates($result['code'], $direct, $all_currencies);
 			$history = $this->db->query("SELECT `provider`, `rate_date` FROM `" . DB_PREFIX . "commerce_rate_history` WHERE `code` = '" . $this->db->escape($result['code']) . "' AND base_code = '" . $this->db->escape($this->config->get('config_currency')) . "' ORDER BY `rate_id` DESC LIMIT 1");
 
 			$data['currencies'][] = [
-				'base_rate'     => (float)$result['value'] > 0 ? number_format((float)$result['cm_rate_base'] ?: 1 / (float)$result['value'], 4, '.', '') : '—',
+				'base_rate'     => $this->formatRate($direct),
+				'sale_rate'     => $cross_rates[$data['sale_currency']] ?? '—',
+				'cross_rates'   => array_diff_key($cross_rates, array_flip([$data['base_currency'], $data['sale_currency'], $result['code']])),
 				'mode_text'     => $this->language->get('text_cm_' . $result['cm_rate_mode']),
 				'provider'      => $history->row['provider'] ?? '',
 				'rate_date'     => $history->row['rate_date'] ?? '',
@@ -299,10 +305,19 @@ class Currency extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['base_currency'] = $this->config->get('config_currency');
+		$data['sale_currency'] = $this->config->get('config_sale_currency') ?: $data['base_currency'];
 		$data['quote_currencies'] = [$data['base_currency']];
 		$this->load->model('localisation/currency');
+		$all_currencies = $this->model_localisation_currency->getCurrencies();
+		$data['cross_rates'] = $this->crossRates($data['code'], (float)$data['value'], $all_currencies);
+		$data['rate_date'] = '';
 
-		foreach ($this->model_localisation_currency->getCurrencies() as $currency) {
+		if ($data['code']) {
+			$history = $this->db->query("SELECT rate_date FROM `" . DB_PREFIX . "commerce_rate_history` WHERE code = '" . $this->db->escape($data['code']) . "' AND base_code = '" . $this->db->escape($data['base_currency']) . "' ORDER BY rate_id DESC LIMIT 1");
+			$data['rate_date'] = $history->row['rate_date'] ?? '';
+		}
+
+		foreach ($all_currencies as $currency) {
 			if ($currency['code'] !== $data['base_currency'] && $currency['code'] !== $data['code'] && (float)$currency['value'] > 0) {
 				$data['quote_currencies'][] = $currency['code'];
 			}
@@ -456,6 +471,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 				$json['status'] = (int)$saved['status'];
 				$json['date'] = $post_info['cm_rate_date'];
 				$json['pending'] = $pending;
+				$json['cross_rates'] = $this->crossRates($saved['code'], (float)$saved['cm_rate_base'], $this->model_localisation_currency->getCurrencies());
 			} catch (\Throwable $e) {
 				$json['error']['warning'] = $this->language->get('error_cm_rate');
 			}
@@ -518,7 +534,9 @@ class Currency extends \Opencart\System\Engine\Controller {
 					throw new \RuntimeException('Provider rate unavailable.');
 				}
 
-				$json = ['rate' => $rate, 'date' => $batch['date'], 'base' => $base];
+				$this->load->model('localisation/currency');
+				$json = ['rate' => $rate, 'date' => $batch['date'], 'base' => $base,
+					'cross_rates' => $this->crossRates($code, $rate, $this->model_localisation_currency->getCurrencies())];
 			} catch (\Throwable $e) {
 				$json['error'] = $this->language->get('text_cm_pending');
 			}
@@ -526,6 +544,38 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
+	 * Format a quote without inventing a value for an unavailable currency.
+	 *
+	 * @param float $rate
+	 *
+	 * @return string
+	 */
+	private function formatRate(float $rate): string {
+		return $rate > 0 && is_finite($rate) ? rtrim(rtrim(number_format($rate, 8, '.', ''), '0'), '.') : '—';
+	}
+
+	/**
+	 * Use the same stored reciprocal multiplier as storefront currency formatting.
+	 * The selected provider supplies the source rate; each target keeps its own configured rate.
+	 *
+	 * @param string                             $code
+	 * @param float                              $direct
+	 * @param array<string, array<string, mixed>> $currencies
+	 *
+	 * @return array<string, string>
+	 */
+	private function crossRates(string $code, float $direct, array $currencies): array {
+		$rates = [];
+
+		foreach ($currencies as $target => $currency) {
+			$inverse = (float)$currency['value'];
+			$rates[$target] = $this->formatRate($direct > 0 && $inverse > 0 ? ($target === $code ? 1.0 : $direct * $inverse) : 0);
+		}
+
+		return $rates;
 	}
 
 	/**

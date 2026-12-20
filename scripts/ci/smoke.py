@@ -541,6 +541,7 @@ def check_commerce_cart(client, user_token):
             "symbol_left": "$", "symbol_right": "", "decimal_place": 2,
             "value": "10", "cm_rate_mode": "manual", "status": 1}
     product_id = 0
+    eur_product_id = 0
     try:
         saved = json.loads(client.request(admin("localisation/currency.save"), data))
         require(saved.get("success") and not saved.get("error"), "Manual currency rate save failed.")
@@ -568,6 +569,8 @@ def check_commerce_cart(client, user_token):
         saved = json.loads(client.request(admin("localisation/currency.save"), cross))
         require(saved.get("success") and scalar("SELECT COUNT(*) FROM cm_currency WHERE code='EUR' "
                 "AND cm_rate_base=12") == 1, "Manual cross-currency quote failed.")
+        require(saved.get("cross_rates", {}).get("USD") == "1.2" and saved.get("cross_rates", {}).get("TRY") == "12",
+                "Saved cross-rate response contradicts stored reference rate.")
         form = {"model": "CM_CI_USD", "price": "100", "price_currency": "USD", "tax_class_id": 9,
                 "quantity": 10, "minimum": 1, "status": 1, "shipping": 0, "subtract": 0,
                 "date_available": "2020-01-01", "width": 0, "height": 0, "image": "",
@@ -608,6 +611,14 @@ def check_commerce_cart(client, user_token):
         cross = dict(cross, value="20", quote_currency="TRY")
         require(json.loads(client.request(admin("localisation/currency.save"), cross)).get("success"),
                 "Could not set exact EUR test rate.")
+        eur_product = dict(form, model="CM_CI_EUR", price_currency="EUR")
+        for lid in (1, 2, 3):
+            eur_product[f"product_description[{lid}][name]"] = "CI EUR product"
+            eur_product[f"product_description[{lid}][meta_title]"] = "CI EUR product"
+            eur_product[f"product_seo_url[0][{lid}]"] = "cm-ci-eur-" + str(lid)
+        saved_eur = json.loads(client.request(admin("catalog/product.save"), eur_product))
+        require(saved_eur.get("success") and saved_eur.get("product_id"), "EUR product save failed.")
+        eur_product_id = int(saved_eur["product_id"])
         existing_session = Client(client.base)
         existing_session.request("/index.php?route=common/home&language=tr-tr")
         require("input-update-time" in client.request(admin("localisation/currency")), "Rate schedule UI missing.")
@@ -632,8 +643,19 @@ def check_commerce_cart(client, user_token):
                         and scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_sale_currency' AND value='{code}'") == 1
                         and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 AND cm_price_amount=100 AND cm_price_currency='USD' AND cm_price_rate=10") == 1,
                         "Sale switch changed stored product price or reference.")
+                rates_page = client.request(admin("localisation/currency"))
+                euro_form = client.request(admin("localisation/currency.form", currency_id=eur_id))
+                require(f'data-sale-rate="USD">{ {"EUR":"0.5","USD":"1","TRY":"10"}[code] }</td>' in rates_page
+                        and 'data-rate-code="USD">2</td>' in euro_form
+                        and 'data-rate-code="TRY">20</td>' in euro_form,
+                        "Currency list or cross-rate form does not match saved quotes: " + code)
                 detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
                 require(unit in detail and symbol in detail and "form-currency" not in detail, "Product currency did not change: " + code)
+                if code == "USD":
+                    reverse = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={eur_product_id}")
+                    require("240,00" in reverse and "200,00" in reverse and "1 EUR = 2 USD" in unescape(reverse)
+                            and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={eur_product_id} AND cm_price_currency='EUR' AND cm_price_amount=100 AND price=2000") == 1,
+                            "EUR to USD storefront conversion differs from admin cross rate.")
                 for route in ("checkout/cart.list", "checkout/confirm.confirm"):
                     html = existing_session.request("/index.php?route=" + route + "&language=tr-tr")
                     require(gross in html and net in html and tax in html and symbol in html, "Cart sale currency mismatch: " + code + " " + route)
@@ -684,6 +706,8 @@ def check_commerce_cart(client, user_token):
                     "AND price=1200 AND cm_price_amount=100") == 1, "Rate edit did not reprice USD product.")
         print("Single USD price, actual admin rate edits, native KDV totals and repricing OK.")
     finally:
+        if eur_product_id:
+            client.request(admin("catalog/product.delete"), {"selected[]": eur_product_id})
         if product_id:
             client.request(admin("catalog/product.delete"), {"selected[]": product_id})
         scalar("UPDATE cm_currency SET value=0, cm_rate_base=0, status=0, cm_rate_mode='manual', "
