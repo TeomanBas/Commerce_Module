@@ -1,6 +1,8 @@
 <?php
 // En-tête
-$_['heading_title'] = 'Accord de licence';
+$_['heading_title'] = 'Installation';
+
+$_['button_start_installation'] = 'Démarrer l’installation';
 
 // Texte
 $_['text_step_1']   = 'Veuillez lire l\'accord de licence du logiciel';

@@ -18,12 +18,9 @@ class Step1 extends \Opencart\System\Engine\Controller {
 
 		$data['heading_title'] = $this->language->get('heading_title');
 
-		$data['text_step_1'] = $this->language->get('text_step_1');
-		$data['text_terms'] = $this->language->get('text_terms');
+		$data['button_start_installation'] = $this->language->get('button_start_installation');
 
-		$data['button_continue'] = $this->language->get('button_continue');
-
-		$data['continue'] = $this->url->link('install/step_2', 'language=' . $this->config->get('language_code'));
+		$data['continue'] = $this->url->link('install/step_2', 'language=' . $this->config->get('language_code'), true);
 
 		$data['footer'] = $this->load->controller('common/footer');
 		$data['header'] = $this->load->controller('common/header');

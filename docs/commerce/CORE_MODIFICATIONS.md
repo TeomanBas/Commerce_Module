@@ -29,3 +29,5 @@ CM-006C: `install/opencart-en-gb.sql`, web/CLI kurulum ve `InstallLanguage`/ `Pr
 
 ## CM-007–010
 See [Commerce core](COMMERCE_CORE.md) for schema, pricing/currency/tax, checkout, shipping, authorization and release verification contracts, limits and migration/rollback.
+
+CM-007–010 installer polish: `install/step_1` controller, Twig and three locale files use a single localized start action without rendering the full licence inline. The original legal notices link, distributed licence text and attribution remain; step_2, language query and installation guards are unchanged. No schema change. CI tests locale start routes and accessible licence; revert these presentation changes independently if necessary.

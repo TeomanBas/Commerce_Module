@@ -31,6 +31,7 @@ jobs:
       - name: Syntax checks
         run: |
           bash -n scripts/dev/prepare.sh
+          bash -n scripts/dev/reset.sh
           bash -n scripts/dev/check.sh
           python3 -m py_compile scripts/ci/smoke.py
           python3 scripts/ci/lint.py
@@ -79,6 +80,29 @@ jobs:
           docker compose down
           docker compose up -d --wait --wait-timeout 180
           python3 scripts/ci/smoke.py --verify-existing --mode ${{ matrix.mode }}
+      - name: Verify confirmed local reset and clean restart
+        if: matrix.mode == 'web-tr'
+        run: |
+          before_env=$(sha256sum .env)
+          if printf 'CANCEL\n' | bash scripts/dev/reset.sh; then
+            echo 'Unconfirmed reset succeeded unexpectedly' >&2
+            exit 1
+          fi
+          test -s upload/config.php
+          test -s upload/admin/config.php
+          test -f upload/install.lock
+          python3 scripts/ci/smoke.py --verify-existing --mode web-tr
+          printf 'RESET %s\n' "$COMPOSE_PROJECT_NAME" | bash scripts/dev/reset.sh
+          test -f upload/config.php && test ! -s upload/config.php
+          test -f upload/admin/config.php && test ! -s upload/admin/config.php
+          test ! -e upload/install.lock
+          test "$before_env" = "$(sha256sum .env)"
+          if docker volume inspect "${COMPOSE_PROJECT_NAME}_db_data" >/dev/null 2>&1; then
+            echo 'Database volume remains after reset' >&2
+            exit 1
+          fi
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --mode web-tr
       - name: Service status
         if: always()
         run: docker compose ps

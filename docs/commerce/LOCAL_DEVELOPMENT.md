@@ -39,7 +39,7 @@ Kurulum sihirbazında DB host (db), kullanıcı ve database alanları Docker ort
 | Username | commerce |
 | Password | .env dosyasında DB_PASSWORD |
 | Database | commerce_module |
-| Prefix | oc_ |
+| Prefix | cm_ |
 
 .env değerlerini değiştirdiyseniz tablodaki ilgili değerleri uyarlayın. Root kullanıcısını kullanmayın. DB_PASSWORD değerini yerel olarak `grep '^DB_PASSWORD=' .env` ile okuyabilirsiniz; çıktısını paylaşmayın. Yönetim hesabına kendi güçlü test parolanızı ve gerçek kişisel bilgi içermeyen test e-postasını girin (ör. admin@example.test).
 
@@ -68,6 +68,20 @@ docker compose down
 ```
 
 PHP/Twig/CSS kaynak değişiklikleri bind mount üzerinden görünür. Uygulama cache davranışını ayrıca dikkate alın. DB verileri db_data named volume içinde kalır; down tek başına volume silmez. `docker compose down -v` DB verisini siler; yeni bir izole kurulum için açık karar ve gerekli yedek olmadan çalıştırmayın. Yeni deneme boyunca eski config dosyalarını veya install.lock dosyasını gelişigüzel kaldırmayın.
+
+## Temiz kurulum için geliştirme ortamını sıfırlama
+
+**Yalnızca gözden çıkarılabilir yerel test verisi için.** `reset.sh` veritabanı volume'unun tüm verisini kalıcı olarak siler; DB yedeği oluşturmaz. Gereken verileri önce yedekleyin.
+
+```bash
+bash scripts/dev/reset.sh
+# Ekranda gösterilen RESET <proje-adı> ifadesini aynen yazın.
+docker compose up -d --build
+```
+
+Betiğin çalışması için Python 3 ve Docker Compose v2 gerekir. Sadece yerel Unix soketini, `commerce_module_*` proje adını, beklenen bind mount ve loopback portunu, Compose volume etiketlerini ve mevcut container'ların çalışma klasörünü kabul eder. Başka proje/dizin veya uzak Docker endpoint'i saptanırsa işlem durur.
+
+Yalnızca seçilen projenin container'ları/ağı durdurulur ve kendi `db_data` volume'u silinir. İki yerel config.php boşaltılır, `install.lock` kaldırılır; .env, Git dosyaları, medya ve storage korunur. Sonrasında web adresini açarak yeniden kurulum yapılabilir. Global Docker prune çalıştırılmaz. Config dosyaları boşken yeni volume henüz başlatılmadıysa temiz kurulum ekranı normaldir.
 
 ## Kabul testi
 

@@ -54,6 +54,7 @@ class FormParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.inputs = {}
         self.forms = {}
+        self.links = {}
         self.ids = set()
         self.feed(html)
 
@@ -65,6 +66,8 @@ class FormParser(HTMLParser):
             self.inputs[attrs["name"]] = attrs.get("value", "")
         if tag == "form" and "id" in attrs:
             self.forms[attrs["id"]] = attrs.get("action", "")
+        if tag == "a" and "id" in attrs:
+            self.links[attrs["id"]] = attrs.get("href", "")
 
 
 class LocalRedirect(HTTPRedirectHandler):
@@ -615,6 +618,18 @@ def main():
     require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 0,
             "Refusing install: database is not empty.")
 
+    # The default start screen is concise without removing the accessible legal page.
+    for locale, label in (("tr-tr", "Kurulumu Başlat"), ("en-gb", "Start installation"),
+                          ("fr-fr", "Démarrer l’installation")):
+        start = client.wait("/install/index.php?route=install/step_1&language=" + locale)
+        href = FormParser(start).links.get("button-start-installation", "")
+        query = parse_qs(urlsplit(href).query)
+        require(label in start and query.get("route") == ["install/step_2"]
+                and query.get("language") == [locale] and "legal-notices.html" in start,
+                "Localized installer start or legal notice link missing.")
+        require("GNU GENERAL PUBLIC LICENSE" not in start
+                and "LICENCE PUBLIQUE GÉNÉRALE GNU" not in start,
+                "Full license text is still rendered inline.")
     install = "/install/index.php?route=install/step_3"
     html = client.wait(install)
     require('lang="tr-tr"' in html and "Yapılandırma" in html, "Turkish installer default incorrect.")

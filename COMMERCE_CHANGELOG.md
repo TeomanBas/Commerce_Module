@@ -30,3 +30,4 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Source currency and gross/net pricing, rate history, checkout line tax and order-source snapshots.
 - TCMB/ECB refresh, display preference, free shipping threshold, role templates, and finance menu.
 - Additive CLI schema migration and staged signed release verification; no automatic install.
+- Simplified first installer screen (localized start action; legal notices remain accessible) and added confirmed, scoped local development reset with clean-restart regression test.
