@@ -3,8 +3,10 @@
 define('DIR_OPENCART', dirname(__DIR__, 2) . '/upload/');
 define('DIR_CONFIG', DIR_OPENCART . 'system/config/');
 require DIR_OPENCART . 'system/library/product.php';
+require DIR_OPENCART . 'system/library/extension_package.php';
 
 use Opencart\System\Library\Product;
+use Opencart\System\Library\ExtensionPackage;
 
 function ensure(bool $condition, string $message): void {
 	if (!$condition) {
@@ -23,4 +25,12 @@ foreach (['icon', 'logo'] as $key) {
 ensure(Product::asset('../config', 'https://example.test/') === '', 'Invalid asset selector accepted.');
 ensure(is_file(DIR_OPENCART . 'legal-notices.html'), 'Source attribution is missing.');
 ensure(file_get_contents(DIR_OPENCART . 'legal/LICENSE.txt') === file_get_contents(dirname(__DIR__, 2) . '/LICENSE.md'), 'Licence copy differs from repository licence.');
-echo "Release identity, local assets and licence copy OK.\n";
+ensure(Product::DEFAULT_DB_PREFIX === 'cm_' && Product::PACKAGE_SUFFIX === '.cmext.zip', 'Native installation identifiers missing.');
+ensure(ExtensionPackage::code('test_module.cmext.zip') === 'test_module', 'Native package code invalid.');
+foreach (['../test.cmext.zip', 'test.ocmod.zip', '.cmext.zip', 'bad.name.cmext.zip'] as $name) {
+	ensure(ExtensionPackage::code($name) === null, 'Invalid package accepted.');
+}
+ensure(ExtensionPackage::modificationCode('modifications/test.cm.xml') === 'test', 'Native modification invalid.');
+ensure(ExtensionPackage::modificationCode('ocmod/test.ocmod.xml') === 'test', 'Legacy modification compatibility lost.');
+ensure(ExtensionPackage::modificationCode('modifications/../test.cm.xml') === null, 'Traversal modification accepted.');
+echo "Release identity, local assets, package naming and licence copy OK.\n";

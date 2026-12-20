@@ -42,6 +42,7 @@ require_once(DIR_SYSTEM . 'library/response.php');
 require_once(DIR_SYSTEM . 'library/db.php');
 require_once(DIR_SYSTEM . 'library/db/mysqli.php');
 require_once(DIR_SYSTEM . 'library/install_language.php');
+require_once(DIR_SYSTEM . 'library/product.php');
 
 // Helper
 require_once(DIR_SYSTEM . 'helper/db_schema.php');
@@ -187,6 +188,10 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 		$db_port     = getenv('DB_PORT', true);
 		$db_prefix   = getenv('DB_PREFIX', true);
 
+		if ($db_prefix === false) {
+			$db_prefix = \Opencart\System\Library\Product::DEFAULT_DB_PREFIX;
+		}
+
 		$db_ssl_key  = getenv('DB_SSL_KEY', true);
 		$db_ssl_cert = getenv('DB_SSL_CERT', true);
 		$db_ssl_ca   = getenv('DB_SSL_CA', true);
@@ -258,7 +263,7 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 		$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
 
 		// If cloud we do not need to hash the password as we will be passing the password hash
-		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape($option['password']) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
+		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape($option['password']) . "', `firstname` = 'Mağaza', `lastname` = 'Yöneticisi', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
 
 		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
 		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");

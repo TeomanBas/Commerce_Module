@@ -54,7 +54,7 @@
                   </div>
                   <div class="col-12 col-md-6 mb-3">
                     <label for="input-db-prefix" class="form-label">{{ entry_db_prefix }}</label>
-                    <input type="text" name="db_prefix" value="oc_" placeholder="{{ entry_db_prefix }}" id="input-db-prefix" class="form-control"/>
+                    <input type="text" name="db_prefix" value="{{ db_prefix|e('html_attr') }}" placeholder="{{ entry_db_prefix }}" id="input-db-prefix" class="form-control"/>
                     <div id="error-db-prefix" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">

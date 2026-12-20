@@ -36,7 +36,7 @@ $_['error_author']           = 'l\'auteur doit comporter entre 3 et 128 caractè
 $_['error_filename']         = 'Le nom du fichier doit comporter entre 3 et 128 caractères!';
 $_['error_file']             = 'Le fichier d\'installation %s est introuvable!';
 $_['error_file_exists']      = 'Le fichier existe déjà!';
-$_['error_file_type']        = 'Type de fichier invalide!';
+$_['error_file_type']        = 'Type de fichier invalide ! Utilisez un paquet .cmext.zip.';
 $_['error_directory']        = 'Le répertoire d\'installation %s est introuvable!';
 $_['error_directory_exists'] = 'Le chemin %s existe déjà!';
 $_['error_unzip']            = 'Impossible d\'ouvrir le fichier .zip!';
@@ -53,3 +53,7 @@ $_['zip_error_nozip']        = 'Ce n’est pas une archive zip!';
 $_['zip_error_open']         = 'Impossible d’ouvrir le fichier!';
 $_['zip_error_read']         = 'Erreur de lecture!';
 $_['zip_error_seek']         = 'Erreur de positionnement!';
+
+
+$_['text_builtin'] = 'Extensions intégrées';
+$_['text_builtin_description'] = 'Modules de base, thème, paiement, livraison et rapports.';

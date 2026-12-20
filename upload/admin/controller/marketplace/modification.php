@@ -43,7 +43,7 @@ class Modification extends \Opencart\System\Engine\Controller {
 		];
 
 		$data['delete'] = $this->url->link('marketplace/modification.delete', 'user_token=' . $this->session->data['user_token']);
-		$data['download'] = $this->url->link('tool/log.download', 'user_token=' . $this->session->data['user_token'] . '&filename=ocmod.log');
+		$data['download'] = $this->url->link('tool/log.download', 'user_token=' . $this->session->data['user_token'] . '&filename=modifications.log');
 		$data['upload'] = $this->url->link('tool/installer.upload', 'user_token=' . $this->session->data['user_token']);
 
 		$data['list'] = $this->getList();
@@ -524,7 +524,7 @@ class Modification extends \Opencart\System\Engine\Controller {
 			}
 
 			// Log
-			$ocmod = new \Opencart\System\Library\Log('ocmod.log');
+			$ocmod = new \Opencart\System\Library\Log('modifications.log');
 			$ocmod->write(implode("\n", $log));
 
 			// Write all modification files
@@ -577,7 +577,7 @@ class Modification extends \Opencart\System\Engine\Controller {
 	 * @return string
 	 */
 	public function getLog(): string {
-		$file = DIR_LOGS . 'ocmod.log';
+		$file = DIR_LOGS . 'modifications.log';
 
 		if (is_file($file)) {
 			return htmlentities(file_get_contents($file, true, null));

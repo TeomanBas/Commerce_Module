@@ -68,6 +68,7 @@ class Step3 extends \Opencart\System\Engine\Controller {
 		$data['db_hostname'] = getenv('COMMERCE_INSTALL_DB_HOST') ?: 'localhost';
 		$data['db_username'] = getenv('COMMERCE_INSTALL_DB_USERNAME') ?: '';
 		$data['db_database'] = getenv('COMMERCE_INSTALL_DB_DATABASE') ?: '';
+		$data['db_prefix'] = \Opencart\System\Library\Product::DEFAULT_DB_PREFIX;
 
 		$data['back'] = $this->url->link('install/step_2', 'language=' . $this->config->get('language_code'));
 

@@ -5,6 +5,9 @@ namespace Opencart\System\Library;
  * Release identity. Not loaded from database settings or request parameters.
  */
 final class Product {
+	public const DEFAULT_DB_PREFIX = 'cm_';
+	public const PACKAGE_SUFFIX = '.cmext.zip';
+
 	/**
 	 * @var array<string, string>|null
 	 */

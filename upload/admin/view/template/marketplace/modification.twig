@@ -152,7 +152,7 @@ $('#button-log').on('click', function(e) {
     var element = this;
 
     $.ajax({
-        url: 'index.php?route=tool/log.clear&user_token={{ user_token }}&filename=ocmod.log',
+        url: 'index.php?route=tool/log.clear&user_token={{ user_token }}&filename=modifications.log',
         dataType: 'json',
         beforeSend: function() {
             $(element).button('loading');

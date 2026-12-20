@@ -1,6 +1,7 @@
-CKEDITOR.plugins.add('opencart', {
+CKEDITOR.plugins.add('commercemedia', {
+	lang: 'en,fr,tr',
 	init: function(editor) {
-		editor.addCommand('OpenCart', {
+		editor.addCommand('CommerceMedia', {
 			exec: function(editor) {
 				$('#modal-image').remove();
 
@@ -16,9 +17,9 @@ CKEDITOR.plugins.add('opencart', {
 			}
 		});
 
-		editor.ui.addButton('OpenCart', {
-			label: 'OpenCart',
-			command: 'OpenCart',
+		editor.ui.addButton('CommerceMedia', {
+			label: editor.lang.commercemedia.title,
+			command: 'CommerceMedia',
 			icon: this.path + 'images/icon.png'
 		});
 	}
