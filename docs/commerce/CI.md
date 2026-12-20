@@ -14,6 +14,7 @@
 | Web install | Temiz, boş DB ve config; DB varsayılanları, boş parola ve uygulama hesabıyla kurulum |
 | HTTP smoke | Mağaza, yönetim oturumu ve dashboard, install/storage/config erişim engeli |
 | CM-004 updater izolasyonu | install.lock öncesi legacy installer GET/POST route reddi, yapılandırılmış kurulumun tekrar başlatılamaması, admin durum ekranı, yetkili GET/POST reddi, dosya/DB snapshot kontrolleri |
+| CM-005 yerelleştirme | Türkçe 311 PHP dil dosyasının kaynak anahtarları ve biçim parametrelerinin karşılaştırılması; eksik dosya CI hatasıdır. Etkin kurulum dili için SQL ve bayrak varlıklarının kontrolü de zorunludur. |
 | Kalıcılık | down/up sonrasında test admin kaydı ve uygulama erişimi |
 
 ## İzolasyon ve güvenlik

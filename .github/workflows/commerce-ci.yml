@@ -35,7 +35,7 @@ jobs:
           python3 -m py_compile scripts/ci/smoke.py
           python3 scripts/ci/lint.py
           php scripts/ci/check-product.php
-          php scripts/ci/check-locales.php tr-tr
+          php scripts/ci/check-locales.php tr-tr --require-files
       - name: Composer lock audit
         run: |
           composer validate --no-check-publish --no-interaction

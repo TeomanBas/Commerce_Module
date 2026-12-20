@@ -1,6 +1,6 @@
 <?php
 // Verify native PHP locale bundles against the English source contract.
-// Usage: php scripts/ci/check-locales.php tr-tr [--complete]
+// Usage: php scripts/ci/check-locales.php tr-tr [--require-files] [--complete]
 $root = dirname(__DIR__, 2) . '/upload/';
 $code = $argv[1] ?? 'tr-tr';
 
@@ -101,10 +101,13 @@ if (\Opencart\System\Library\InstallLanguage::available($root, ['../en-gb', 'en-
 }
 
 $complete = in_array('--complete', $argv, true) || in_array($code, $enabled, true);
-if ($complete) {
+if ($complete || in_array('--require-files', $argv, true)) {
 	foreach ($missing as $path) {
 		$errors[] = "Missing $path";
 	}
+}
+
+if ($complete) {
 	if (!is_file($root . 'install/opencart-' . $code . '.sql')) {
 		$errors[] = 'Missing localized installation SQL seed';
 	}
