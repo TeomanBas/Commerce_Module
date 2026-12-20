@@ -2,7 +2,7 @@
 <html dir="{{ direction }}" lang="{{ lang }}">
 <head>
   <meta charset="UTF-8"/>
-  <title>{{ title }}</title>
+  <title>{{ title }} | {{ product_name|e }}</title>
   <base href="{{ base }}"/>
   {% if description %}
     <meta name="description" content="{{ description }}"/>
@@ -17,7 +17,7 @@
   <script src="{{ jquery }}" type="text/javascript"></script>
   <script type="text/javascript" src="view/javascript/common.js"></script>
   {% if icon %}
-    <link rel="icon" href="{{ icon }}" type="image/png">
+    <link rel="icon" href="{{ icon|e('html_attr') }}">
   {% endif %}
   {% for style in styles %}
     <link type="text/css" href="{{ style.href }}" rel="{{ style.rel }}" media="{{ style.media }}"/>
@@ -34,7 +34,7 @@
 <div id="container">
   <header id="header" class="navbar navbar-expand navbar-light bg-light">
     <div class="container-fluid">
-      <a href="{{ home }}" class="navbar-brand d-none d-lg-block"><img src="view/image/logo.png" alt="{{ heading_title }}" title="{{ heading_title }}"/></a>
+      <a href="{{ home }}" class="navbar-brand d-none d-sm-block">{% if product_logo %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" title="{{ product_name|e('html_attr') }}"/>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a>
       {% if logged %}
         <button type="button" id="button-menu" class="btn btn-link d-inline-block d-lg-none"><i class="fa-solid fa-bars"></i></button>
         <ul class="nav navbar-nav">
@@ -63,9 +63,7 @@
               {% endfor %}
               <li><hr class="dropdown-divider"></li>
               <li><h6 class="dropdown-header">{{ text_help }}</h6></li>
-              <li><a href="https://www.opencart.com" target="_blank" class="dropdown-item"><i class="fa-brands fa-opencart fa-fw"></i> {{ text_homepage }}</a></li>
-              <li><a href="https://docs.opencart.com" target="_blank" class="dropdown-item"><i class="fa-solid fa-file fa-fw"></i> {{ text_documentation }}</a></li>
-              <li><a href="https://forum.opencart.com" target="_blank" class="dropdown-item"><i class="fa-solid fa-comments fa-fw"></i> {{ text_support }}</a></li>
+              <li><a href="{{ legal_url|e('html_attr') }}" target="_blank" rel="noopener" class="dropdown-item"><i class="fa-solid fa-scale-balanced fa-fw"></i> {{ text_legal_notices|e }}</a></li>
             </ul>
           </li>
           <li id="nav-logout" class="nav-item"><a href="{{ logout }}" class="nav-link"><i class="fa-solid fa-sign-out"></i> <span class="d-none d-md-inline">{{ text_logout }}</span></a></li>

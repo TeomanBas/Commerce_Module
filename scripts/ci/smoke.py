@@ -1,5 +1,7 @@
 """Loopback-only smoke test for a disposable CI Compose installation."""
 import argparse
+from functools import lru_cache
+from html import escape
 from http.cookiejar import CookieJar
 from html.parser import HTMLParser
 import json
@@ -22,6 +24,17 @@ class Failure(Exception):
 def require(condition, message):
     if not condition:
         raise Failure(message)
+
+
+@lru_cache(maxsize=1)
+def product_identity():
+    result = subprocess.run(
+        ["docker", "compose", "exec", "-T", "web", "php", "-r",
+         "echo json_encode(require '/var/www/html/system/config/product.php');"],
+        capture_output=True, text=True)
+    require(result.returncode == 0, "Could not read release product identity.")
+    data = json.loads(result.stdout)
+    return escape(data["name"]), escape(data["version"])
 
 
 def read_env():
@@ -176,7 +189,11 @@ def check_admin_updater(client, user_token):
     status = client.request(path)
     markers = FormParser(status)
     require("commerce-updater-status" in markers.ids and "button-upgrade" not in markers.ids
-            and "Commerce_Module" in status, "Local update status page missing or legacy action exposed.")
+            and product_identity()[0] in status, "Local update status page missing or legacy action exposed.")
+    require(product_identity()[1] in status and "legal-notices.html" in status
+            and "view/image/logo.png" not in status
+            and 'href="https://www.opencart.com"' not in status,
+            "System updates product identity or legal notice link missing.")
     require("tool/upgrade.download" not in status and "tool/upgrade.install" not in status,
             "Legacy upgrade action present in status page HTML.")
 
@@ -191,12 +208,18 @@ def check_admin_updater(client, user_token):
 
 
 def check_store(client):
-    page = FormParser(client.wait("/"))
+    store_html = client.wait("/")
+    require("legal-notices.html" in store_html and "catalog/opencart-logo.png" not in store_html,
+            "Default storefront branding or legal notice link incorrect.")
+    page = FormParser(store_html)
     require("common-home" in page.ids, "Storefront home marker missing.")
     client.request("/install/", expected=403)
     client.request("/system/storage/", expected=403)
     client.request("/config.php", expected=403)
-    login = FormParser(client.request("/admin/"))
+    login_html = client.request("/admin/")
+    require(product_identity()[0] in login_html and "legal-notices.html" in login_html
+            and "view/image/logo.png" not in login_html, "Admin login branding missing.")
+    login = FormParser(login_html)
     require("form-login" in login.forms, "Admin login form missing.")
     print("Store, admin login form and protected paths OK.")
 
@@ -269,6 +292,17 @@ def main():
     print("Configured installer cannot re-run setup or legacy upgrades; snapshots unchanged.")
     completion = client.request(redirect)
     require('href="../admin/"' in completion, "Install completion screen missing admin link.")
+    require(product_identity()[0] in completion and "legal-notices.html" in completion
+            and "view/image/logo.png" not in completion
+            and "newsletter.opencart.com" not in completion
+            and "route=marketplace/extension" not in completion
+            and "view/image/admin.jpg" not in completion,
+            "Installer completion contains obsolete product branding.")
+    legal = client.request("/legal-notices.html")
+    require("OpenCart 4.1.0.4" in legal and "legal/LICENSE.txt" in legal,
+            "Accessible legal attribution missing.")
+    require("GNU GENERAL PUBLIC LICENSE" in client.request("/legal/LICENSE.txt"),
+            "Public licence copy missing.")
     Path("upload/install.lock").touch(exist_ok=False)
     print("Clean web install using application DB account OK.")
     check_store(client)

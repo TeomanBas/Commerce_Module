@@ -16,7 +16,9 @@
       <div class="card-body">
         <dl class="row mb-3">
           <dt class="col-sm-4">{{ text_update_product }}</dt>
-          <dd class="col-sm-8">Commerce_Module</dd>
+          <dd class="col-sm-8">{{ product_name|e }}</dd>
+          <dt class="col-sm-4">{{ text_current_version|e }}</dt>
+          <dd class="col-sm-8">{{ product_version|e }}</dd>
           <dt class="col-sm-4">{{ text_update_provider }}</dt>
           <dd class="col-sm-8">{{ text_update_provider_pending }}</dd>
           <dt class="col-sm-4">{{ text_update_service }}</dt>

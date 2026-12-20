@@ -12,3 +12,5 @@ $_['text_homepage']          = 'OpenCart Homepage';
 $_['text_support']           = 'Support Forum';
 $_['text_documentation']     = 'Documentation';
 $_['text_logout']            = 'Logout';
+
+$_['text_legal_notices'] = 'Legal notices';
