@@ -629,6 +629,16 @@ def check_commerce_cart(client, user_token):
                     eur_detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
                     require("60,00" in eur_detail and "€" in eur_detail and "form-currency" not in eur_detail,
                             "Existing shopper did not adopt EUR sale currency.")
+                    try:
+                        added = json.loads(existing_session.request("/index.php?route=checkout/cart.add&language=tr-tr",
+                                                                    {"product_id": product_id, "quantity": 2}))
+                        require(added.get("success"), "EUR cart add failed.")
+                        for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+                            eur_cart = existing_session.request("/index.php?route=" + route + "&language=tr-tr")
+                            require("120,00" in eur_cart and "100,00" in eur_cart and "20,00" in eur_cart and "€" in eur_cart,
+                                    "EUR settlement totals missing in " + route)
+                    finally:
+                        scalar(f"DELETE FROM cm_cart WHERE product_id={product_id}; SELECT 1")
                     require(save_settings(config_maintenance="1").get("success"), "Could not resume maintenance.")
         finally:
             require(save_settings(config_maintenance="0").get("success"), "Could not disable maintenance mode.")
