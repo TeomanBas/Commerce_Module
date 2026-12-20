@@ -31,6 +31,11 @@ final class CommerceBaseCurrency {
 			try {
 				$currencies = $db->query("SELECT * FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
 				CommerceRates::assertBase($db, $old);
+				$maintenance = $db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_maintenance' FOR UPDATE");
+
+				if (empty($maintenance->row['value'])) {
+					throw new \RuntimeException('Maintenance mode required.');
+				}
 
 				$rows = array_column($currencies->rows, null, 'code');
 				$factor = (float)($rows[$new]['cm_rate_base'] ?? 0);

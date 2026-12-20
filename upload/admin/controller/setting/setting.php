@@ -682,6 +682,15 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$old = $this->config->get('config_currency');
 			$new = $this->request->post['config_currency'] ?? $old;
 
+			// The original form does not contain every persisted configuration key.
+			// Preserve hidden/extension-owned values; unchecked optional groups are explicitly empty.
+			$settings = $this->request->post + [
+				'config_location'               => [],
+				'config_customer_group_display' => [],
+				'config_captcha_page'           => [],
+				'config_mail_alert'             => []
+			] + $this->model_setting_setting->getSetting('config');
+
 			try {
 				if ($old !== $new) {
 					if (!is_string($new) || ($this->request->post['cm_confirm_base'] ?? '') !== '1') {
@@ -696,13 +705,23 @@ class Setting extends \Opencart\System\Engine\Controller {
 						return;
 					}
 
-					\Opencart\System\Library\CommerceBaseCurrency::change($this->db, $old, $new, function(): void {
-						$this->model_setting_setting->editSetting('config', $this->request->post);
+					\Opencart\System\Library\CommerceBaseCurrency::change($this->db, $old, $new, function() use ($settings): void {
+						$this->model_setting_setting->editSetting('config', $settings);
 					});
 					$this->cache->delete('currency');
 					$this->cache->delete('product');
 				} else {
-					$this->model_setting_setting->editSetting('config', $this->request->post);
+					$this->db->query("START TRANSACTION");
+
+					try {
+						\Opencart\System\Library\CommerceRates::assertBase($this->db, $old);
+						$this->model_setting_setting->editSetting('config', $settings);
+						$this->db->query("COMMIT");
+					} catch (\Throwable $e) {
+						$this->db->query("ROLLBACK");
+
+						throw $e;
+					}
 				}
 
 				$json['success'] = $this->language->get('text_success');
