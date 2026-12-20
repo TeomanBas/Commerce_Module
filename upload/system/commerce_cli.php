@@ -11,8 +11,8 @@ require DIR_SYSTEM . 'library/db/mysqli.php';
 require DIR_SYSTEM . 'library/commerce_price.php';
 require DIR_SYSTEM . 'library/commerce_rates.php';
 
-use Opencart\System\Library\DB;
 use Opencart\System\Library\CommerceRates;
+use Opencart\System\Library\DB;
 
 if (!defined('DB_PREFIX') || !preg_match('/^[a-z0-9_]*$/D', DB_PREFIX) || DB_DRIVER !== 'mysqli') {
 	fwrite(STDERR, "A configured MySQL/MariaDB installation is required.\n");
@@ -35,11 +35,13 @@ try {
 
 		try {
 			$fields = [
-				'cm_price_currency' => "VARCHAR(3) NOT NULL DEFAULT ''",
-				'cm_price_amount' => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'",
-				'cm_price_inclusive' => "TINYINT(1) NOT NULL DEFAULT '0'",
-				'cm_price_tax_rate' => "DECIMAL(7,4) NOT NULL DEFAULT '0.0000'",
-				'cm_price_rate' => "DECIMAL(20,8) NOT NULL DEFAULT '1.00000000'"
+				'cm_price_currency'     => "VARCHAR(3) NOT NULL DEFAULT ''",
+				'cm_price_amount'       => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'",
+				'cm_price_inclusive'    => "TINYINT(1) NOT NULL DEFAULT '0'",
+				'cm_price_tax_rate'     => "DECIMAL(7,4) NOT NULL DEFAULT '0.0000'",
+				'cm_price_rate'         => "DECIMAL(20,8) NOT NULL DEFAULT '1.00000000'",
+				'cm_price_alt_currency' => "VARCHAR(3) NOT NULL DEFAULT ''",
+				'cm_price_alt_amount'   => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'"
 			];
 
 			foreach (['product', 'order_product'] as $table) {

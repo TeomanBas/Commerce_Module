@@ -340,6 +340,15 @@ class Product extends \Opencart\System\Engine\Controller {
 			}
 
 			$data['cm_tax_included'] = (bool)$this->config->get('config_tax');
+			$data['cm_tax_rates'] = [];
+
+			if ($data['price']) {
+				$amount = (float)$product_info['special'] ? $product_info['special'] : $product_info['price'];
+
+				foreach ($this->tax->getRates($amount, $product_info['tax_class_id']) as $tax_rate) {
+					$data['cm_tax_rates'][] = $tax_rate['name'];
+				}
+			}
 
 			if ($this->config->get('config_tax')) {
 				$data['tax'] = $this->currency->format((float)$product_info['special'] ? $product_info['special'] : $product_info['price'], $this->session->data['currency']);

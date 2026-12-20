@@ -5,7 +5,7 @@ namespace Opencart\System\Library;
  * Source amounts and the tax-exclusive base currency projection.
  */
 final class CommercePrice {
-	public const FIELDS = ['cm_price_currency', 'cm_price_amount', 'cm_price_inclusive', 'cm_price_tax_rate', 'cm_price_rate'];
+	public const FIELDS = ['cm_price_currency', 'cm_price_amount', 'cm_price_inclusive', 'cm_price_tax_rate', 'cm_price_rate', 'cm_price_alt_currency', 'cm_price_alt_amount'];
 
 	/**
 	 * @param mixed $value
@@ -22,7 +22,7 @@ final class CommercePrice {
 
 	/**
 	 * @param float $amount
-	 * @param float $rate Base currency per source unit
+	 * @param float $rate   Base currency per source unit
 	 * @param float $tax
 	 *
 	 * @return float
@@ -51,6 +51,18 @@ final class CommercePrice {
 	public static function resolve(DB $db, string $base, array $data): array {
 		$manual = $data['price'] ?? '';
 		$currency = $data['cm_foreign_currency'] ?? '';
+		$alt_currency = '';
+		$alt_amount = 0.0;
+		$foreign = $data['cm_foreign_price'] ?? '';
+
+		if (is_scalar($foreign) && trim((string)$foreign) !== '') {
+			if (!is_string($currency) || !preg_match('/^[A-Z]{3}$/D', $currency) || $currency === $base) {
+				throw new \InvalidArgumentException('Invalid foreign currency.');
+			}
+
+			$alt_currency = $currency;
+			$alt_amount = self::amount($foreign);
+		}
 
 		if (is_scalar($manual) && trim((string)$manual) !== '') {
 			$amount = self::amount($manual);
@@ -87,12 +99,14 @@ final class CommercePrice {
 		}
 
 		return [
-			'price'               => self::net($amount, $rate, $tax),
-			'cm_price_currency'   => $currency,
-			'cm_price_amount'     => $amount,
-			'cm_price_inclusive'  => $inclusive ? 1 : 0,
-			'cm_price_tax_rate'   => $tax,
-			'cm_price_rate'       => $rate
+			'price'                 => self::net($amount, $rate, $tax),
+			'cm_price_currency'     => $currency,
+			'cm_price_amount'       => $amount,
+			'cm_price_inclusive'    => $inclusive ? 1 : 0,
+			'cm_price_tax_rate'     => $tax,
+			'cm_price_rate'         => $rate,
+			'cm_price_alt_currency' => $alt_currency,
+			'cm_price_alt_amount'   => $alt_amount
 		];
 	}
 
@@ -109,6 +123,12 @@ final class CommercePrice {
 			throw new \InvalidArgumentException('Invalid currency.');
 		}
 
-		return ", `cm_price_currency` = '" . $db->escape($currency) . "', `cm_price_amount` = '" . (float)($data['cm_price_amount'] ?? 0) . "', `cm_price_inclusive` = '" . (int)($data['cm_price_inclusive'] ?? 0) . "', `cm_price_tax_rate` = '" . (float)($data['cm_price_tax_rate'] ?? 0) . "', `cm_price_rate` = '" . (float)($data['cm_price_rate'] ?? 1) . "'";
+		$alt = $data['cm_price_alt_currency'] ?? '';
+
+		if (!is_string($alt) || !preg_match('/^(?:[A-Z]{3})?$/D', $alt)) {
+			throw new \InvalidArgumentException('Invalid alternative currency.');
+		}
+
+		return ", `cm_price_currency` = '" . $db->escape($currency) . "', `cm_price_amount` = '" . (float)($data['cm_price_amount'] ?? 0) . "', `cm_price_inclusive` = '" . (int)($data['cm_price_inclusive'] ?? 0) . "', `cm_price_tax_rate` = '" . (float)($data['cm_price_tax_rate'] ?? 0) . "', `cm_price_rate` = '" . (float)($data['cm_price_rate'] ?? 1) . "', `cm_price_alt_currency` = '" . $db->escape($alt) . "', `cm_price_alt_amount` = '" . (float)($data['cm_price_alt_amount'] ?? 0) . "'";
 	}
 }

@@ -713,6 +713,11 @@ class Product extends \Opencart\System\Engine\Controller {
 
 			if ($product_info['cm_price_currency'] == $data['cm_base_currency']) {
 				$data['price'] = $product_info['cm_price_amount'];
+
+				if (!empty($product_info['cm_price_alt_currency'])) {
+					$data['cm_foreign_currency'] = $product_info['cm_price_alt_currency'];
+					$data['cm_foreign_price'] = $product_info['cm_price_alt_amount'];
+				}
 			} else {
 				$data['price'] = '';
 				$data['cm_foreign_price'] = $product_info['cm_price_amount'];

@@ -29,7 +29,7 @@ try {
 	}
 
 	$input = CommercePrice::resolve($db, 'TRY', ['price' => '1200', 'cm_foreign_price' => '100', 'cm_foreign_currency' => 'USD', 'cm_price_inclusive' => '1', 'tax_class_id' => 9]);
-	if ($input['price'] !== 1000.0 || $input['cm_price_currency'] !== 'TRY') {
+	if ($input['price'] !== 1000.0 || $input['cm_price_currency'] !== 'TRY' || $input['cm_price_alt_currency'] !== 'USD' || $input['cm_price_alt_amount'] !== 100.0) {
 		throw new RuntimeException('Gross input or base-price precedence failed.');
 	}
 

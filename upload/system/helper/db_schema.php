@@ -4838,6 +4838,16 @@ function oc_db_schema() {
 				'default' => '1.00000000'
 			],
 			[
+				'name'    => 'cm_price_alt_currency',
+				'type'    => 'varchar(3)',
+				'default' => ''
+			],
+			[
+				'name'    => 'cm_price_alt_amount',
+				'type'    => 'decimal(15,4)',
+				'default' => '0.0000'
+			],
+			[
 				'name'    => 'price',
 				'type'    => 'decimal(15,4)',
 				'default' => '0.0000'
@@ -5176,6 +5186,16 @@ function oc_db_schema() {
 				'name'    => 'cm_price_rate',
 				'type'    => 'decimal(20,8)',
 				'default' => '1.00000000'
+			],
+			[
+				'name'    => 'cm_price_alt_currency',
+				'type'    => 'varchar(3)',
+				'default' => ''
+			],
+			[
+				'name'    => 'cm_price_alt_amount',
+				'type'    => 'decimal(15,4)',
+				'default' => '0.0000'
 			],
 			[
 				'name'    => 'price',

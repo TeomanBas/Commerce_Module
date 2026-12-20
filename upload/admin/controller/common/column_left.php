@@ -572,7 +572,6 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 				];
 			}
 
-
 			if ($this->user->hasPermission('access', 'localisation/stock_status')) {
 				$localisation[] = [
 					'name'     => $this->language->get('text_stock_status'),
@@ -655,7 +654,6 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'children' => []
 				];
 			}
-
 
 			if ($this->user->hasPermission('access', 'localisation/length_class')) {
 				$localisation[] = [

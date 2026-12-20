@@ -18,13 +18,20 @@ class Confirm extends \Opencart\System\Engine\Controller {
 
 		// Order Totals
 		$totals = [];
+
 		if ($this->cart->hasShipping() && isset($this->session->data['shipping_method'], $this->session->data['shipping_address'])) {
 			$this->load->model('checkout/shipping_method');
 			$methods = $this->model_checkout_shipping_method->getMethods($this->session->data['shipping_address']);
 			$code = explode('.', $this->session->data['shipping_method']['code'], 2);
 
 			if (isset($code[1], $methods[$code[0]]['quote'][$code[1]])) {
-				$this->session->data['shipping_method'] = $methods[$code[0]]['quote'][$code[1]];
+				$quote = $methods[$code[0]]['quote'][$code[1]];
+
+				if ((float)$quote['cost'] != (float)$this->session->data['shipping_method']['cost'] || (int)$quote['tax_class_id'] != (int)$this->session->data['shipping_method']['tax_class_id']) {
+					unset($this->session->data['payment_method'], $this->session->data['payment_methods']);
+				}
+
+				$this->session->data['shipping_method'] = $quote;
 			} else {
 				unset($this->session->data['shipping_method'], $this->session->data['payment_method'], $this->session->data['payment_methods']);
 			}

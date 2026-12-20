@@ -138,9 +138,9 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$history = $this->db->query("SELECT `provider`, `rate_date` FROM `" . DB_PREFIX . "commerce_rate_history` WHERE `code` = '" . $this->db->escape($result['code']) . "' ORDER BY `rate_id` DESC LIMIT 1");
 
 			$data['currencies'][] = [
-				'base_rate' => (float)$result['value'] > 0 ? number_format(1 / (float)$result['value'], 4, '.', '') : '—',
-				'provider'  => $history->row['provider'] ?? '',
-				'rate_date' => $history->row['rate_date'] ?? '',
+				'base_rate'     => (float)$result['value'] > 0 ? number_format(1 / (float)$result['value'], 4, '.', '') : '—',
+				'provider'      => $history->row['provider'] ?? '',
+				'rate_date'     => $history->row['rate_date'] ?? '',
 				'title'         => $result['title'] . (($result['code'] == $this->config->get('config_currency')) ? $this->language->get('text_default') : ''),
 				'date_modified' => date($this->language->get('date_format_short'), strtotime($result['date_modified'])),
 				'edit'          => $this->url->link('localisation/currency.form', 'user_token=' . $this->session->data['user_token'] . '&currency_id=' . $result['currency_id'] . $url)
@@ -329,13 +329,13 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$this->load->model('localisation/currency');
 
-		$currency_info = $this->model_localisation_currency->getCurrencyByCode($post_info['code']);
+		$currency_info = is_string($post_info['code']) ? $this->model_localisation_currency->getCurrencyByCode($post_info['code']) : [];
 
 		if ($currency_info && (!$post_info['currency_id'] || ($currency_info['currency_id'] != $post_info['currency_id']))) {
 			$json['error']['code'] = $this->language->get('error_exists');
 		}
 
-		if (!is_numeric($post_info['value']) || (float)$post_info['value'] < 0 || (float)$post_info['value'] >= 10000000 || ((int)$post_info['status'] && (float)$post_info['value'] <= 0)) {
+		if (!is_numeric($post_info['value']) || (float)$post_info['value'] < 0 || (float)$post_info['value'] >= 10000000 || ((int)$post_info['status'] && round((float)$post_info['value'], 8) <= 0)) {
 			$json['error']['warning'] = $this->language->get('error_cm_rate');
 		}
 
@@ -437,7 +437,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 					$json['error'] = $this->language->get('error_default');
 				}
 
-				$used = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE `cm_price_currency` = '" . $this->db->escape($currency_info['code']) . "'");
+				$used = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE `cm_price_currency` = '" . $this->db->escape($currency_info['code']) . "' OR `cm_price_alt_currency` = '" . $this->db->escape($currency_info['code']) . "'");
 
 				if ($used->row['total']) {
 					$json['error'] = $this->language->get('error_cm_rate');

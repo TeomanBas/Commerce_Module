@@ -42,7 +42,6 @@ class Flat extends \Opencart\System\Engine\Model {
 				$cost = 0.0;
 			}
 
-
 			$quote_data['flat'] = [
 				'code'         => 'flat.flat',
 				'name'         => $this->language->get('text_description'),

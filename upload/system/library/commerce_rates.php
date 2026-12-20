@@ -29,8 +29,8 @@ final class CommerceRates {
 			CURLOPT_SSL_VERIFYHOST => 2,
 			CURLOPT_FOLLOWLOCATION => false,
 			CURLOPT_CONNECTTIMEOUT => 5,
-			CURLOPT_TIMEOUT => 15,
-			CURLOPT_MAXFILESIZE => 1048576
+			CURLOPT_TIMEOUT        => 15,
+			CURLOPT_MAXFILESIZE    => 1048576
 		]);
 		$xml = curl_exec($curl);
 		$status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
