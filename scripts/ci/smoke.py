@@ -205,11 +205,17 @@ def check_admin_updater(client, user_token):
 
     require(updater_snapshot() == snapshot, "Updater refusal changed tracked files, config, download list or DB counts.")
     print("Read-only update status and privileged GET/POST updater refusals OK; snapshots unchanged.")
+    check_external_services(client, user_token)
 
 
 def check_external_services(client, user_token):
     def path(route, **params):
         return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
+
+    guest = Client(client.base)
+    for route in ("marketplace/marketplace", "marketplace/api"):
+        page = FormParser(guest.request("/admin/index.php?" + urlencode({"route": route})))
+        require("form-login" in page.forms, "Unauthenticated legacy service did not require login.")
 
     snapshot = updater_snapshot()
     settings = scalar("SELECT COUNT(*) FROM oc_setting WHERE code='opencart'")
@@ -225,7 +231,7 @@ def check_external_services(client, user_token):
         for form in (None, {"opencart_username": "ci-not-an-account", "opencart_secret": "ci-not-a-secret"}):
             try:
                 result = json.loads(client.request(path(route), form=form, expected=403))
-            except (Failure, ValueError) as error:
+            except (Failure, ValueError):
                 raise Failure(f"Legacy service {route} did not return a 403 JSON refusal.") from None
             require(result.get("code") == "external_service_disabled" and result.get("error"),
                     f"Unexpected legacy service response: {route}.")
@@ -366,7 +372,6 @@ def main():
         page = FormParser(guest.request("/admin/index.php?" + urlencode({"route": route})))
         require("form-login" in page.forms, "Unauthenticated updater request did not require login.")
     check_admin_updater(client, query["user_token"][0])
-    check_external_services(client, query["user_token"][0])
 
 
 if __name__ == "__main__":
