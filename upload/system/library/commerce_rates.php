@@ -219,6 +219,8 @@ final class CommerceRates {
 	/**
 	 * Read the persisted daily refresh time and current local time.
 	 *
+	 * @param DB $db
+	 *
 	 * @return array{string, \DateTimeImmutable}
 	 */
 	public static function schedule(DB $db): array {
