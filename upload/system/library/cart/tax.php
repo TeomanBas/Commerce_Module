@@ -204,11 +204,14 @@ class Tax {
 	 * Rules with equal priority share the same starting subtotal. Compound
 	 * rules include only amounts at strictly earlier priorities.
 	 * Fixed amounts apply per unit, matching the native cart contract.
+	 *
+	 * @param float                            $value
 	 * @param array<int, array<string, mixed>> $rules
+	 *
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function calculateRules(float $value, array $rules): array {
-		usort($rules, static fn(array $a, array $b): int => [(int)$a['priority'], (int)$a['tax_rate_id']] <=> [(int)$b['priority'], (int)$b['tax_rate_id']]);
+		usort($rules, static fn (array $a, array $b): int => [(int)$a['priority'], (int)$a['tax_rate_id']] <=> [(int)$b['priority'], (int)$b['tax_rate_id']]);
 		$output = [];
 		$previous = 0.0;
 		$group = 0.0;
@@ -225,8 +228,8 @@ class Tax {
 
 			$basis = ($rule['cm_basis'] ?? 'net') === 'running' ? $value + $previous : $value;
 			$amount = match ($rule['type']) {
-				'F' => (float)$rule['rate'],
-				'P' => $basis * (float)$rule['rate'] / 100,
+				'F'     => (float)$rule['rate'],
+				'P'     => $basis * (float)$rule['rate'] / 100,
 				default => 0.0
 			};
 
