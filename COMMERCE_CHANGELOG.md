@@ -18,6 +18,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 - CM-006B: Harici eklenti pazarı, hesap kaydı, reklam ve haber servisleri kapatıldı; yerel eklenti yönetimi ve ZIP kurulum yolu korunur. Eski varsayılan mağaza görselleri ayar ekranı önizlemesinde gösterilmez.
 
+- CM-006C: Türkiye başlangıç ticari profili, TRY, Türkiye adres/kargo/vergi şablonları, `cm_` yeni kurulum varsayılanı, yerel medya ve editör kimliği, `.cmext.zip` paket kabulü ve yerleşik eklenti görünümü.
+
 ## v0.0.1 temeli (henüz yayımlanmadı)
 
 - CM-001: Teknik README, AGENTS.md, mimari, geliştirme, yol haritası, test, güvenlik ve bağımsız yama politikaları.

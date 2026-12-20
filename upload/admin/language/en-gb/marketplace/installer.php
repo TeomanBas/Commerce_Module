@@ -36,7 +36,7 @@ $_['error_author']           = 'Author must be between 3 and 128 characters!';
 $_['error_filename']         = 'Filename must be between 3 and 128 characters!';
 $_['error_file']             = 'Install file %s could not be found!';
 $_['error_file_exists']      = 'File already exist!';
-$_['error_file_type']        = 'Invalid file type!';
+$_['error_file_type']        = 'Invalid file type! Use a .cmext.zip extension package.';
 $_['error_directory']        = 'Install directory %s could not be found!';
 $_['error_directory_exists'] = 'Path %s already exists!';
 $_['error_unzip']            = 'Zip file could not be opened!';
@@ -53,3 +53,6 @@ $_['zip_error_nozip']        = 'Not a zip archive!';
 $_['zip_error_open']         = 'Can not open file!';
 $_['zip_error_read']         = 'Read error!';
 $_['zip_error_seek']         = 'Seek error!';
+
+$_['text_builtin'] = 'Built-in Extensions';
+$_['text_builtin_description'] = 'Core modules, theme, payment, shipping and report components.';

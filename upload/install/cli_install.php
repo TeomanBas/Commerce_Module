@@ -9,15 +9,15 @@
 //   php cli_install.php install --username    admin
 //                               --email       email@example.com
 //                               --password    password
-//                               --http_server http://localhost/opencart/
+//                               --http_server http://localhost/commerce/
 //                               --language    en-gb
 //                               --db_driver   mysqli
 //                               --db_hostname localhost
 //                               --db_username root
 //                               --db_password pass
-//                               --db_database opencart
+//                               --db_database commerce_module
 //								 --db_port     3306
-//                               --db_prefix   oc_
+//                               --db_prefix   cm_
 //
 //                               --db_ssl_key
 //                               --db_ssl_cert
@@ -25,7 +25,7 @@
 //
 // Example:
 //
-// php c://xampp/htdocs/opencart-master/upload/install/cli_install.php install --username admin --password --email email@example.com --http_server http://localhost/opencart-master/upload/ --language en-gb --db_driver mysqli --db_hostname localhost --db_username root --db_database opencart-master --db_port 3306 --db_prefix oc_
+// php c://xampp/htdocs/opencart-master/upload/install/cli_install.php install --username admin --password --email email@example.com --http_server http://localhost/opencart-master/upload/ --language en-gb --db_driver mysqli --db_hostname localhost --db_username root --db_database commerce_module-master --db_port 3306 --db_prefix cm_
 //
 
 namespace Install;
@@ -71,6 +71,7 @@ require_once(DIR_SYSTEM . 'library/response.php');
 require_once(DIR_SYSTEM . 'library/db.php');
 require_once(DIR_SYSTEM . 'library/db/mysqli.php');
 require_once(DIR_SYSTEM . 'library/install_language.php');
+require_once(DIR_SYSTEM . 'library/product.php');
 
 // Helper
 require_once(DIR_SYSTEM . 'helper/db_schema.php');
@@ -149,7 +150,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 			'db_hostname' => 'localhost',
 			'db_password' => '',
 			'db_port'     => '3306',
-			'db_prefix'   => 'oc_',
+			'db_prefix'   => \Opencart\System\Library\Product::DEFAULT_DB_PREFIX,
 			'db_ssl_key'  => '',
 			'db_ssl_cert' => '',
 			'db_ssl_ca'   => ''
@@ -355,7 +356,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		$db->query("SET @@session.sql_mode = ''");
 
 		$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
-		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($option['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
+		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($option['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'Mağaza', `lastname` = 'Yöneticisi', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
 
 		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
 		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");
@@ -422,7 +423,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		$output .= "define('CACHE_ENGINE', 'file'); // apc, file, mem, memcached or redis" . PHP_EOL;
 		$output .= "//define('CACHE_HOSTNAME', 'unix:///home/user/.system/redis.sock');" . PHP_EOL;
 		$output .= "//define('CACHE_PORT', 6379);" . PHP_EOL;
-		$output .= "//define('CACHE_PREFIX', 'oc_cache_');" . PHP_EOL;
+		$output .= "//define('CACHE_PREFIX', 'cm_cache_');" . PHP_EOL;
 		$output .= "//define('CACHE_PASSWORD', 'secret');" . PHP_EOL;
 
 		$file = fopen(DIR_OPENCART . 'config.php', 'w');
@@ -482,7 +483,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		$output .= "define('CACHE_ENGINE', 'file'); // apc, file, mem, memcached or redis" . PHP_EOL;
 		$output .= "//define('CACHE_HOSTNAME', 'unix:///home/user/.system/redis.sock');" . PHP_EOL;
 		$output .= "//define('CACHE_PORT', 6379);" . PHP_EOL;
-		$output .= "//define('CACHE_PREFIX', 'oc_cache_');" . PHP_EOL;
+		$output .= "//define('CACHE_PREFIX', 'cm_cache_');" . PHP_EOL;
 		$output .= "//define('CACHE_PASSWORD', 'secret');" . PHP_EOL . PHP_EOL;
 
 		$output .= '// OpenCart API' . "\n";
@@ -518,7 +519,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 			'--password',
 			'password',
 			'--http_server',
-			'http://localhost/opencart/',
+			'http://localhost/commerce/',
 			'--db_driver',
 			'mysqli',
 			'--db_hostname',
@@ -528,11 +529,11 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 			'--db_password',
 			'pass',
 			'--db_database',
-			'opencart',
+			'commerce_module',
 			'--db_port',
 			'3306',
 			'--db_prefix',
-			'oc_'
+			\Opencart\System\Library\Product::DEFAULT_DB_PREFIX
 		]);
 
 		$output  = 'Usage:' . "\n";

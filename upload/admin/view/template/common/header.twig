@@ -61,9 +61,6 @@
               {% for store in stores %}
                 <a href="{{ store.href }}" target="_blank" class="dropdown-item">{{ store.name }}</a>
               {% endfor %}
-              <li><hr class="dropdown-divider"></li>
-              <li><h6 class="dropdown-header">{{ text_help }}</h6></li>
-              <li><a href="{{ legal_url|e('html_attr') }}" target="_blank" rel="noopener" class="dropdown-item"><i class="fa-solid fa-scale-balanced fa-fw"></i> {{ text_legal_notices|e }}</a></li>
             </ul>
           </li>
           <li id="nav-logout" class="nav-item"><a href="{{ logout }}" class="nav-link"><i class="fa-solid fa-sign-out"></i> <span class="d-none d-md-inline">{{ text_logout }}</span></a></li>

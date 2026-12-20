@@ -16,7 +16,8 @@ sql_mode = '';
 --
 
 INSERT INTO `oc_address_format` (`address_format_id`, `name`, `address_format`)
-VALUES (1, 'Address Format', '{firstname} {lastname}\r\n{company}\r\n{address_1}\r\n{address_2}\r\n{city}, {zone} {postcode}\r\n{country}');
+VALUES (1, 'Uluslararası Adres', '{firstname} {lastname}\r\n{company}\r\n{address_1}\r\n{address_2}\r\n{city}, {zone} {postcode}\r\n{country}'),
+       (2, 'Türkiye Adres Biçimi', '{firstname} {lastname}\r\n{company}\r\n{address_1}\r\n{address_2}\r\n{postcode} {city} / {zone}\r\n{country}');
 
 -----------------------------------------------------------
 
@@ -87,9 +88,9 @@ VALUES (3, 1, 'Memory'),
 --
 
 INSERT INTO `oc_banner` (`banner_id`, `name`, `status`)
-VALUES (6, 'HP Products', 1),
-       (7, 'Home Page Slideshow', 1),
-       (8, 'Manufacturers', 1);
+VALUES (6, 'HP Ürünleri', 1),
+       (7, 'Ana Sayfa Slayt Gösterisi', 1),
+       (8, 'Üreticiler', 1);
 
 -----------------------------------------------------------
 
@@ -550,7 +551,7 @@ VALUES (1, 'AF', 'AFG', 1, 0, 1),
        (212, 'TO', 'TON', 1, 0, 1),
        (213, 'TT', 'TTO', 1, 0, 1),
        (214, 'TN', 'TUN', 1, 0, 1),
-       (215, 'TR', 'TUR', 1, 0, 1),
+       (215, 'TR', 'TUR', 2, 1, 1),
        (216, 'TM', 'TKM', 1, 0, 1),
        (217, 'TC', 'TCA', 1, 0, 1),
        (218, 'TV', 'TUV', 1, 0, 1),
@@ -883,14 +884,7 @@ VALUES ('currency', 'Updates currency conversion values.', 'day', 'cron/currency
 --
 
 INSERT INTO `oc_currency` (`title`, `code`, `symbol_left`, `symbol_right`, `decimal_place`, `value`, `status`, `date_modified`)
-VALUES ('Pound Sterling', 'GBP', '£', '', '2', 0.61250001, 1, '2014-09-25 14:40:00'),
-       ('US Dollar', 'USD', '$', '', '2', 1.00000000, 1, '2014-09-25 14:40:00'),
-       ('Euro', 'EUR', '', '€', '2', 0.78460002, 1, '2014-09-25 14:40:00'),
-       ('Hong Kong Dollar', 'HKD', 'HK$', '', '2', 7.82224000, 0, '2018-02-16 12:00:00'),
-       ('Indian Rupee', 'INR', '₹', '', '2', 64.40000000, 0, '2018-02-16 12:00:00'),
-       ('Russian Ruble', 'RUB', '', '₽', '2', 56.40360000, 0, '2018-02-16 12:00:00'),
-       ('Chinese Yuan Renminbi', 'CNY', '¥', '', '2', 6.34510000, 0, '2018-02-16 12:00:00'),
-       ('Australian Dollar', 'AUD', '$', '', '2', 1.26544000, 0, '2018-02-16 12:00:00');
+VALUES ('Türk Lirası', 'TRY', '', ' ₺', '2', 1.00000000, 1, '2026-12-20 00:00:00');
 
 -----------------------------------------------------------
 
@@ -1199,7 +1193,7 @@ VALUES ('opencart', 'currency', 'ecb'),
 --
 
 INSERT INTO `oc_extension_install` (`extension_install_id`, `extension_id`, `extension_download_id`, `name`, `description`, `code`, `version`, `author`, `link`, `status`, `date_added`)
-VALUES (1, 0, 0, 'OpenCart Default Extensions', 'This extension contains all the default extensions for modules, currencies, payment methods, shipping methods, anti-fraud, themes, order totals and reports.', 'opencart', '1.0', 'OpenCart Ltd', 'http://www.opencart.com', 1, '2020-08-29 15:35:39');
+VALUES (1, 0, 0, 'Yerleşik Eklentiler', 'Çekirdek modülleri, ödeme, kargo, tema, para birimi ve rapor bileşenleri.', 'opencart', '1.0', 'OpenCart Ltd', '', 1, '2020-08-29 15:35:39');
 
 -----------------------------------------------------------
 
@@ -1611,8 +1605,8 @@ VALUES (1, 'opencart'),
 --
 
 INSERT INTO `oc_geo_zone` (`geo_zone_id`, `name`, `description`)
-VALUES (3, 'UK VAT Zone', 'UK VAT'),
-       (4, 'UK Shipping', 'UK Shipping Zones');
+VALUES (3, 'Türkiye - Vergi', 'Türkiye geneli'),
+       (4, 'Türkiye - Kargo', 'Türkiye içi gönderim');
 
 -----------------------------------------------------------
 
@@ -1680,19 +1674,19 @@ VALUES (1, 'English', 'en-gb', 'en-gb,en', 1, 1);
 --
 
 INSERT INTO `oc_layout` (`layout_id`, `name`)
-VALUES (1, 'Home'),
-       (2, 'Product'),
-       (3, 'Category'),
-       (4, 'Default'),
-       (5, 'Manufacturer'),
-       (6, 'Account'),
-       (7, 'Checkout'),
-       (8, 'Contact'),
-       (9, 'Sitemap'),
-       (10, 'Affiliate'),
-       (11, 'Information'),
-       (12, 'Compare'),
-       (13, 'Search'),
+VALUES (1, 'Ana Sayfa'),
+       (2, 'Ürün'),
+       (3, 'Kategori'),
+       (4, 'Varsayılan'),
+       (5, 'Üretici'),
+       (6, 'Hesap'),
+       (7, 'Ödeme'),
+       (8, 'İletişim'),
+       (9, 'Site Haritası'),
+       (10, 'Ortaklık'),
+       (11, 'Bilgi'),
+       (12, 'Karşılaştırma'),
+       (13, 'Arama'),
        (14, 'Blog');
 
 -----------------------------------------------------------
@@ -1792,10 +1786,10 @@ VALUES (5, 0),
 --
 
 INSERT INTO `oc_module` (`module_id`, `name`, `code`, `setting`)
-VALUES (1, 'Category Banner', 'opencart.banner', '{"name":"Category Banner","banner_id":"6","effect":"fade","items":"1","controls":"0","indicators":"0","interval":"5000","width":"200","height":"180","status":"1"}'),
-       (2, 'Featured', 'opencart.featured', '{"name":"Featured","product_name":"","product":["43","40","42","30"],"axis":"horizontal","limit":"4","width":"200","height":"200","status":"1"}'),
-       (3, 'Homepage Slideshow', 'opencart.banner', '{"name":"Homepage Slideshow","banner_id":"7","effect":"slide","items":"1","controls":"1","indicators":"1","interval":"5000","width":"1140","height":"380","status":"1"}'),
-       (4, 'Homepage Manufacturers', 'opencart.banner', '{"name":"Homepage Manufacturers","banner_id":"8","effect":"slide","items":"5","controls":"1","indicators":"1","interval":"5000","width":"130","height":"100","status":"1"}');
+VALUES (1, 'Kategori Afişi', 'opencart.banner', '{"name":"Kategori Afişi","banner_id":"6","effect":"fade","items":"1","controls":"0","indicators":"0","interval":"5000","width":"200","height":"180","status":"1"}'),
+       (2, 'Öne Çıkanlar', 'opencart.featured', '{"name":"Öne Çıkanlar","product_name":"","product":["43","40","42","30"],"axis":"horizontal","limit":"4","width":"200","height":"200","status":"1"}'),
+       (3, 'Ana Sayfa Slayt Gösterisi', 'opencart.banner', '{"name":"Ana Sayfa Slayt Gösterisi","banner_id":"7","effect":"slide","items":"1","controls":"1","indicators":"1","interval":"5000","width":"1140","height":"380","status":"1"}'),
+       (4, 'Ana Sayfa Üreticileri', 'opencart.banner', '{"name":"Ana Sayfa Üreticileri","banner_id":"8","effect":"slide","items":"5","controls":"1","indicators":"1","interval":"5000","width":"130","height":"100","status":"1"}');
 
 -----------------------------------------------------------
 
@@ -2263,18 +2257,18 @@ VALUES (1, 1, 'Pending'),
 INSERT INTO `oc_setting` (`store_id`, `code`, `key`, `value`, `serialized`)
 VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'config', 'config_fraud_detection', '0', 0),
-       (0, 'config', 'config_description', '{"1":{"meta_title":"Your Store","meta_description":"","meta_keyword":""}}', 1),
+       (0, 'config', 'config_description', '{"1":{"meta_title":"My Store","meta_description":"","meta_keyword":""},"2":{"meta_title":"Mağazam","meta_description":"","meta_keyword":""},"3":{"meta_title":"Ma boutique","meta_description":"","meta_keyword":""}}', 1),
        (0, 'config', 'config_session_expire', '86400', 0),
        (0, 'config', 'config_session_samesite', 'Strict', 0),
        (0, 'config', 'config_theme', 'basic', 0),
        (0, 'config', 'config_layout_id', '4', 0),
-       (0, 'config', 'config_country_id', '222', 0),
-       (0, 'config', 'config_zone_id', '3563', 0),
-       (0, 'config', 'config_timezone', 'UTC', 0),
+       (0, 'config', 'config_country_id', '215', 0),
+       (0, 'config', 'config_zone_id', '0', 0),
+       (0, 'config', 'config_timezone', 'Europe/Istanbul', 0),
        (0, 'config', 'config_language_catalog', 'en-gb', 0),
        (0, 'config', 'config_language_admin', 'en-gb', 0),
-       (0, 'config', 'config_currency', 'USD', 0),
-       (0, 'config', 'config_currency_auto', '1', 0),
+       (0, 'config', 'config_currency', 'TRY', 0),
+       (0, 'config', 'config_currency_auto', '0', 0),
        (0, 'config', 'config_currency_engine', 'ecb', 0),
        (0, 'config', 'config_length_class_id', '1', 0),
        (0, 'config', 'config_weight_class_id', '1', 0),
@@ -2302,7 +2296,7 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'config', 'config_customer_group_id', '1', 0),
        (0, 'config', 'config_customer_group_display', '["1"]', 1),
        (0, 'config', 'config_customer_price', '0', 0),
-       (0, 'config', 'config_address_format_id', '1', 0),
+       (0, 'config', 'config_address_format_id', '2', 0),
        (0, 'config', 'config_account_id', '3', 0),
        (0, 'config', 'config_invoice_prefix', CONCAT('INV-', YEAR(CURDATE()), '-00'), 0),
        (0, 'config', 'config_api_id', '1', 0),
@@ -2332,8 +2326,8 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'config', 'config_affiliate_id', '4', 0),
        (0, 'config', 'config_return_id', '0', 0),
        (0, 'config', 'config_return_status_id', '2', 0),
-       (0, 'config', 'config_logo', 'catalog/opencart-logo.png', 0),
-       (0, 'config', 'config_icon', 'catalog/opencart.ico', 0),
+       (0, 'config', 'config_logo', '', 0),
+       (0, 'config', 'config_icon', '', 0),
        (0, 'config', 'config_image_default_width', '300', 0),
        (0, 'config', 'config_image_default_height', '300', 0),
        (0, 'config', 'config_image_thumb_width', '500', 0),
@@ -2363,12 +2357,12 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'config', 'config_open', '', 0),
        (0, 'config', 'config_image', '', 0),
        (0, 'config', 'config_fax', '', 0),
-       (0, 'config', 'config_telephone', '123456789', 0),
-       (0, 'config', 'config_email', 'demo@opencart.com', 0),
+       (0, 'config', 'config_telephone', '', 0),
+       (0, 'config', 'config_email', '', 0),
        (0, 'config', 'config_geocode', '', 0),
-       (0, 'config', 'config_owner', 'Your Name', 0),
-       (0, 'config', 'config_address', 'Address 1', 0),
-       (0, 'config', 'config_name', 'Your Store', 0),
+       (0, 'config', 'config_owner', 'Mağaza Yöneticisi', 0),
+       (0, 'config', 'config_address', '', 0),
+       (0, 'config', 'config_name', 'Mağazam', 0),
        (0, 'config', 'config_seo_url', '0', 0),
        (0, 'config', 'config_file_max_size', '20', 0),
        (0, 'config', 'config_file_ext_allowed', 'zip\r\ntxt\r\npng\r\njpe\r\njpeg\r\nwebp\r\njpg\r\ngif\r\nbmp\r\nico\r\ntiff\r\ntif\r\nsvg\r\nsvgz\r\nzip\r\nrar\r\nmsi\r\ncab\r\nmp3\r\nmp4\r\nqt\r\nmov\r\npdf\r\npsd\r\nai\r\neps\r\nps\r\ndoc', 0),
@@ -2428,7 +2422,7 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'payment_cod', 'payment_cod_sort_order', '5', 0),
        (0, 'payment_cod', 'payment_cod_total', '0.01', 0),
        (0, 'payment_cod', 'payment_cod_order_status_id', '1', 0),
-       (0, 'payment_cod', 'payment_cod_geo_zone_id', '0', 0),
+       (0, 'payment_cod', 'payment_cod_geo_zone_id', '4', 0),
        (0, 'payment_cod', 'payment_cod_status', '1', 0),
        (0, 'report_customer_activity', 'report_customer_activity_status', '1', 0),
        (0, 'report_customer_activity', 'report_customer_activity_sort_order', '1', 0),
@@ -2462,8 +2456,8 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'report_subscription', 'report_subscription_sort_order', '16', 0),
        (0, 'shipping_flat', 'shipping_flat_sort_order', '1', 0),
        (0, 'shipping_flat', 'shipping_flat_status', '1', 0),
-       (0, 'shipping_flat', 'shipping_flat_geo_zone_id', '0', 0),
-       (0, 'shipping_flat', 'shipping_flat_tax_class_id', '9', 0),
+       (0, 'shipping_flat', 'shipping_flat_geo_zone_id', '4', 0),
+       (0, 'shipping_flat', 'shipping_flat_tax_class_id', '0', 0),
        (0, 'shipping_flat', 'shipping_flat_cost', '5.00', 0),
        (0, 'theme_basic', 'theme_basic_status', '1', 0),
        (0, 'total_shipping', 'total_shipping_sort_order', '3', 0),
@@ -2639,8 +2633,9 @@ VALUES (1, 1, 'Pending'),
 --
 
 INSERT INTO `oc_tax_class` (`tax_class_id`, `title`, `description`)
-VALUES (9, 'Taxable Goods', 'Taxed goods'),
-       (10, 'Downloadable Products', 'Downloadable');
+VALUES (9, 'KDV %20', 'Ürün sınıfını işletme belirler'),
+       (10, 'KDV %10', 'Ürün sınıfını işletme belirler'),
+       (11, 'KDV %1', 'Ürün sınıfını işletme belirler');
 
 -----------------------------------------------------------
 
@@ -2649,8 +2644,9 @@ VALUES (9, 'Taxable Goods', 'Taxed goods'),
 --
 
 INSERT INTO `oc_tax_rate` (`tax_rate_id`, `geo_zone_id`, `name`, `rate`, `type`)
-VALUES (86, 3, 'VAT (20%)', '20.0000', 'P'),
-       (87, 3, 'Eco Tax (-2.00)', '2.0000', 'F');
+VALUES (86, 3, 'KDV (%20)', '20.0000', 'P'),
+       (87, 3, 'KDV (%10)', '10.0000', 'P'),
+       (88, 3, 'KDV (%1)', '1.0000', 'P');
 
 -----------------------------------------------------------
 
@@ -2660,7 +2656,8 @@ VALUES (86, 3, 'VAT (20%)', '20.0000', 'P'),
 
 INSERT INTO `oc_tax_rate_to_customer_group` (`tax_rate_id`, `customer_group_id`)
 VALUES (86, 1),
-       (87, 1);
+       (87, 1),
+       (88, 1);
 
 -----------------------------------------------------------
 
@@ -2669,10 +2666,9 @@ VALUES (86, 1),
 --
 
 INSERT INTO `oc_tax_rule` (`tax_rule_id`, `tax_class_id`, `tax_rate_id`, `based`, `priority`)
-VALUES (121, 10, 86, 'payment', 1),
-       (120, 10, 87, 'store', 0),
-       (128, 9, 86, 'shipping', 1),
-       (127, 9, 87, 'shipping', 2);
+VALUES (121, 9, 86, 'shipping', 1),
+       (122, 10, 87, 'shipping', 1),
+       (123, 11, 88, 'shipping', 1);
 
 -----------------------------------------------------------
 
@@ -2681,7 +2677,7 @@ VALUES (121, 10, 86, 'payment', 1),
 --
 
 INSERT INTO `oc_user_group` (`user_group_id`, `name`, `permission`)
-VALUES (1, 'Administrator', '{\"access\":[\"catalog\\/attribute\",\"catalog\\/attribute_group\",\"catalog\\/category\",\"catalog\\/download\",\"catalog\\/filter\",\"catalog\\/filter_group\",\"catalog\\/identifier\",\"catalog\\/information\",\"catalog\\/manufacturer\",\"catalog\\/option\",\"catalog\\/product\",\"catalog\\/review\",\"catalog\\/subscription_plan\",\"cms\\/antispam\",\"cms\\/article\",\"cms\\/comment\",\"cms\\/topic\",\"common\\/developer\",\"common\\/filemanager\",\"common\\/security\",\"customer\\/address\",\"customer\\/custom_field\",\"customer\\/customer\",\"customer\\/customer_approval\",\"customer\\/customer_group\",\"customer\\/gdpr\",\"design\\/banner\",\"design\\/layout\",\"design\\/seo_url\",\"design\\/theme\",\"design\\/translation\",\"error\\/exception\",\"event\\/modification\",\"extension\\/analytics\",\"extension\\/captcha\",\"extension\\/currency\",\"extension\\/dashboard\",\"extension\\/feed\",\"extension\\/fraud\",\"extension\\/language\",\"extension\\/marketplace\",\"extension\\/module\",\"extension\\/other\",\"extension\\/payment\",\"extension\\/report\",\"extension\\/shipping\",\"extension\\/theme\",\"extension\\/total\",\"localisation\\/address_format\",\"localisation\\/country\",\"localisation\\/currency\",\"localisation\\/geo_zone\",\"localisation\\/language\",\"localisation\\/length_class\",\"localisation\\/location\",\"localisation\\/order_status\",\"localisation\\/return_action\",\"localisation\\/return_reason\",\"localisation\\/return_status\",\"localisation\\/stock_status\",\"localisation\\/subscription_status\",\"localisation\\/tax_class\",\"localisation\\/tax_rate\",\"localisation\\/weight_class\",\"localisation\\/zone\",\"mail\\/affiliate\",\"mail\\/authorize\",\"mail\\/customer\",\"mail\\/forgotten\",\"mail\\/gdpr\",\"mail\\/returns\",\"mail\\/reward\",\"mail\\/subscription\",\"mail\\/transaction\",\"marketing\\/affiliate\",\"marketing\\/contact\",\"marketing\\/coupon\",\"marketing\\/marketing\",\"marketplace\\/api\",\"marketplace\\/cron\",\"marketplace\\/event\",\"marketplace\\/extension\",\"marketplace\\/installer\",\"marketplace\\/marketplace\",\"marketplace\\/modification\",\"marketplace\\/promotion\",\"marketplace\\/startup\",\"report\\/online\",\"report\\/report\",\"report\\/statistics\",\"sale\\/order\",\"sale\\/returns\",\"sale\\/subscription\",\"setting\\/setting\",\"setting\\/store\",\"tool\\/backup\",\"tool\\/log\",\"tool\\/notification\",\"tool\\/upgrade\",\"tool\\/upload\",\"user\\/api\",\"user\\/profile\",\"user\\/user\",\"user\\/user_permission\",\"extension\\/opencart\\/api\\/coupon\",\"extension\\/opencart\\/api\\/reward\",\"extension\\/opencart\\/captcha\\/basic\",\"extension\\/opencart\\/currency\\/ecb\",\"extension\\/opencart\\/currency\\/fixer\",\"extension\\/opencart\\/dashboard\\/activity\",\"extension\\/opencart\\/dashboard\\/chart\",\"extension\\/opencart\\/dashboard\\/customer\",\"extension\\/opencart\\/dashboard\\/map\",\"extension\\/opencart\\/dashboard\\/online\",\"extension\\/opencart\\/dashboard\\/order\",\"extension\\/opencart\\/dashboard\\/recent\",\"extension\\/opencart\\/dashboard\\/sale\",\"extension\\/opencart\\/fraud\\/ddos\",\"extension\\/opencart\\/fraud\\/ip\",\"extension\\/opencart\\/module\\/account\",\"extension\\/opencart\\/module\\/banner\",\"extension\\/opencart\\/module\\/bestseller\",\"extension\\/opencart\\/module\\/blog\",\"extension\\/opencart\\/module\\/category\",\"extension\\/opencart\\/module\\/featured\",\"extension\\/opencart\\/module\\/filter\",\"extension\\/opencart\\/module\\/html\",\"extension\\/opencart\\/module\\/information\",\"extension\\/opencart\\/module\\/latest\",\"extension\\/opencart\\/module\\/special\",\"extension\\/opencart\\/module\\/store\",\"extension\\/opencart\\/module\\/topic\",\"extension\\/opencart\\/payment\\/bank_transfer\",\"extension\\/opencart\\/payment\\/cheque\",\"extension\\/opencart\\/payment\\/cod\",\"extension\\/opencart\\/payment\\/free_checkout\",\"extension\\/opencart\\/report\\/customer\",\"extension\\/opencart\\/report\\/customer_activity\",\"extension\\/opencart\\/report\\/customer_order\",\"extension\\/opencart\\/report\\/customer_reward\",\"extension\\/opencart\\/report\\/customer_search\",\"extension\\/opencart\\/report\\/customer_transaction\",\"extension\\/opencart\\/report\\/marketing\",\"extension\\/opencart\\/report\\/product_purchased\",\"extension\\/opencart\\/report\\/product_viewed\",\"extension\\/opencart\\/report\\/sale_coupon\",\"extension\\/opencart\\/report\\/sale_order\",\"extension\\/opencart\\/report\\/sale_return\",\"extension\\/opencart\\/report\\/sale_shipping\",\"extension\\/opencart\\/report\\/sale_tax\",\"extension\\/opencart\\/report\\/subscription\",\"extension\\/opencart\\/shipping\\/flat\",\"extension\\/opencart\\/shipping\\/free\",\"extension\\/opencart\\/shipping\\/item\",\"extension\\/opencart\\/shipping\\/pickup\",\"extension\\/opencart\\/shipping\\/weight\",\"extension\\/opencart\\/theme\\/basic\",\"extension\\/opencart\\/total\\/coupon\",\"extension\\/opencart\\/total\\/credit\",\"extension\\/opencart\\/total\\/handling\",\"extension\\/opencart\\/total\\/low_order_fee\",\"extension\\/opencart\\/total\\/reward\",\"extension\\/opencart\\/total\\/shipping\",\"extension\\/opencart\\/total\\/sub_total\",\"extension\\/opencart\\/total\\/tax\",\"extension\\/opencart\\/total\\/total\"],\"modify\":[\"catalog\\/attribute\",\"catalog\\/attribute_group\",\"catalog\\/category\",\"catalog\\/download\",\"catalog\\/filter\",\"catalog\\/filter_group\",\"catalog\\/identifier\",\"catalog\\/information\",\"catalog\\/manufacturer\",\"catalog\\/option\",\"catalog\\/product\",\"catalog\\/review\",\"catalog\\/subscription_plan\",\"cms\\/antispam\",\"cms\\/article\",\"cms\\/comment\",\"cms\\/topic\",\"common\\/developer\",\"common\\/filemanager\",\"common\\/security\",\"customer\\/address\",\"customer\\/custom_field\",\"customer\\/customer\",\"customer\\/customer_approval\",\"customer\\/customer_group\",\"customer\\/gdpr\",\"design\\/banner\",\"design\\/layout\",\"design\\/seo_url\",\"design\\/theme\",\"design\\/translation\",\"error\\/exception\",\"event\\/modification\",\"extension\\/analytics\",\"extension\\/captcha\",\"extension\\/currency\",\"extension\\/dashboard\",\"extension\\/feed\",\"extension\\/fraud\",\"extension\\/language\",\"extension\\/marketplace\",\"extension\\/module\",\"extension\\/other\",\"extension\\/payment\",\"extension\\/report\",\"extension\\/shipping\",\"extension\\/theme\",\"extension\\/total\",\"localisation\\/address_format\",\"localisation\\/country\",\"localisation\\/currency\",\"localisation\\/geo_zone\",\"localisation\\/language\",\"localisation\\/length_class\",\"localisation\\/location\",\"localisation\\/order_status\",\"localisation\\/return_action\",\"localisation\\/return_reason\",\"localisation\\/return_status\",\"localisation\\/stock_status\",\"localisation\\/subscription_status\",\"localisation\\/tax_class\",\"localisation\\/tax_rate\",\"localisation\\/weight_class\",\"localisation\\/zone\",\"mail\\/affiliate\",\"mail\\/authorize\",\"mail\\/customer\",\"mail\\/forgotten\",\"mail\\/gdpr\",\"mail\\/returns\",\"mail\\/reward\",\"mail\\/subscription\",\"mail\\/transaction\",\"marketing\\/affiliate\",\"marketing\\/contact\",\"marketing\\/coupon\",\"marketing\\/marketing\",\"marketplace\\/api\",\"marketplace\\/cron\",\"marketplace\\/event\",\"marketplace\\/extension\",\"marketplace\\/installer\",\"marketplace\\/marketplace\",\"marketplace\\/modification\",\"marketplace\\/promotion\",\"marketplace\\/startup\",\"report\\/online\",\"report\\/report\",\"report\\/statistics\",\"sale\\/order\",\"sale\\/returns\",\"sale\\/subscription\",\"setting\\/setting\",\"setting\\/store\",\"tool\\/backup\",\"tool\\/log\",\"tool\\/notification\",\"tool\\/upgrade\",\"tool\\/upload\",\"user\\/api\",\"user\\/profile\",\"user\\/user\",\"user\\/user_permission\",\"extension\\/opencart\\/api\\/coupon\",\"extension\\/opencart\\/api\\/reward\",\"extension\\/opencart\\/captcha\\/basic\",\"extension\\/opencart\\/currency\\/ecb\",\"extension\\/opencart\\/currency\\/fixer\",\"extension\\/opencart\\/dashboard\\/activity\",\"extension\\/opencart\\/dashboard\\/chart\",\"extension\\/opencart\\/dashboard\\/customer\",\"extension\\/opencart\\/dashboard\\/map\",\"extension\\/opencart\\/dashboard\\/online\",\"extension\\/opencart\\/dashboard\\/order\",\"extension\\/opencart\\/dashboard\\/recent\",\"extension\\/opencart\\/dashboard\\/sale\",\"extension\\/opencart\\/fraud\\/ddos\",\"extension\\/opencart\\/fraud\\/ip\",\"extension\\/opencart\\/module\\/account\",\"extension\\/opencart\\/module\\/banner\",\"extension\\/opencart\\/module\\/bestseller\",\"extension\\/opencart\\/module\\/blog\",\"extension\\/opencart\\/module\\/category\",\"extension\\/opencart\\/module\\/featured\",\"extension\\/opencart\\/module\\/filter\",\"extension\\/opencart\\/module\\/html\",\"extension\\/opencart\\/module\\/information\",\"extension\\/opencart\\/module\\/latest\",\"extension\\/opencart\\/module\\/special\",\"extension\\/opencart\\/module\\/store\",\"extension\\/opencart\\/module\\/topic\",\"extension\\/opencart\\/payment\\/bank_transfer\",\"extension\\/opencart\\/payment\\/cheque\",\"extension\\/opencart\\/payment\\/cod\",\"extension\\/opencart\\/payment\\/free_checkout\",\"extension\\/opencart\\/report\\/customer\",\"extension\\/opencart\\/report\\/customer_activity\",\"extension\\/opencart\\/report\\/customer_order\",\"extension\\/opencart\\/report\\/customer_reward\",\"extension\\/opencart\\/report\\/customer_search\",\"extension\\/opencart\\/report\\/customer_transaction\",\"extension\\/opencart\\/report\\/marketing\",\"extension\\/opencart\\/report\\/product_purchased\",\"extension\\/opencart\\/report\\/product_viewed\",\"extension\\/opencart\\/report\\/sale_coupon\",\"extension\\/opencart\\/report\\/sale_order\",\"extension\\/opencart\\/report\\/sale_return\",\"extension\\/opencart\\/report\\/sale_shipping\",\"extension\\/opencart\\/report\\/sale_tax\",\"extension\\/opencart\\/report\\/subscription\",\"extension\\/opencart\\/shipping\\/flat\",\"extension\\/opencart\\/shipping\\/free\",\"extension\\/opencart\\/shipping\\/item\",\"extension\\/opencart\\/shipping\\/pickup\",\"extension\\/opencart\\/shipping\\/weight\",\"extension\\/opencart\\/theme\\/basic\",\"extension\\/opencart\\/total\\/coupon\",\"extension\\/opencart\\/total\\/credit\",\"extension\\/opencart\\/total\\/handling\",\"extension\\/opencart\\/total\\/low_order_fee\",\"extension\\/opencart\\/total\\/reward\",\"extension\\/opencart\\/total\\/shipping\",\"extension\\/opencart\\/total\\/sub_total\",\"extension\\/opencart\\/total\\/tax\",\"extension\\/opencart\\/total\\/total\"]}'),
+VALUES (1, 'Yönetici', '{\"access\":[\"catalog\\/attribute\",\"catalog\\/attribute_group\",\"catalog\\/category\",\"catalog\\/download\",\"catalog\\/filter\",\"catalog\\/filter_group\",\"catalog\\/identifier\",\"catalog\\/information\",\"catalog\\/manufacturer\",\"catalog\\/option\",\"catalog\\/product\",\"catalog\\/review\",\"catalog\\/subscription_plan\",\"cms\\/antispam\",\"cms\\/article\",\"cms\\/comment\",\"cms\\/topic\",\"common\\/developer\",\"common\\/filemanager\",\"common\\/security\",\"customer\\/address\",\"customer\\/custom_field\",\"customer\\/customer\",\"customer\\/customer_approval\",\"customer\\/customer_group\",\"customer\\/gdpr\",\"design\\/banner\",\"design\\/layout\",\"design\\/seo_url\",\"design\\/theme\",\"design\\/translation\",\"error\\/exception\",\"event\\/modification\",\"extension\\/analytics\",\"extension\\/captcha\",\"extension\\/currency\",\"extension\\/dashboard\",\"extension\\/feed\",\"extension\\/fraud\",\"extension\\/language\",\"extension\\/marketplace\",\"extension\\/module\",\"extension\\/other\",\"extension\\/payment\",\"extension\\/report\",\"extension\\/shipping\",\"extension\\/theme\",\"extension\\/total\",\"localisation\\/address_format\",\"localisation\\/country\",\"localisation\\/currency\",\"localisation\\/geo_zone\",\"localisation\\/language\",\"localisation\\/length_class\",\"localisation\\/location\",\"localisation\\/order_status\",\"localisation\\/return_action\",\"localisation\\/return_reason\",\"localisation\\/return_status\",\"localisation\\/stock_status\",\"localisation\\/subscription_status\",\"localisation\\/tax_class\",\"localisation\\/tax_rate\",\"localisation\\/weight_class\",\"localisation\\/zone\",\"mail\\/affiliate\",\"mail\\/authorize\",\"mail\\/customer\",\"mail\\/forgotten\",\"mail\\/gdpr\",\"mail\\/returns\",\"mail\\/reward\",\"mail\\/subscription\",\"mail\\/transaction\",\"marketing\\/affiliate\",\"marketing\\/contact\",\"marketing\\/coupon\",\"marketing\\/marketing\",\"marketplace\\/api\",\"marketplace\\/cron\",\"marketplace\\/event\",\"marketplace\\/extension\",\"marketplace\\/installer\",\"marketplace\\/marketplace\",\"marketplace\\/modification\",\"marketplace\\/promotion\",\"marketplace\\/startup\",\"report\\/online\",\"report\\/report\",\"report\\/statistics\",\"sale\\/order\",\"sale\\/returns\",\"sale\\/subscription\",\"setting\\/setting\",\"setting\\/store\",\"tool\\/backup\",\"tool\\/log\",\"tool\\/notification\",\"tool\\/upgrade\",\"tool\\/upload\",\"user\\/api\",\"user\\/profile\",\"user\\/user\",\"user\\/user_permission\",\"extension\\/opencart\\/api\\/coupon\",\"extension\\/opencart\\/api\\/reward\",\"extension\\/opencart\\/captcha\\/basic\",\"extension\\/opencart\\/currency\\/ecb\",\"extension\\/opencart\\/currency\\/fixer\",\"extension\\/opencart\\/dashboard\\/activity\",\"extension\\/opencart\\/dashboard\\/chart\",\"extension\\/opencart\\/dashboard\\/customer\",\"extension\\/opencart\\/dashboard\\/map\",\"extension\\/opencart\\/dashboard\\/online\",\"extension\\/opencart\\/dashboard\\/order\",\"extension\\/opencart\\/dashboard\\/recent\",\"extension\\/opencart\\/dashboard\\/sale\",\"extension\\/opencart\\/fraud\\/ddos\",\"extension\\/opencart\\/fraud\\/ip\",\"extension\\/opencart\\/module\\/account\",\"extension\\/opencart\\/module\\/banner\",\"extension\\/opencart\\/module\\/bestseller\",\"extension\\/opencart\\/module\\/blog\",\"extension\\/opencart\\/module\\/category\",\"extension\\/opencart\\/module\\/featured\",\"extension\\/opencart\\/module\\/filter\",\"extension\\/opencart\\/module\\/html\",\"extension\\/opencart\\/module\\/information\",\"extension\\/opencart\\/module\\/latest\",\"extension\\/opencart\\/module\\/special\",\"extension\\/opencart\\/module\\/store\",\"extension\\/opencart\\/module\\/topic\",\"extension\\/opencart\\/payment\\/bank_transfer\",\"extension\\/opencart\\/payment\\/cheque\",\"extension\\/opencart\\/payment\\/cod\",\"extension\\/opencart\\/payment\\/free_checkout\",\"extension\\/opencart\\/report\\/customer\",\"extension\\/opencart\\/report\\/customer_activity\",\"extension\\/opencart\\/report\\/customer_order\",\"extension\\/opencart\\/report\\/customer_reward\",\"extension\\/opencart\\/report\\/customer_search\",\"extension\\/opencart\\/report\\/customer_transaction\",\"extension\\/opencart\\/report\\/marketing\",\"extension\\/opencart\\/report\\/product_purchased\",\"extension\\/opencart\\/report\\/product_viewed\",\"extension\\/opencart\\/report\\/sale_coupon\",\"extension\\/opencart\\/report\\/sale_order\",\"extension\\/opencart\\/report\\/sale_return\",\"extension\\/opencart\\/report\\/sale_shipping\",\"extension\\/opencart\\/report\\/sale_tax\",\"extension\\/opencart\\/report\\/subscription\",\"extension\\/opencart\\/shipping\\/flat\",\"extension\\/opencart\\/shipping\\/free\",\"extension\\/opencart\\/shipping\\/item\",\"extension\\/opencart\\/shipping\\/pickup\",\"extension\\/opencart\\/shipping\\/weight\",\"extension\\/opencart\\/theme\\/basic\",\"extension\\/opencart\\/total\\/coupon\",\"extension\\/opencart\\/total\\/credit\",\"extension\\/opencart\\/total\\/handling\",\"extension\\/opencart\\/total\\/low_order_fee\",\"extension\\/opencart\\/total\\/reward\",\"extension\\/opencart\\/total\\/shipping\",\"extension\\/opencart\\/total\\/sub_total\",\"extension\\/opencart\\/total\\/tax\",\"extension\\/opencart\\/total\\/total\"],\"modify\":[\"catalog\\/attribute\",\"catalog\\/attribute_group\",\"catalog\\/category\",\"catalog\\/download\",\"catalog\\/filter\",\"catalog\\/filter_group\",\"catalog\\/identifier\",\"catalog\\/information\",\"catalog\\/manufacturer\",\"catalog\\/option\",\"catalog\\/product\",\"catalog\\/review\",\"catalog\\/subscription_plan\",\"cms\\/antispam\",\"cms\\/article\",\"cms\\/comment\",\"cms\\/topic\",\"common\\/developer\",\"common\\/filemanager\",\"common\\/security\",\"customer\\/address\",\"customer\\/custom_field\",\"customer\\/customer\",\"customer\\/customer_approval\",\"customer\\/customer_group\",\"customer\\/gdpr\",\"design\\/banner\",\"design\\/layout\",\"design\\/seo_url\",\"design\\/theme\",\"design\\/translation\",\"error\\/exception\",\"event\\/modification\",\"extension\\/analytics\",\"extension\\/captcha\",\"extension\\/currency\",\"extension\\/dashboard\",\"extension\\/feed\",\"extension\\/fraud\",\"extension\\/language\",\"extension\\/marketplace\",\"extension\\/module\",\"extension\\/other\",\"extension\\/payment\",\"extension\\/report\",\"extension\\/shipping\",\"extension\\/theme\",\"extension\\/total\",\"localisation\\/address_format\",\"localisation\\/country\",\"localisation\\/currency\",\"localisation\\/geo_zone\",\"localisation\\/language\",\"localisation\\/length_class\",\"localisation\\/location\",\"localisation\\/order_status\",\"localisation\\/return_action\",\"localisation\\/return_reason\",\"localisation\\/return_status\",\"localisation\\/stock_status\",\"localisation\\/subscription_status\",\"localisation\\/tax_class\",\"localisation\\/tax_rate\",\"localisation\\/weight_class\",\"localisation\\/zone\",\"mail\\/affiliate\",\"mail\\/authorize\",\"mail\\/customer\",\"mail\\/forgotten\",\"mail\\/gdpr\",\"mail\\/returns\",\"mail\\/reward\",\"mail\\/subscription\",\"mail\\/transaction\",\"marketing\\/affiliate\",\"marketing\\/contact\",\"marketing\\/coupon\",\"marketing\\/marketing\",\"marketplace\\/api\",\"marketplace\\/cron\",\"marketplace\\/event\",\"marketplace\\/extension\",\"marketplace\\/installer\",\"marketplace\\/marketplace\",\"marketplace\\/modification\",\"marketplace\\/promotion\",\"marketplace\\/startup\",\"report\\/online\",\"report\\/report\",\"report\\/statistics\",\"sale\\/order\",\"sale\\/returns\",\"sale\\/subscription\",\"setting\\/setting\",\"setting\\/store\",\"tool\\/backup\",\"tool\\/log\",\"tool\\/notification\",\"tool\\/upgrade\",\"tool\\/upload\",\"user\\/api\",\"user\\/profile\",\"user\\/user\",\"user\\/user_permission\",\"extension\\/opencart\\/api\\/coupon\",\"extension\\/opencart\\/api\\/reward\",\"extension\\/opencart\\/captcha\\/basic\",\"extension\\/opencart\\/currency\\/ecb\",\"extension\\/opencart\\/currency\\/fixer\",\"extension\\/opencart\\/dashboard\\/activity\",\"extension\\/opencart\\/dashboard\\/chart\",\"extension\\/opencart\\/dashboard\\/customer\",\"extension\\/opencart\\/dashboard\\/map\",\"extension\\/opencart\\/dashboard\\/online\",\"extension\\/opencart\\/dashboard\\/order\",\"extension\\/opencart\\/dashboard\\/recent\",\"extension\\/opencart\\/dashboard\\/sale\",\"extension\\/opencart\\/fraud\\/ddos\",\"extension\\/opencart\\/fraud\\/ip\",\"extension\\/opencart\\/module\\/account\",\"extension\\/opencart\\/module\\/banner\",\"extension\\/opencart\\/module\\/bestseller\",\"extension\\/opencart\\/module\\/blog\",\"extension\\/opencart\\/module\\/category\",\"extension\\/opencart\\/module\\/featured\",\"extension\\/opencart\\/module\\/filter\",\"extension\\/opencart\\/module\\/html\",\"extension\\/opencart\\/module\\/information\",\"extension\\/opencart\\/module\\/latest\",\"extension\\/opencart\\/module\\/special\",\"extension\\/opencart\\/module\\/store\",\"extension\\/opencart\\/module\\/topic\",\"extension\\/opencart\\/payment\\/bank_transfer\",\"extension\\/opencart\\/payment\\/cheque\",\"extension\\/opencart\\/payment\\/cod\",\"extension\\/opencart\\/payment\\/free_checkout\",\"extension\\/opencart\\/report\\/customer\",\"extension\\/opencart\\/report\\/customer_activity\",\"extension\\/opencart\\/report\\/customer_order\",\"extension\\/opencart\\/report\\/customer_reward\",\"extension\\/opencart\\/report\\/customer_search\",\"extension\\/opencart\\/report\\/customer_transaction\",\"extension\\/opencart\\/report\\/marketing\",\"extension\\/opencart\\/report\\/product_purchased\",\"extension\\/opencart\\/report\\/product_viewed\",\"extension\\/opencart\\/report\\/sale_coupon\",\"extension\\/opencart\\/report\\/sale_order\",\"extension\\/opencart\\/report\\/sale_return\",\"extension\\/opencart\\/report\\/sale_shipping\",\"extension\\/opencart\\/report\\/sale_tax\",\"extension\\/opencart\\/report\\/subscription\",\"extension\\/opencart\\/shipping\\/flat\",\"extension\\/opencart\\/shipping\\/free\",\"extension\\/opencart\\/shipping\\/item\",\"extension\\/opencart\\/shipping\\/pickup\",\"extension\\/opencart\\/shipping\\/weight\",\"extension\\/opencart\\/theme\\/basic\",\"extension\\/opencart\\/total\\/coupon\",\"extension\\/opencart\\/total\\/credit\",\"extension\\/opencart\\/total\\/handling\",\"extension\\/opencart\\/total\\/low_order_fee\",\"extension\\/opencart\\/total\\/reward\",\"extension\\/opencart\\/total\\/shipping\",\"extension\\/opencart\\/total\\/sub_total\",\"extension\\/opencart\\/total\\/tax\",\"extension\\/opencart\\/total\\/total\"]}'),
        (2, 'Demonstration', ''),
        (3, 'Marketing', ''),
        (4, 'Product Data Entry', ''),
@@ -10882,111 +10878,5 @@ VALUES (4466, 1, 'Vardarski'),
 --
 
 INSERT INTO `oc_zone_to_geo_zone` (`zone_to_geo_zone_id`, `country_id`, `zone_id`, `geo_zone_id`)
-VALUES (1, 222, 0, 4),
-       (2, 222, 3513, 3),
-       (3, 222, 3514, 3),
-       (4, 222, 3515, 3),
-       (5, 222, 3516, 3),
-       (6, 222, 3517, 3),
-       (7, 222, 3518, 3),
-       (8, 222, 3519, 3),
-       (9, 222, 3520, 3),
-       (10, 222, 3521, 3),
-       (11, 222, 3522, 3),
-       (12, 222, 3523, 3),
-       (13, 222, 3524, 3),
-       (14, 222, 3525, 3),
-       (15, 222, 3526, 3),
-       (16, 222, 3527, 3),
-       (17, 222, 3528, 3),
-       (18, 222, 3529, 3),
-       (19, 222, 3530, 3),
-       (20, 222, 3531, 3),
-       (21, 222, 3532, 3),
-       (22, 222, 3533, 3),
-       (23, 222, 3534, 3),
-       (24, 222, 3535, 3),
-       (25, 222, 3536, 3),
-       (26, 222, 3537, 3),
-       (27, 222, 3538, 3),
-       (28, 222, 3539, 3),
-       (29, 222, 3540, 3),
-       (30, 222, 3541, 3),
-       (31, 222, 3542, 3),
-       (32, 222, 3543, 3),
-       (33, 222, 3544, 3),
-       (34, 222, 3545, 3),
-       (35, 222, 3546, 3),
-       (36, 222, 3547, 3),
-       (37, 222, 3548, 3),
-       (38, 222, 3549, 3),
-       (39, 222, 3550, 3),
-       (40, 222, 3551, 3),
-       (41, 222, 3552, 3),
-       (42, 222, 3553, 3),
-       (43, 222, 3554, 3),
-       (44, 222, 3555, 3),
-       (45, 222, 3556, 3),
-       (46, 222, 3557, 3),
-       (47, 222, 3558, 3),
-       (48, 222, 3559, 3),
-       (49, 222, 3560, 3),
-       (50, 222, 3561, 3),
-       (51, 222, 3562, 3),
-       (52, 222, 3563, 3),
-       (53, 222, 3564, 3),
-       (54, 222, 3565, 3),
-       (55, 222, 3566, 3),
-       (56, 222, 3567, 3),
-       (57, 222, 3568, 3),
-       (58, 222, 3569, 3),
-       (59, 222, 3570, 3),
-       (60, 222, 3571, 3),
-       (61, 222, 3572, 3),
-       (62, 222, 3573, 3),
-       (63, 222, 3574, 3),
-       (64, 222, 3575, 3),
-       (65, 222, 3576, 3),
-       (66, 222, 3577, 3),
-       (67, 222, 3578, 3),
-       (68, 222, 3579, 3),
-       (69, 222, 3580, 3),
-       (70, 222, 3581, 3),
-       (71, 222, 3582, 3),
-       (72, 222, 3583, 3),
-       (73, 222, 3584, 3),
-       (74, 222, 3585, 3),
-       (75, 222, 3586, 3),
-       (76, 222, 3587, 3),
-       (77, 222, 3588, 3),
-       (78, 222, 3589, 3),
-       (79, 222, 3590, 3),
-       (80, 222, 3591, 3),
-       (81, 222, 3592, 3),
-       (82, 222, 3593, 3),
-       (83, 222, 3594, 3),
-       (84, 222, 3595, 3),
-       (85, 222, 3596, 3),
-       (86, 222, 3597, 3),
-       (87, 222, 3598, 3),
-       (88, 222, 3599, 3),
-       (89, 222, 3600, 3),
-       (90, 222, 3601, 3),
-       (91, 222, 3602, 3),
-       (92, 222, 3603, 3),
-       (93, 222, 3604, 3),
-       (94, 222, 3605, 3),
-       (95, 222, 3606, 3),
-       (96, 222, 3607, 3),
-       (97, 222, 3608, 3),
-       (98, 222, 3609, 3),
-       (99, 222, 3610, 3),
-       (100, 222, 3611, 3),
-       (101, 222, 3612, 3),
-       (102, 222, 3949, 3),
-       (103, 222, 3950, 3),
-       (104, 222, 3951, 3),
-       (105, 222, 3952, 3),
-       (106, 222, 3953, 3),
-       (107, 222, 3954, 3),
-       (108, 222, 3955, 3);
+VALUES (1, 215, 0, 4),
+       (2, 215, 0, 3);

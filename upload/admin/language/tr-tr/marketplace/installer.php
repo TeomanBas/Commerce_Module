@@ -28,7 +28,7 @@ $_['error_author'] = 'Geliştirici adı 3 ile 128 karakter arasında olmalıdır
 $_['error_filename'] = 'Dosya adı 3 ile 128 karakter arasında olmalıdır!';
 $_['error_file'] = 'Kurulum dosyası %s bulunamadı!';
 $_['error_file_exists'] = 'Dosya zaten mevcut!';
-$_['error_file_type'] = 'Geçersiz dosya türü!';
+$_['error_file_type'] = 'Geçersiz dosya türü! Eklenti paketi .cmext.zip olmalıdır.';
 $_['error_directory'] = 'Kurulum dizini %s bulunamadı!';
 $_['error_directory_exists'] = '%s yolu zaten mevcut!';
 $_['error_unzip'] = 'ZIP dosyası açılamadı!';
@@ -43,3 +43,6 @@ $_['zip_error_nozip'] = 'ZIP arşivi değil!';
 $_['zip_error_open'] = 'Dosya açılamadı!';
 $_['zip_error_read'] = 'Okuma hatası!';
 $_['zip_error_seek'] = 'Dosya konumlandırma hatası!';
+
+$_['text_builtin'] = 'Yerleşik Eklentiler';
+$_['text_builtin_description'] = 'Çekirdek modülleri, tema, ödeme, kargo ve rapor bileşenleri.';

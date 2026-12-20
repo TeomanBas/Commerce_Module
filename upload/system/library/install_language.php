@@ -142,7 +142,7 @@ final class InstallLanguage {
 		$existing = array_column($query->rows, 'name');
 
 		foreach ($tables as $table) {
-			if (in_array($prefix . $table, $existing, true)) {
+			if (in_array($prefix . $table, $existing, true) || in_array('oc_' . $table, $existing, true) || in_array('cm_' . $table, $existing, true)) {
 				throw new \RuntimeException('Installation database already contains application tables.');
 			}
 		}
@@ -165,6 +165,9 @@ final class InstallLanguage {
 			// Replace only the table prefix at the start, never quoted data.
 			$db->query('INSERT INTO `' . $prefix . substr($sql, strlen('INSERT INTO `oc_')));
 		}
+
+		// Demo goods are never assigned a commercial tax class automatically.
+		$db->query("UPDATE `" . $prefix . "product` SET `tax_class_id` = '0'");
 
 		// Language selector rewrites URLs using the current locale, so every
 		// enabled context needs the SEO keyword for every target locale.

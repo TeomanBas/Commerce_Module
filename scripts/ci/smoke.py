@@ -1,9 +1,10 @@
 """Loopback-only smoke test for a disposable CI Compose installation."""
 import argparse
 from functools import lru_cache
-from html import escape
+from html import escape, unescape
 from http.cookiejar import CookieJar
 from html.parser import HTMLParser
+import io
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import secrets
 import subprocess
 import sys
 import time
+import zipfile
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urljoin, urlsplit, parse_qs
 from urllib.request import build_opener, HTTPRedirectHandler, HTTPCookieProcessor, Request
@@ -179,7 +181,7 @@ def updater_snapshot():
         subprocess.check_output(["git", "diff", "--binary", "--", "upload"]),
         tuple(sorted(p.name for p in Path("upload/system/storage/download").iterdir())),
         scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()"),
-        scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'"),
+        scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'"),
     )
 
 
@@ -219,8 +221,8 @@ def check_external_services(client, user_token):
         require("form-login" in page.forms, "Unauthenticated legacy service did not require login.")
 
     snapshot = updater_snapshot()
-    settings = scalar("SELECT COUNT(*) FROM oc_setting WHERE code='opencart'")
-    downloads = scalar("SELECT COUNT(*) FROM oc_extension_install")
+    settings = scalar("SELECT COUNT(*) FROM cm_setting WHERE code='opencart'")
+    downloads = scalar("SELECT COUNT(*) FROM cm_extension_install")
     routes = (
         "marketplace/marketplace", "marketplace/marketplace.info",
         "marketplace/marketplace.extension", "marketplace/marketplace.purchase",
@@ -238,8 +240,8 @@ def check_external_services(client, user_token):
                     f"Unexpected legacy service response: {route}.")
 
     require(updater_snapshot() == snapshot, "Legacy service refusal changed tracked state.")
-    require(scalar("SELECT COUNT(*) FROM oc_setting WHERE code='opencart'") == settings
-            and scalar("SELECT COUNT(*) FROM oc_extension_install") == downloads,
+    require(scalar("SELECT COUNT(*) FROM cm_setting WHERE code='opencart'") == settings
+            and scalar("SELECT COUNT(*) FROM cm_extension_install") == downloads,
             "Legacy service refusal changed account settings or installed extensions.")
     dashboard = client.request(path("common/dashboard"))
     require("route=marketplace/marketplace" not in dashboard and "route=marketplace/api" not in dashboard,
@@ -253,7 +255,87 @@ def check_external_services(client, user_token):
     require(not re.search(r'<img[^>]+src="[^"]*opencart-logo[^"]*"', settings_page, re.I)
             and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I),
             "Legacy demo image is still shown in store settings.")
-    print("External service routes denied; local ZIP installer, extensions, and branding previews OK.")
+    installer = client.request(path("marketplace/installer"))
+    require(".cmext.zip" in installer and ".ocmod.zip" not in installer
+            and "OpenCart Default Extensions" not in installer and 'value="opencart"' not in installer,
+            "Native package or bundled extension label incorrect.")
+    media = client.request(path("common/filemanager"))
+    require("opencart-logo.png" not in media and "opencart.ico" not in media,
+            "Old brand assets still offered in media manager.")
+    category = client.request(path("catalog/category"))
+    require("no_image" in category, "Category placeholder missing.")
+    require("John Doe" not in dashboard and "Mağaza" in dashboard, "Admin profile default incorrect.")
+    require("Your Store" not in dashboard, "Legacy store name still shown.")
+    ck_config = client.request("/admin/view/javascript/ckeditor/config.js")
+    require("commercemedia" in ck_config and "'OpenCart'" not in ck_config,
+            "Editor still uses legacy media button.")
+    plugin = client.request("/admin/view/javascript/ckeditor/plugins/commercemedia/plugin.js")
+    require("CommerceMedia" in plugin and "common/filemanager" in plugin,
+            "Media editor command missing.")
+    for asset in ("upload/image/catalog/opencart-logo.png", "upload/image/catalog/opencart.ico",
+                  "upload/admin/view/javascript/ckeditor/plugins/opencart/images/icon.png"):
+        require(not Path(asset).exists(), "Legacy bundled branding asset remains.")
+    print("External service routes denied; local installer, previews, media and editor branding OK.")
+    check_native_package(client, user_token)
+
+
+def check_native_package(client, user_token):
+    base = "/admin/index.php?"
+    def route(action, **params):
+        return base + urlencode({"route": "marketplace/installer." + action,
+                                 "user_token": user_token, **params})
+
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("install.json", json.dumps({"name": "CI package", "description": "Isolated test",
+                                              "version": "1.0", "author": "CI", "link": ""}))
+        z.writestr("readme.txt", "Disposable smoke fixture")
+        z.writestr("modifications/ci_smoke_mod.cm.xml",
+                   "<modification><name>CI smoke</name><code>ci_smoke_mod</code>"
+                   "<version>1.0</version><author>CI</author><link></link></modification>")
+
+    def upload(filename):
+        boundary = "CM" + secrets.token_hex(12)
+        body = (("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
+                 + filename + "\"\r\nContent-Type: application/zip\r\n\r\n").encode("ascii")
+                + archive.getvalue() + ("\r\n--" + boundary + "--\r\n").encode("ascii"))
+        url = urljoin(client.base, route("upload"))
+        check_local(url, client.origin)
+        req = Request(url, data=body, headers={"Content-Type": "multipart/form-data; boundary=" + boundary,
+                                              "User-Agent": "CommerceModule-CI",
+                                              "X-Requested-With": "XMLHttpRequest"})
+        with client.opener.open(req, timeout=90) as response:
+            require(response.status == 200, "Native package upload HTTP failure.")
+            try:
+                return json.loads(response.read().decode("utf-8"))
+            except ValueError:
+                raise Failure("Native package upload response not JSON.") from None
+
+    rejected = upload("ci_smoke.ocmod.zip")
+    require(rejected.get("error") and not rejected.get("success"), "Legacy suffix accepted for new upload.")
+    result = upload("ci_smoke.cmext.zip")
+    require(result.get("success") and not result.get("error"), "Native package upload rejected.")
+    require(Path("upload/system/storage/marketplace/ci_smoke.cmext.zip").is_file(),
+            "Uploaded native archive missing.")
+    ident = scalar("SELECT extension_install_id FROM cm_extension_install WHERE code='ci_smoke'")
+    result = json.loads(client.request(route("install", extension_install_id=ident)))
+    require(not result.get("error") and result.get("next"), "Native package install did not advance.")
+    result = json.loads(client.request(unescape(result["next"])))
+    require(result.get("success") and not result.get("error"), "Native modification import failed.")
+    require(scalar("SELECT COUNT(*) FROM cm_modification WHERE code='ci_smoke_mod' AND status=0") == 1,
+            "Native modification was not registered inactive.")
+    require(Path("upload/extension/ci_smoke/readme.txt").is_file(), "Native package contents missing.")
+    result = json.loads(client.request(route("uninstall", extension_install_id=ident)))
+    require(result.get("success") and not result.get("error"), "Native package uninstall failed.")
+    require(scalar("SELECT COUNT(*) FROM cm_modification WHERE code='ci_smoke_mod'") == 0,
+            "Native package modification not removed.")
+    result = json.loads(client.request(route("delete", extension_install_id=ident)))
+    require(result.get("success") and not result.get("error"), "Native package delete failed.")
+    require(scalar("SELECT COUNT(*) FROM cm_extension_install WHERE code='ci_smoke'") == 0
+            and not Path("upload/system/storage/marketplace/ci_smoke.cmext.zip").exists()
+            and not Path("upload/extension/ci_smoke").exists(), "Native package files or record remained.")
+    print("Native package upload, install, XML registration, uninstall and deletion OK.")
+
 
 
 def check_store(client):
@@ -274,14 +356,48 @@ def check_store(client):
 
 
 
+def check_turkey_market():
+    for key, value in {
+        "config_country_id": "215", "config_zone_id": "0",
+        "config_timezone": "Europe/Istanbul", "config_currency": "TRY",
+        "config_currency_auto": "0", "config_length_class_id": "1",
+        "config_weight_class_id": "1", "config_address_format_id": "2",
+        "config_logo": "", "config_icon": "", "config_name": "Mağazam",
+        "config_currency_engine": "ecb",
+    }.items():
+        require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND code='config' "
+                       "AND `key`='" + key + "' AND value='" + value + "'") == 1,
+                f"Wrong Turkey market default: {key}")
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
+                   "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code<>'TRY'") == 0,
+            "Unreviewed exchange rate was seeded.")
+    require(scalar("SELECT COUNT(*) FROM cm_country WHERE country_id=215 AND address_format_id=2 "
+                   "AND postcode_required=1") == 1, "Turkey address format missing.")
+    require(scalar("SELECT COUNT(*) FROM cm_zone_to_geo_zone WHERE country_id=215 AND zone_id=0") == 2,
+            "Turkey shipping or tax zone missing.")
+    require(scalar("SELECT COUNT(*) FROM cm_tax_rate WHERE type='P' AND rate IN (1,10,20)") == 3,
+            "KDV templates missing.")
+    require(scalar("SELECT COUNT(*) FROM cm_tax_rate WHERE type='F'") == 0,
+            "Old fixed tax still present.")
+    require(scalar("SELECT COUNT(*) FROM cm_product WHERE tax_class_id<>0") == 0,
+            "Demo products were assigned real tax classes.")
+    require(scalar("SELECT COUNT(*) FROM cm_user WHERE user_id=1 AND firstname='Mağaza' "
+                   "AND lastname='Yöneticisi'") == 1, "Default admin name incorrect.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
+                   "AND LEFT(table_name,3)='oc_'") == 0, "Legacy table prefix present.")
+    print("Turkey market defaults, TRY, address, KDV templates and cm_ prefix OK.")
+
+
 def check_multilingual_seed(default_code):
+    check_turkey_market()
     require(default_code in ("tr-tr", "en-gb", "fr-fr"), "Unexpected test locale.")
-    require(scalar("SELECT COUNT(*) FROM oc_language WHERE status=1 AND "
+    require(scalar("SELECT COUNT(*) FROM cm_language WHERE status=1 AND "
                    "((language_id=1 AND code='en-gb') OR (language_id=2 AND code='tr-tr') "
                    "OR (language_id=3 AND code='fr-fr'))") == 3,
             "Expected all three built-in languages with stable IDs.")
-    require(scalar("SELECT COUNT(*) FROM oc_language") == 3, "Unexpected language records.")
-    require(scalar("SELECT COUNT(*) FROM oc_setting WHERE store_id=0 AND code='config' "
+    require(scalar("SELECT COUNT(*) FROM cm_language") == 3, "Unexpected language records.")
+    require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND code='config' "
                    "AND `key` IN ('config_language_catalog','config_language_admin') "
                    "AND value='" + default_code + "'") == 2,
             "Selected default did not reach catalog and admin settings.")
@@ -314,25 +430,25 @@ def check_multilingual_seed(default_code):
     problems = []
     for table, columns in keys.items():
         match = " AND ".join(f"b.`{col}`=a.`{col}`" for col in columns)
-        problems.append(f"(SELECT COUNT(*) FROM oc_{table} a CROSS JOIN oc_language l "
-                        f"WHERE a.language_id=1 AND NOT EXISTS (SELECT 1 FROM oc_{table} b "
+        problems.append(f"(SELECT COUNT(*) FROM cm_{table} a CROSS JOIN cm_language l "
+                        f"WHERE a.language_id=1 AND NOT EXISTS (SELECT 1 FROM cm_{table} b "
                         f"WHERE b.language_id=l.language_id AND {match}))")
-        problems.append(f"(SELECT IF(COUNT(*)=0,1,0) FROM oc_{table} WHERE language_id=1)")
+        problems.append(f"(SELECT IF(COUNT(*)=0,1,0) FROM cm_{table} WHERE language_id=1)")
     require(scalar("SELECT " + " + ".join(problems)) == 0,
             "A localized seed record is missing or has different identifiers.")
-    require(scalar("SELECT COUNT(*) FROM oc_seo_url a CROSS JOIN oc_language l "
+    require(scalar("SELECT COUNT(*) FROM cm_seo_url a CROSS JOIN cm_language l "
                    "WHERE a.language_id=1 AND a.`key`<>'language' AND NOT EXISTS "
-                   "(SELECT 1 FROM oc_seo_url b WHERE b.language_id=l.language_id "
+                   "(SELECT 1 FROM cm_seo_url b WHERE b.language_id=l.language_id "
                    "AND b.store_id=a.store_id AND b.`key`=a.`key` AND b.value=a.value "
                    "AND b.sort_order=a.sort_order)") == 0, "Localized SEO routes missing.")
-    require(scalar("SELECT COUNT(*) FROM oc_seo_url s JOIN oc_language l ON s.value=l.code "
+    require(scalar("SELECT COUNT(*) FROM cm_seo_url s JOIN cm_language l ON s.value=l.code "
                    "WHERE s.`key`='language' AND s.keyword=l.code") == 9,
             "SEO language routes do not match their locale.")
-    require(scalar("SELECT COUNT(*) FROM oc_country_description WHERE country_id=215 "
+    require(scalar("SELECT COUNT(*) FROM cm_country_description WHERE country_id=215 "
                    "AND language_id=2 AND name='Türkiye'") == 1, "Turkish country name missing.")
-    require(scalar("SELECT COUNT(*) FROM oc_zone_description d JOIN oc_zone z USING(zone_id) "
+    require(scalar("SELECT COUNT(*) FROM cm_zone_description d JOIN cm_zone z USING(zone_id) "
                    "WHERE z.country_id=215 AND d.language_id=2") == 81, "Turkish provinces missing.")
-    require(scalar("SELECT COUNT(*) FROM oc_order_status WHERE language_id=2 AND order_status_id=1 "
+    require(scalar("SELECT COUNT(*) FROM cm_order_status WHERE language_id=2 AND order_status_id=1 "
                    "AND name='Bekliyor'") == 1, "Turkish order status missing.")
     print("All three locales, shared entity IDs, SEO, defaults and Turkish seed data OK.")
 
@@ -360,7 +476,7 @@ def check_language_switch(client, user_token, default_code):
 
     # With SEO enabled, switching away from the current locale must still
     # generate the target locale's URL and resolve the same product.
-    require(scalar("UPDATE oc_setting SET value='1' WHERE store_id=0 AND code='config' "
+    require(scalar("UPDATE cm_setting SET value='1' WHERE store_id=0 AND code='config' "
                    "AND `key`='config_seo_url'; SELECT ROW_COUNT()") == 1,
             "Could not enable SEO for the isolated test.")
     try:
@@ -376,7 +492,7 @@ def check_language_switch(client, user_token, default_code):
         require('lang="tr"' in client.request("/tr-tr/product/macbook"),
                 "Turkish pretty URL did not resolve.")
     finally:
-        scalar("UPDATE oc_setting SET value='0' WHERE store_id=0 AND code='config' "
+        scalar("UPDATE cm_setting SET value='0' WHERE store_id=0 AND code='config' "
                "AND `key`='config_seo_url'; SELECT 1")
 
     admin = "/admin/index.php?" + urlencode({"route": "common/dashboard", "user_token": user_token})
@@ -399,7 +515,7 @@ def cli_install(env, client, password, mode, invalid=False):
         for key, value in {
             "DB_DRIVER": "mysqli", "DB_HOSTNAME": "db", "DB_USERNAME": env["DB_USERNAME"],
             "DB_PASSWORD": env["DB_PASSWORD"], "DB_DATABASE": env["DB_DATABASE"],
-            "DB_PORT": "3306", "DB_PREFIX": "oc_", "DB_SSL_KEY": "",
+            "DB_PORT": "3306", "DB_SSL_KEY": "",
             "DB_SSL_CERT": "", "DB_SSL_CA": "",
         }.items():
             command += ["-e", key + "=" + value]
@@ -414,7 +530,7 @@ def cli_install(env, client, password, mode, invalid=False):
                     "--password", password, "--http_server", client.base,
                     "--db_driver", "mysqli", "--db_hostname", "db",
                     "--db_username", env["DB_USERNAME"], "--db_password", env["DB_PASSWORD"],
-                    "--db_database", env["DB_DATABASE"], "--db_port", "3306", "--db_prefix", "oc_"]
+                    "--db_database", env["DB_DATABASE"], "--db_port", "3306"]
         if invalid:
             command += ["--language", "../en-gb"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=120)
@@ -440,7 +556,7 @@ def main():
     default_code = {"web-tr": "tr-tr", "web-en": "en-gb", "cli": "tr-tr", "cloud": "fr-fr"}[args.mode]
     if args.verify_existing:
         require(Path("upload/install.lock").is_file(), "Installer lock missing.")
-        require(scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'") == 1,
+        require(scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'") == 1,
                 "Test admin did not persist.")
         check_multilingual_seed(default_code)
         if args.mode != "cloud":
@@ -472,7 +588,7 @@ def main():
     for key, expected in {
         "db_hostname": "db", "db_username": env["DB_USERNAME"],
         "db_database": env["DB_DATABASE"], "db_port": "3306",
-        "db_prefix": "oc_", "db_password": "",
+        "db_prefix": "cm_", "db_password": "",
     }.items():
         require(inputs.get(key) == expected, f"Unexpected installer default: {key}.")
     require(env["DB_PASSWORD"] not in html and env["DB_ROOT_PASSWORD"] not in html,
@@ -488,12 +604,12 @@ def main():
         require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 0,
                 "Invalid CLI locale modified the empty database.")
         require(cli_install(env, client, password, args.mode), "CLI clean installation failed.")
-        require(scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'") == 1, "CLI admin missing.")
+        require(scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'") == 1, "CLI admin missing.")
         check_multilingual_seed(default_code)
         before = scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()")
         require(not cli_install(env, client, password, args.mode), "CLI permitted reinstallation.")
         require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == before
-                and scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'") == 1,
+                and scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'") == 1,
                 "CLI reinstall refusal changed the database.")
         if args.mode == "cloud":
             Path("upload/install.lock").touch(exist_ok=False)
@@ -505,23 +621,24 @@ def main():
             "&language=en-gb" if args.mode == "web-en" else "")
         install_form = {"db_driver": "mysqli", "db_hostname": "db",
                         "db_username": env["DB_USERNAME"], "db_password": env["DB_PASSWORD"],
-                        "db_database": env["DB_DATABASE"], "db_port": "3306", "db_prefix": "oc_",
+                        "db_database": env["DB_DATABASE"], "db_port": "3306", "db_prefix": "cm_",
                         "db_ssl_key": "", "db_ssl_cert": "", "db_ssl_ca": "",
                         "username": "ci-admin", "password": password, "email": "admin@example.test"}
-        # A disposable marker table simulates an already populated application database.
-        require(scalar("CREATE TABLE oc_user (probe INT); INSERT INTO oc_user VALUES (91); "
-                       "SELECT COUNT(*) FROM oc_user") == 1, "Could not create install safety marker.")
-        refused = json.loads(client.request(install_save, install_form))
-        require(refused.get("error") and not refused.get("redirect"), "Existing tables did not block web setup.")
-        require(scalar("SELECT probe FROM oc_user") == 91 and
-                scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 1,
-                "Web install changed existing tables.")
-        require(scalar("DROP TABLE oc_user; SELECT COUNT(*) FROM information_schema.tables "
-                       "WHERE table_schema=DATABASE()") == 0, "Could not clear disposable safety marker.")
+        # Verify both the new prefix and a legacy installation are protected.
+        for marker in ("cm_user", "oc_user"):
+            require(scalar(f"CREATE TABLE {marker} (probe INT); INSERT INTO {marker} VALUES (91); "
+                           f"SELECT COUNT(*) FROM {marker}") == 1, "Could not create install safety marker.")
+            refused = json.loads(client.request(install_save, install_form))
+            require(refused.get("error") and not refused.get("redirect"), "Existing tables did not block web setup.")
+            require(scalar(f"SELECT probe FROM {marker}") == 91 and
+                    scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 1,
+                    "Web install changed existing tables.")
+            require(scalar(f"DROP TABLE {marker}; SELECT COUNT(*) FROM information_schema.tables "
+                           "WHERE table_schema=DATABASE()") == 0, "Could not clear disposable safety marker.")
         redirect = client.json_post(install_save, install_form, "Install")
         require(parse_qs(urlsplit(redirect).query).get("route") == ["install/step_4"],
                 "Unexpected installer completion route.")
-    require(scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'") == 1,
+    require(scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'") == 1,
             "Test admin was not created.")
     check_multilingual_seed(default_code)
     require(all(Path(p).stat().st_size > 0 for p in
