@@ -86,7 +86,8 @@ class Client:
                 html = response.read().decode("utf-8", errors="replace")
         except HTTPError as error:
             status = error.code
-            html = ""
+            with error:
+                html = error.read().decode("utf-8", errors="replace")
         require(status == expected, f"Unexpected HTTP status {status}; expected {expected}.")
         require("Fatal error:" not in html and "Could not make a database link" not in html,
                 "Application returned a PHP/DB error.")
@@ -124,6 +125,69 @@ def scalar(sql):
         return int(result.stdout.strip())
     except ValueError:
         raise Failure("Unexpected DB query result.") from None
+
+
+
+def require_updater_disabled(client, path, form=None):
+    method = "POST" if form is not None else "GET"
+    # Only report the route, never the full URL, query token or response.
+    params = parse_qs(urlsplit(path).query)
+    label = params.get("route", ["malformed route"])[0]
+    try:
+        result = json.loads(client.request(path, form=form, expected=403))
+    except Failure as error:
+        raise Failure(f"{method} {label}: {error}") from None
+    except ValueError:
+        raise Failure(f"{method} {label}: updater refusal was not JSON.") from None
+    require(isinstance(result, dict) and result.get("code") == "updater_disabled"
+            and result.get("error") and not result.get("next") and not result.get("redirect"),
+            "Updater did not return the explicit disabled response.")
+
+
+def check_legacy_install_routes(client):
+    # No version, archive, credentials, or migration parameters are passed.
+    # The test requires a deliberate PHP refusal, not merely an Apache lock.
+    routes = ["upgrade/upgrade"] + [f"upgrade/upgrade_{step}" for step in range(1, 13)]
+    routes += ["upgrade/upgrade_1.index", "upgrade/upgrade_12.index", "upgrade/upgrade1",
+               "upgrade!/upgrade_1"]
+    for route in routes:
+        path = "/install/index.php?" + urlencode({"route": route, "language": "en-gb"})
+        require_updater_disabled(client, path)
+        require_updater_disabled(client, path, form={})
+    require_updater_disabled(client, "/install/index.php?route%5B%5D=upgrade%2Fupgrade_1&language=en-gb")
+    print("All legacy installer upgrade routes rejected for GET and POST.")
+
+
+def updater_snapshot():
+    # Never emit config contents, diffs, or directory names.
+    return (
+        tuple(Path(path).read_bytes() for path in ("upload/config.php", "upload/admin/config.php")),
+        subprocess.check_output(["git", "diff", "--binary", "--", "upload"]),
+        tuple(sorted(p.name for p in Path("upload/system/storage/download").iterdir())),
+        scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()"),
+        scalar("SELECT COUNT(*) FROM oc_user WHERE username='ci-admin'"),
+    )
+
+
+def check_admin_updater(client, user_token):
+    query = {"route": "tool/upgrade", "user_token": user_token}
+    path = "/admin/index.php?" + urlencode(query)
+    snapshot = updater_snapshot()
+    status = client.request(path)
+    markers = FormParser(status)
+    require("commerce-updater-status" in markers.ids and "button-upgrade" not in markers.ids
+            and "Commerce_Module" in status, "Local update status page missing or legacy action exposed.")
+    require("tool/upgrade.download" not in status and "tool/upgrade.install" not in status,
+            "Legacy upgrade action present in status page HTML.")
+
+    for method in ("download", "install"):
+        query["route"] = "tool/upgrade." + method
+        path = "/admin/index.php?" + urlencode(query)
+        require_updater_disabled(client, path)
+        require_updater_disabled(client, path, form={})
+
+    require(updater_snapshot() == snapshot, "Updater refusal changed tracked files, config, download list or DB counts.")
+    print("Read-only update status and privileged GET/POST updater refusals OK; snapshots unchanged.")
 
 
 def check_store(client):
@@ -179,6 +243,9 @@ def main():
     require(env["DB_PASSWORD"] not in html and env["DB_ROOT_PASSWORD"] not in html,
             "Database secret appeared in installer HTML.")
     print("Installer defaults and blank secret field OK.")
+    check_legacy_install_routes(client)
+    require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 0,
+            "Rejected legacy routes changed the empty database.")
     password = secrets.token_hex(8)
     redirect = client.json_post(
         "/install/index.php?route=install/step_3.save&language=en-gb",
@@ -193,6 +260,15 @@ def main():
             "Test admin was not created.")
     require(all(Path(p).stat().st_size > 0 for p in
                 ("upload/config.php", "upload/admin/config.php")), "Install configs missing.")
+    # Test the PHP guard with real config/DB but before the Apache installer lock.
+    snapshot = updater_snapshot()
+    check_legacy_install_routes(client)
+    require_updater_disabled(client, "/install/index.php?route=install/step_3&language=en-gb")
+    require_updater_disabled(client, "/install/index.php?route=install/step_3.save&language=en-gb", form={})
+    require(updater_snapshot() == snapshot, "Rejected installer requests changed files or DB counts.")
+    print("Configured installer cannot re-run setup or legacy upgrades; snapshots unchanged.")
+    completion = client.request(redirect)
+    require('href="../admin/"' in completion, "Install completion screen missing admin link.")
     Path("upload/install.lock").touch(exist_ok=False)
     print("Clean web install using application DB account OK.")
     check_store(client)
@@ -209,6 +285,11 @@ def main():
     require("button-setting" in dashboard.ids and "form-login" not in dashboard.forms,
             "Authenticated dashboard marker missing.")
     print("Admin authentication and dashboard OK.")
+    guest = Client(client.base)
+    for route in ("tool/upgrade", "tool/upgrade.download", "tool/upgrade.install"):
+        page = FormParser(guest.request("/admin/index.php?" + urlencode({"route": route})))
+        require("form-login" in page.forms, "Unauthenticated updater request did not require login.")
+    check_admin_updater(client, query["user_token"][0])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-002A: Kurulum DB host, kullanıcı ve veritabanı varsayılanları ortamdan alınır; parola otomatik doldurulmaz ve root varsayılanı kaldırılır.
 - CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.
 - CM-003A: Twig 3.31.1 ve Symfony Filesystem 6.4.50 güvenlik güncellemesi; Composer audit ve izole Docker kurulum/giriş/kalıcılık testi başarılı.
+- CM-004: Orijinal uygulama updater'a ait sürüm sorgusu, indirme ve kurulum kapatılır; salt okunur sistem güncelleme ekranı, installer route izin listesi ve doğrudan erişim regresyon testleri eklenir.
 - Ürün kimliği ve bağımsız GitHub Release güncelleme hedefleri netleştirildi.
 
 ## v0.0.1 temeli (henüz yayımlanmadı)

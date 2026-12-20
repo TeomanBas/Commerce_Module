@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']        = 'Upgrade';
+$_['heading_title']        = 'System Updates';
 
 // Text
 $_['text_success']         = 'Success: You are using the latest version %s!';
@@ -27,3 +27,12 @@ $_['error_file']           = 'Upgrade file could not be found!';
 $_['error_directory']      = 'Could not create directory %s!';
 $_['error_copy']           = 'Could not copy file %s to %s!';
 $_['error_unzip']          = 'Zip file could not be opened!';
+
+// Commerce_Module update status
+$_['text_update_product']          = 'Product';
+$_['text_update_provider']         = 'Update source';
+$_['text_update_provider_pending'] = 'Commerce_Module (not configured)';
+$_['text_update_service']          = 'Update service';
+$_['text_update_pending']          = 'Not available';
+$_['text_update_notice']           = 'Legacy application upgrades are disabled. Independent updates will be available after configuration.';
+$_['error_updater_disabled']       = 'Application updates are currently disabled.';
