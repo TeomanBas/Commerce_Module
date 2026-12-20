@@ -1,0 +1,32 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'İndirilebilir Dosyalar';
+$_['text_success'] = 'Başarılı: İndirilebilir dosyalar güncellendi!';
+$_['text_list'] = 'İndirilebilir Dosya Listesi';
+$_['text_add'] = 'İndirilebilir Dosya Ekle';
+$_['text_edit'] = 'İndirilebilir Dosyayı Düzenle';
+$_['text_upload'] = 'Dosyanız başarıyla yüklendi!';
+$_['text_report'] = 'Raporlar';
+$_['column_name'] = 'İndirilebilir Dosya Adı';
+$_['column_ip'] = 'IP';
+$_['column_account'] = 'Hesaplar';
+$_['column_store'] = 'Mağaza';
+$_['column_country'] = 'Ülke';
+$_['column_date_added'] = 'Eklenme Tarihi';
+$_['column_action'] = 'İşlem';
+$_['entry_name'] = 'İndirilebilir Dosya Adı';
+$_['entry_filename'] = 'Dosya Adı';
+$_['entry_mask'] = 'Görünen Dosya Adı';
+$_['help_filename'] = 'Yükle düğmesini kullanabilir veya FTP üzerinden indirme dizinine yükleyip aşağıdaki bilgileri girebilirsiniz.';
+$_['help_mask'] = 'İndirilebilir dosyalara doğrudan bağlantı verilmesini önlemek için dosya adı ile görünen dosya adının farklı olması önerilir.';
+$_['error_warning'] = 'Uyarı: Lütfen formdaki hataları dikkatle kontrol edin!';
+$_['error_permission'] = 'Uyarı: İndirilebilir dosyaları değiştirme yetkiniz yok!';
+$_['error_name'] = 'İndirilebilir dosya adı 3 ile 64 karakter arasında olmalıdır!';
+$_['error_filename'] = 'Dosya adı 3 ile 128 karakter arasında olmalıdır!';
+$_['error_filename_character'] = 'Dosya adı yalnızca a-Z, 0-9, - ve _ karakterlerini içerebilir!';
+$_['error_directory'] = 'İndirilebilir dosyalar storage/download dizininde bulunmalıdır!';
+$_['error_exists'] = 'Dosya mevcut değil!';
+$_['error_mask'] = 'Görünen dosya adı 3 ile 128 karakter arasında olmalıdır!';
+$_['error_mask_character'] = 'Görünen dosya adı yalnızca a-Z, 0-9, - ve _ karakterlerini içerebilir!';
+$_['error_file_type'] = 'Geçersiz dosya türü!';
+$_['error_product'] = 'Uyarı: Bu indirilebilir dosya %s ürüne atandığı için silinemez!';

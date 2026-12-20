@@ -1,0 +1,29 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'E-posta';
+$_['text_mail'] = 'Müşterilere e-posta gönder';
+$_['text_success'] = 'Mesajınız başarıyla gönderildi!';
+$_['text_sent'] = 'Mesajınız %s ile %s arasındaki alıcılara (toplam %s) başarıyla gönderildi!';
+$_['text_default'] = 'Varsayılan';
+$_['text_newsletter'] = 'Tüm Bülten Aboneleri';
+$_['text_customer_all'] = 'Tüm Müşteriler';
+$_['text_customer_group'] = 'Müşteri Grubu';
+$_['text_customer'] = 'Müşteriler';
+$_['text_affiliate_all'] = 'Tüm Satış Ortakları';
+$_['text_affiliate'] = 'Satış Ortakları';
+$_['text_product'] = 'Ürünler';
+$_['entry_store'] = 'Başlangıç';
+$_['entry_to'] = 'Bitiş';
+$_['entry_customer_group'] = 'Müşteri Grubu';
+$_['entry_customer'] = 'Müşteri';
+$_['entry_affiliate'] = 'Satış Ortaklığı';
+$_['entry_product'] = 'Ürünler';
+$_['entry_subject'] = 'Konu';
+$_['entry_message'] = 'Mesaj';
+$_['help_customer'] = '(Otomatik Tamamlama)';
+$_['help_affiliate'] = '(Otomatik Tamamlama)';
+$_['help_product'] = 'Yalnızca listedeki ürünleri sipariş etmiş müşterilere gönder. (Otomatik Tamamlama)';
+$_['error_permission'] = 'Uyarı: E-posta gönderme yetkiniz yok!';
+$_['error_subject'] = 'E-posta konusu zorunludur!';
+$_['error_message'] = 'E-posta mesajı zorunludur!';
+$_['error_email'] = 'E-posta alıcısı yok!';
