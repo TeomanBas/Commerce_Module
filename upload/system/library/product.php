@@ -53,7 +53,7 @@ final class Product {
 
 		$path = self::identity()[$key] ?? '';
 
-		if (!is_string($path) || !preg_match('~^image/commerce/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp|ico)$~D', $path) || !is_file(DIR_OPENCART . $path)) {
+		if (!preg_match('~^image/commerce/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp|ico)$~D', $path) || !is_file(DIR_OPENCART . $path)) {
 			return '';
 		}
 
