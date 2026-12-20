@@ -11,6 +11,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-004: Orijinal uygulama updater'a ait sürüm sorgusu, indirme ve kurulum kapatılır; salt okunur sistem güncelleme ekranı, installer route izin listesi ve doğrudan erişim regresyon testleri eklenir.
 - Ürün kimliği ve bağımsız GitHub Release güncelleme hedefleri netleştirildi.
 
+- CM-006A: Değiştirilebilir merkezi ürün adı/kimliği/sürümü ve yerel marka varlıkları; ortak panel, kurulum, mağaza alt bilgi ve update status kimliği; harici kurulum promosyonu kaldırıldı; yasal bildirimler erişilebilir.
+
 ## v0.0.1 temeli (henüz yayımlanmadı)
 
 - CM-001: Teknik README, AGENTS.md, mimari, geliştirme, yol haritası, test, güvenlik ve bağımsız yama politikaları.

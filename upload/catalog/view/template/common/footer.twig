@@ -47,11 +47,7 @@
       </div>
     </div>
     <hr>
-    <p>{{ powered }}</p>
-    <!--
-OpenCart is open source software and you are free to remove the powered by OpenCart if you want, but its generally accepted practise to make a small donation.
-Please donate via PayPal to donate@opencart.com
-//-->
+    <p>{{ store_name|e }} &copy; {{ copyright_year|e }} · <a href="{{ legal_url|e('html_attr') }}" target="_blank" rel="noopener">{{ text_legal_notices|e }}</a></p>
   </div>
 </footer>
 </div>

@@ -34,12 +34,11 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['styles'] = $this->document->getStyles();
 		$data['scripts'] = $this->document->getScripts();
 
-		// Fav icon
-		if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
-			$data['icon'] = HTTP_CATALOG . 'image/' . $this->config->get('config_icon');
-		} else {
-			$data['icon'] = '';
-		}
+		// Product identity is distinct from configurable store branding.
+		$data['product_name'] = \Opencart\System\Library\Product::name();
+		$data['product_logo'] = \Opencart\System\Library\Product::asset('logo', HTTP_CATALOG);
+		$data['icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_CATALOG);
+		$data['legal_url'] = HTTP_CATALOG . 'legal-notices.html';
 
 		$this->load->language('common/header');
 

@@ -53,13 +53,18 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['name'] = $this->config->get('config_name');
 
 		// Fav icon
-		if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
+		if ($this->config->get('config_icon') === 'catalog/opencart.ico') {
+			$data['icon'] = \Opencart\System\Library\Product::asset('icon', $this->config->get('config_url'));
+		} elseif (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
 			$data['icon'] = $this->config->get('config_url') . 'image/' . $this->config->get('config_icon');
 		} else {
 			$data['icon'] = '';
 		}
 
-		if (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
+		if ($this->config->get('config_logo') === 'catalog/opencart-logo.png') {
+			// The untouched demo image is not a store-specific logo.
+			$data['logo'] = '';
+		} elseif (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
 			$data['logo'] = $this->config->get('config_url') . 'image/' . $this->config->get('config_logo');
 		} else {
 			$data['logo'] = '';

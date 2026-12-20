@@ -29,6 +29,9 @@ class Upgrade extends \Opencart\System\Engine\Controller {
 			'href' => $this->url->link('tool/upgrade', 'user_token=' . $this->session->data['user_token'])
 		];
 
+		$data['product_name'] = \Opencart\System\Library\Product::name();
+		$data['product_version'] = \Opencart\System\Library\Product::version();
+
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');

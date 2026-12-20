@@ -4,6 +4,8 @@ Başlangıç: OpenCart 4.1.0.4, commit `3b0597ec91cae3de040a63fee3834a6d910372ea
 
 CM-001 yalnızca dokümantasyon değişiklikleri içerir. `upload/`, veritabanı şeması, Composer ve mevcut workflow dosyaları değiştirilmedi.
 
+CM-006A: `system/config/product.php` ve `system/library/product.php` bağımsız kimlik sözleşmesi; admin ve install ortak controller/Twig, mağaza header/footer, admin update status ve installer step_4/promotion ile ilgili görsel/yerel dil dosyaları. Varsayılan eski mağaza logo/ikon gösterimi değiştirilir, özel mağaza ayarları ve DB verisi korunur; promosyon için dış HTTP isteği yok. Orijinal VERSION/route/extension sözleşmeleri ve yasal kaynak atıfları korunur. PHP ürün sözleşmesi ve CI smoke; gerçek sonuç PR'da. Geri dönüş: ilgili PR revert (DB migration yok).
+
 Her çekirdek değişikliği için kayıt:
 - Görev / PR / commit / sürüm.
 - Etkilenen dosya, route, event, veri sözleşmesi.
