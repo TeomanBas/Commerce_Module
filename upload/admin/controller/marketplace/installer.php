@@ -264,7 +264,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 			// Use the temporary upload path
 			$temp_file = $this->request->files['file']['tmp_name'];
 
-			if ($this->request->files['file']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($temp_file)) {
+			if ((int)$this->request->files['file']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($temp_file)) {
 				$json['error'] = $this->language->get('error_upload');
 				$this->response->addHeader('Content-Type: application/json');
 				$this->response->setOutput(json_encode($json));
@@ -374,7 +374,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 			}
 		}
 
-		if ($json && $moved && is_file($file)) {
+		if ($json && $moved && isset($file) && is_file($file)) {
 			unlink($file);
 		}
 

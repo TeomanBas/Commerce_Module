@@ -54,6 +54,5 @@ $_['zip_error_open']         = 'Can not open file!';
 $_['zip_error_read']         = 'Read error!';
 $_['zip_error_seek']         = 'Seek error!';
 
-
 $_['text_builtin'] = 'Built-in Extensions';
 $_['text_builtin_description'] = 'Core modules, theme, payment, shipping and report components.';

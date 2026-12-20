@@ -44,6 +44,5 @@ $_['zip_error_open'] = 'Dosya açılamadı!';
 $_['zip_error_read'] = 'Okuma hatası!';
 $_['zip_error_seek'] = 'Dosya konumlandırma hatası!';
 
-
 $_['text_builtin'] = 'Yerleşik Eklentiler';
 $_['text_builtin_description'] = 'Çekirdek modülleri, tema, ödeme, kargo ve rapor bileşenleri.';
