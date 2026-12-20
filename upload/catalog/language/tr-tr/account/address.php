@@ -1,0 +1,35 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Adres Defteri';
+$_['text_account'] = 'Hesap';
+$_['text_address_book'] = 'Adres Defteri Kayıtları';
+$_['text_address_add'] = 'Adres Ekle';
+$_['text_address_edit'] = 'Adres Düzenle';
+$_['text_add'] = 'Adresiniz başarıyla eklendi';
+$_['text_edit'] = 'Adresiniz başarıyla güncellendi';
+$_['text_delete'] = 'Adresiniz başarıyla silindi';
+$_['text_no_results'] = 'Hesabınızda kayıtlı adres yok.';
+$_['text_default'] = 'Varsayılan';
+$_['entry_firstname'] = 'Ad';
+$_['entry_lastname'] = 'Soyad';
+$_['entry_company'] = 'Firma';
+$_['entry_address_1'] = 'Adres 1';
+$_['entry_address_2'] = 'Adres 2';
+$_['entry_postcode'] = 'Posta Kodu';
+$_['entry_city'] = 'Şehir';
+$_['entry_country'] = 'Ülke';
+$_['entry_zone'] = 'İl / Bölge';
+$_['entry_default'] = 'Varsayılan Adres';
+$_['error_token'] = 'Uyarı: Adres anahtarı geçersiz!';
+$_['error_subscription'] = 'Uyarı: Bu adres %s etkin abonelik tarafından kullanılıyor!';
+$_['error_default'] = 'Uyarı: Varsayılan adres zorunludur!';
+$_['error_delete'] = 'Uyarı: En az bir adresiniz olmalıdır!';
+$_['error_firstname'] = 'Ad 1 ile 32 karakter arasında olmalıdır!';
+$_['error_lastname'] = 'Soyad 1 ile 32 karakter arasında olmalıdır!';
+$_['error_address_1'] = 'Adres 3 ile 128 karakter arasında olmalıdır!';
+$_['error_postcode'] = 'Posta kodu 2 ile 10 karakter arasında olmalıdır!';
+$_['error_city'] = 'Şehir 2 ile 128 karakter arasında olmalıdır!';
+$_['error_country'] = 'Lütfen bir ülke seçin!';
+$_['error_zone'] = 'Lütfen bir il / bölge seçin!';
+$_['error_custom_field'] = '%s zorunludur!';
+$_['error_regex'] = '%s geçerli bir değer değil!';
