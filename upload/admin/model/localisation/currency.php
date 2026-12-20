@@ -39,11 +39,13 @@ class Currency extends \Opencart\System\Engine\Model {
 		$this->db->query("START TRANSACTION");
 
 		try {
+			$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+			\Opencart\System\Library\CommerceRates::assertBase($this->db, $this->config->get('config_currency'));
 			$this->db->query("INSERT INTO `" . DB_PREFIX . "currency` SET `title` = '" . $this->db->escape((string)$data['title']) . "', `code` = '" . $this->db->escape((string)$data['code']) . "', `symbol_left` = '" . $this->db->escape((string)$data['symbol_left']) . "', `symbol_right` = '" . $this->db->escape((string)$data['symbol_right']) . "', `decimal_place` = '" . (int)$data['decimal_place'] . "', `value` = '" . (float)$data['value'] . "', `status` = '" . (bool)($data['status'] ?? 0) . "', `cm_rate_base` = '" . $direct . "', `cm_rate_mode` = '" . $this->db->escape($mode) . "', `date_modified` = NOW()");
 			$id = $this->db->getLastId();
 
-			if ($direct > 0) {
-				\Opencart\System\Library\CommerceRates::apply($this->db, [(string)$data['code'] => $direct], 'manual', date('Y-m-d'), $this->config->get('config_currency'), false);
+			if ($direct > 0 && empty($data['cm_rate_pending'])) {
+				\Opencart\System\Library\CommerceRates::apply($this->db, [(string)$data['code'] => $direct], $mode, ($data['cm_rate_date'] ?? '') ?: date('Y-m-d'), $this->config->get('config_currency'), false);
 			}
 
 			$this->db->query("COMMIT");
@@ -90,9 +92,18 @@ class Currency extends \Opencart\System\Engine\Model {
 		$this->db->query("START TRANSACTION");
 
 		try {
-			if ($direct > 0) {
-				\Opencart\System\Library\CommerceRates::apply($this->db, [(string)$data['code'] => $direct], 'manual', date('Y-m-d'), $this->config->get('config_currency'), false);
-			} else {
+			$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+			\Opencart\System\Library\CommerceRates::assertBase($this->db, $this->config->get('config_currency'));
+
+			// Pending automatic quotes retain their last valid stored rate, even if a concurrent refresh succeeded.
+			if (!empty($data['cm_rate_pending'])) {
+				$current = $this->getCurrency($currency_id);
+				$direct = (float)$current['cm_rate_base'];
+				$data['value'] = (float)$current['value'];
+				$data['status'] = $direct > 0 && (bool)$data['status'];
+			}
+
+			if ($direct <= 0) {
 				$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE currency_id = '" . $currency_id . "' FOR UPDATE");
 				$used = $this->db->query("SELECT product_id FROM `" . DB_PREFIX . "product` WHERE cm_price_currency = '" . $this->db->escape((string)$data['code']) . "' LIMIT 1 FOR UPDATE");
 
@@ -102,6 +113,11 @@ class Currency extends \Opencart\System\Engine\Model {
 			}
 
 			$this->db->query("UPDATE `" . DB_PREFIX . "currency` SET `title` = '" . $this->db->escape((string)$data['title']) . "', `code` = '" . $this->db->escape((string)$data['code']) . "', `symbol_left` = '" . $this->db->escape((string)$data['symbol_left']) . "', `symbol_right` = '" . $this->db->escape((string)$data['symbol_right']) . "', `decimal_place` = '" . (int)$data['decimal_place'] . "', `value` = '" . (float)$data['value'] . "', `status` = '" . (bool)($data['status'] ?? 0) . "', `cm_rate_base` = '" . $direct . "', `cm_rate_mode` = '" . $this->db->escape($mode) . "', `cm_rate_checked` = '', `date_modified` = NOW() WHERE `currency_id` = '" . (int)$currency_id . "'");
+
+			if ($direct > 0 && empty($data['cm_rate_pending'])) {
+				\Opencart\System\Library\CommerceRates::apply($this->db, [(string)$data['code'] => $direct], $mode, ($data['cm_rate_date'] ?? '') ?: date('Y-m-d'), $this->config->get('config_currency'), false);
+			}
+
 			$this->db->query("COMMIT");
 		} catch (\Throwable $e) {
 			$this->db->query("ROLLBACK");

@@ -32,3 +32,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Ürün detayında kaynak fiyat, kur, çevrilmiş fiyat, KDV hariç/dahil hesap özeti; sipariş kaynak fiyat kaydı.
 - Kullanıcı rol şablonları, eklemeli CLI migration ve imzalı yerel güncelleme paketi doğrulaması.
 - Sade kurulum başlangıcı, footer yerine yasal bilgi bağlantıları ve onaylı yerel reset.
+
+### CM-007 – Local review follow-up
+- Preview automatic rates immediately and fetch again on save, preserving last verified values when unavailable.
+- Enable confirmed initial accounting-currency conversion in existing settings, with maintenance/financial-activity guards and base-aware historical rates.
+- Compact product attribute translations, correct duplicate tax percentage labels, use responsive release brand images, remove legacy theme preview and redundant legal navigation; retain legal files.

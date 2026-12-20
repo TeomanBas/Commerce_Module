@@ -65,7 +65,6 @@ class Footer extends \Opencart\System\Engine\Controller {
 		$data['powered'] = sprintf($this->language->get('text_powered'), $this->config->get('config_name'), date('Y', time()));
 		$data['store_name'] = $this->config->get('config_name');
 		$data['copyright_year'] = date('Y');
-		$data['legal_url'] = $this->config->get('config_url') . 'legal-notices.html';
 
 		// Who's Online
 		if ($this->config->get('config_customer_online')) {

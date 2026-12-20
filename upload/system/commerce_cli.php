@@ -63,7 +63,19 @@ try {
 
 			$db->query("UPDATE `" . DB_PREFIX . "currency` SET cm_rate_base = ROUND(1 / value, 8) WHERE cm_rate_base = 0 AND value > 0");
 
-			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_rate_history` (`rate_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `code` VARCHAR(3), `value` DECIMAL(15,8), `provider` VARCHAR(16), `rate_date` DATE, `date_added` DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_rate_history` (`rate_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `code` VARCHAR(3), `base_code` VARCHAR(3) NOT NULL DEFAULT '', `value` DECIMAL(15,8), `provider` VARCHAR(16), `rate_date` DATE, `date_added` DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+			$history_base = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . DB_PREFIX . "commerce_rate_history' AND COLUMN_NAME = 'base_code'");
+
+			if (!$history_base->num_rows) {
+				$db->query("ALTER TABLE `" . DB_PREFIX . "commerce_rate_history` ADD COLUMN base_code VARCHAR(3) NOT NULL DEFAULT ''");
+			}
+
+			$base_setting = $db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_currency'");
+
+			if ($base_setting->num_rows) {
+				$db->query("UPDATE `" . DB_PREFIX . "commerce_rate_history` SET base_code = '" . $db->escape($base_setting->row['value']) . "' WHERE base_code = ''");
+			}
 
 			foreach (['USD' => 'US Dollar', 'EUR' => 'Euro'] as $code => $title) {
 				$existing = $db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE code = '" . $code . "'");

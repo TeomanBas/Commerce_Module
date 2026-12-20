@@ -309,4 +309,8 @@ $_['error_log_required']                  = 'Le nom du fichier journal des erreu
 $_['error_log_invalid']                   = 'Le nom du fichier journal des erreurs est invalide!';
 $_['error_log_extension']                 = 'L\'extension du fichier journal des erreurs doit être .log!';
 
-$_['error_cm_base_currency'] = 'La devise de base exige une migration contrôlée des prix et données.';
+$_['error_cm_base_currency'] = 'Impossible de modifier la devise comptable. Définir un taux valide et confirmer la conversion.';
+$_['error_cm_base_activity'] = 'Des commandes, paniers, mouvements financiers, une autre boutique ou une extension non prise en charge existent. Une migration contrôlée est nécessaire.';
+$_['text_cm_base_change'] = 'Le changement de devise comptable convertit les prix, les taux connus et les montants fixes intégrés. Possible uniquement avant les commandes, paniers et mouvements financiers. Sauvegarder et activer le mode maintenance.';
+$_['text_cm_confirm_base'] = 'Je confirme la conversion vers la nouvelle devise comptable.';
+$_['error_cm_base_maintenance'] = 'Activer et enregistrer le mode maintenance avant de changer la devise comptable.';

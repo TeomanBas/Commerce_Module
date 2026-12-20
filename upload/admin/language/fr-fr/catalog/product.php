@@ -145,3 +145,4 @@ $_['entry_cm_currency'] = 'Devise';
 $_['text_cm_no_rate'] = 'Sans taux';
 $_['help_cm_price'] = 'Saisissez le prix unitaire hors taxe et choisissez sa devise. Les taux sont gérés dans Devises.';
 $_['error_cm_price'] = 'Saisissez un prix valide et une devise avec un taux valide.';
+$_['text_cm_attribute_language'] = 'Langue des attributs';

@@ -37,11 +37,10 @@ class Header extends \Opencart\System\Engine\Controller {
 		// Product identity is distinct from configurable store branding.
 		$data['product_name'] = \Opencart\System\Library\Product::name();
 		$data['product_logo'] = \Opencart\System\Library\Product::asset('logo', HTTP_CATALOG);
+		$data['product_logo_compact'] = \Opencart\System\Library\Product::asset('logo_compact', HTTP_CATALOG);
 		$data['icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_CATALOG);
-		$data['legal_url'] = HTTP_CATALOG . 'legal-notices.html';
 
 		$this->load->language('common/header');
-		$data['legal_url'] = HTTP_CATALOG . 'legal-notices.html';
 
 		if (!isset($this->request->get['user_token']) || !isset($this->session->data['user_token']) || ($this->request->get['user_token'] != $this->session->data['user_token'])) {
 			$data['logged'] = false;

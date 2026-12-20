@@ -71,7 +71,6 @@ class Header extends \Opencart\System\Engine\Controller {
 		}
 
 		$this->load->language('common/header');
-		$data['legal_url'] = $this->config->get('config_url') . 'legal-notices.html';
 
 		// Wishlist
 		if ($this->customer->isLogged()) {

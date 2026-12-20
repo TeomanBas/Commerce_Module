@@ -508,10 +508,6 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
-		if (isset($this->request->post['config_currency']) && $this->request->post['config_currency'] !== $this->config->get('config_currency')) {
-			$json['error']['warning'] = $this->language->get('error_cm_base_currency');
-		}
-
 		if (!$this->request->post['config_name']) {
 			$json['error']['name'] = $this->language->get('error_name');
 		}
@@ -683,9 +679,39 @@ class Setting extends \Opencart\System\Engine\Controller {
 		if (!$json) {
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->editSetting('config', $this->request->post);
+			$old = $this->config->get('config_currency');
+			$new = $this->request->post['config_currency'] ?? $old;
 
-			$json['success'] = $this->language->get('text_success');
+			try {
+				if ($old !== $new) {
+					if (!is_string($new) || ($this->request->post['cm_confirm_base'] ?? '') !== '1') {
+						throw new \InvalidArgumentException('Base change requires confirmation.');
+					}
+
+					if (!$this->config->get('config_maintenance')) {
+						$json['error']['warning'] = $this->language->get('error_cm_base_maintenance');
+						$this->response->addHeader('Content-Type: application/json');
+						$this->response->setOutput(json_encode($json));
+
+						return;
+					}
+
+					\Opencart\System\Library\CommerceBaseCurrency::change($this->db, $old, $new, function(): void {
+						$this->model_setting_setting->editSetting('config', $this->request->post);
+					});
+					$this->cache->delete('currency');
+					$this->cache->delete('product');
+				} else {
+					$this->model_setting_setting->editSetting('config', $this->request->post);
+				}
+
+				$json['success'] = $this->language->get('text_success');
+			} catch (\DomainException $e) {
+				$json['error']['warning'] = $this->language->get('error_cm_base_activity');
+			} catch (\Throwable $e) {
+				$this->log->write('Base currency change failed: ' . get_class($e));
+				$json['error']['warning'] = $this->language->get('error_cm_base_currency');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

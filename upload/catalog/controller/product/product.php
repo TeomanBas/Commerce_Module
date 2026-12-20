@@ -361,7 +361,12 @@ class Product extends \Opencart\System\Engine\Controller {
 					$label = $rate['name'];
 
 					if ($rate['type'] === 'P') {
-						$label .= ' (' . rtrim(rtrim(number_format((float)$rate['rate'], 4, $decimal, ''), '0'), $decimal) . '%)';
+						$percentage = rtrim(rtrim(number_format((float)$rate['rate'], 4, $decimal, ''), '0'), $decimal);
+						$quoted = preg_quote($percentage, '/');
+
+						if (!preg_match('/(?:%\s*' . $quoted . '(?![\d.,])|(?<![\d.,])' . $quoted . '\s*%)/u', $label)) {
+							$label .= ' (' . $percentage . '%)';
+						}
 					}
 
 					$data['cm_breakdown']['rates'][] = ['label' => $label, 'amount' => $this->currency->format($rate['amount'], $display)];

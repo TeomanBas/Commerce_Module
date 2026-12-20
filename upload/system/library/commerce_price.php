@@ -54,6 +54,11 @@ final class CommercePrice {
 
 		$rate = 1.0;
 
+		if ($lock) {
+			$db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE code = '" . $db->escape($currency) . "' FOR UPDATE");
+			CommerceRates::assertBase($db, $base);
+		}
+
 		if ($currency !== $base) {
 			$query = $db->query("SELECT value, cm_rate_base FROM `" . DB_PREFIX . "currency` WHERE code = '" . $db->escape($currency) . "'" . ($lock ? " FOR UPDATE" : ""));
 

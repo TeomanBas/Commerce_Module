@@ -17,4 +17,3 @@ $_['text_wishlist'] = 'İstek Listesi';
 $_['text_newsletter'] = 'E-bülten';
 $_['text_powered'] = '<a href="https://www.opencart.com">OpenCart</a> altyapısıyla hazırlanmıştır.<br/> %s &copy; %s';
 
-$_['text_legal_notices'] = 'Lisans ve kaynak bildirimleri';

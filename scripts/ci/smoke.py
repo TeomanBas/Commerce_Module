@@ -69,6 +69,52 @@ class FormParser(HTMLParser):
         if tag == "a" and "id" in attrs:
             self.links[attrs["id"]] = attrs.get("href", "")
 
+ 
+class SettingsForm(HTMLParser):
+    """Serialize successful fields of the actual settings form, including all locales."""
+    def __init__(self, html):
+        super().__init__(convert_charrefs=True)
+        self.active = False
+        self.fields = []
+        self.select = None
+        self.textarea = None
+        self.feed(html)
+
+    def handle_starttag(self, tag, attributes):
+        a = dict(attributes)
+        if tag == "form":
+            self.active = a.get("id") == "form-setting"
+        if not self.active:
+            return
+        if tag == "input" and "name" in a and "disabled" not in a:
+            kind = a.get("type", "text")
+            if kind not in ("button", "submit", "file") and (kind not in ("checkbox", "radio") or "checked" in a):
+                self.fields.append((a["name"], a.get("value", "")))
+        elif tag == "select" and "name" in a and "disabled" not in a:
+            self.select = (a["name"], "multiple" in a, [])
+        elif tag == "option" and self.select and "disabled" not in a:
+            self.select[2].append((a.get("value", ""), "selected" in a))
+        elif tag == "textarea" and "name" in a and "disabled" not in a:
+            self.textarea = [a["name"], ""]
+
+    def handle_data(self, data):
+        if self.textarea:
+            self.textarea[1] += data
+
+    def handle_endtag(self, tag):
+        if tag == "textarea" and self.textarea:
+            self.fields.append(tuple(self.textarea))
+            self.textarea = None
+        if tag == "select" and self.select:
+            name, multiple, options = self.select
+            selected = [value for value, checked in options if checked]
+            if not selected and options and not multiple:
+                selected = [options[0][0]]
+            self.fields.extend((name, value) for value in selected)
+            self.select = None
+        if tag == "form":
+            self.active = False
+
 
 class LocalRedirect(HTTPRedirectHandler):
     def __init__(self, base):
@@ -196,10 +242,10 @@ def check_admin_updater(client, user_token):
     markers = FormParser(status)
     require("commerce-updater-status" in markers.ids and "button-upgrade" not in markers.ids
             and product_identity()[0] in status, "Local update status page missing or legacy action exposed.")
-    require(product_identity()[1] in status and "legal-notices.html" in status
+    require(product_identity()[1] in status and "legal-notices.html" not in status
             and "view/image/logo.png" not in status
             and 'href="https://www.opencart.com"' not in status,
-            "System updates product identity or legal notice link missing.")
+            "System updates product identity or unexpected legal notice link.")
     require("tool/upgrade.download" not in status and "tool/upgrade.install" not in status,
             "Legacy upgrade action present in status page HTML.")
 
@@ -256,7 +302,8 @@ def check_external_services(client, user_token):
             "Local extension manager missing or remote promotion still displayed.")
     settings_page = client.request(path("setting/setting"))
     require(not re.search(r'<img[^>]+src="[^"]*opencart-logo[^"]*"', settings_page, re.I)
-            and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I),
+            and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I)
+            and "theme-thumb" not in settings_page,
             "Legacy demo image is still shown in store settings.")
     installer = client.request(path("marketplace/installer"))
     require(".cmext.zip" in installer and ".ocmod.zip" not in installer
@@ -343,15 +390,15 @@ def check_native_package(client, user_token):
 
 def check_store(client):
     store_html = client.wait("/")
-    require("legal-notices.html" in store_html and "catalog/opencart-logo.png" not in store_html,
-            "Default storefront branding or legal notice link incorrect.")
+    require("legal-notices.html" not in store_html and "catalog/opencart-logo.png" not in store_html,
+            "Default storefront branding or unexpected legal notice link.")
     page = FormParser(store_html)
     require("common-home" in page.ids, "Storefront home marker missing.")
     client.request("/install/", expected=403)
     client.request("/system/storage/", expected=403)
     client.request("/config.php", expected=403)
     login_html = client.request("/admin/")
-    require(product_identity()[0] in login_html and "legal-notices.html" in login_html
+    require(product_identity()[0] in login_html and "legal-notices.html" not in login_html
             and "view/image/logo.png" not in login_html, "Admin login branding missing.")
     login = FormParser(login_html)
     require("form-login" in login.forms, "Admin login form missing.")
@@ -469,6 +516,9 @@ def check_commerce_cart(client, user_token):
         return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
 
     page = client.request(admin("catalog/product.form", product_id=43))
+    require("product-logo.png" in page and "product-logo-compact.png" in page
+            and page.index('id="button-menu"') < page.index('class="navbar-brand product-brand'),
+            "Responsive brand or menu order missing.")
     require("input-price-currency" in page and "input-tax-class" in page
             and "input-cm-foreign-price" not in page and "input-cm-inclusive" not in page,
             "Single amount/currency and original tax class form missing.")
@@ -484,7 +534,8 @@ def check_commerce_cart(client, user_token):
     require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
     currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
     currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
-    require("input-rate-mode" in currency_page and "tcmb_cash_sell" in currency_page,
+    require("input-rate-mode" in currency_page and "tcmb_cash_sell" in currency_page
+            and "rate-preview-status" in currency_page and "localisation/currency.preview" in currency_page,
             "Currency source modes missing.")
     data = {"currency_id": currency_id, "code": "USD", "title": "US Dollar",
             "symbol_left": "$", "symbol_right": "", "decimal_place": 2,
@@ -495,6 +546,21 @@ def check_commerce_cart(client, user_token):
         require(saved.get("success") and not saved.get("error"), "Manual currency rate save failed.")
         require(scalar("SELECT CAST(cm_rate_base AS SIGNED) FROM cm_currency WHERE code='USD'") == 10,
                 "Wrong manual rate direction.")
+        # Live provider availability is optional in CI; both verified and pending results
+        # must ignore the manual field and preserve the last valid rate on failure.
+        auto = dict(data, value="", cm_rate_mode="tcmb_fx_sell", status=1)
+        automatic = json.loads(client.request(admin("localisation/currency.save"), auto))
+        require(automatic.get("success") and not automatic.get("error") and
+                scalar("SELECT COUNT(*) FROM cm_currency WHERE code='USD' AND cm_rate_mode='tcmb_fx_sell' AND value>0") == 1,
+                "Automatic mode could not save without a manual rate.")
+        if automatic.get("pending"):
+            require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='USD' AND cm_rate_base=10") == 1,
+                    "Unavailable provider changed a known rate.")
+        else:
+            require(automatic.get("rate", 0) > 0 and scalar("SELECT COUNT(*) FROM cm_commerce_rate_history WHERE code='USD' AND provider='tcmb_fx_sell' AND base_code='TRY'") > 0,
+                    "Provider rate was not persisted with its actual source.")
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success"), "Could not restore manual test quote.")
         eur_id = scalar("SELECT currency_id FROM cm_currency WHERE code='EUR'")
         cross = dict(data, currency_id=eur_id, code="EUR", title="Euro", symbol_left="€",
                      value="1.2", quote_currency="USD")
@@ -510,6 +576,11 @@ def check_commerce_cart(client, user_token):
                                  "meta_title": "CI USD product", "meta_description": "", "meta_keyword": ""}.items():
                 form[f"product_description[{lid}][{field}]"] = value
             form[f"product_seo_url[0][{lid}]"] = "cm-ci-usd-" + str(lid)
+        attribute_id = scalar("SELECT MIN(attribute_id) FROM cm_attribute")
+        form["product_attribute[0][attribute_id]"] = attribute_id
+        form["product_attribute[0][name]"] = "CI attribute"
+        for lid in (1, 2, 3):
+            form[f"product_attribute[0][product_attribute_description][{lid}][text]"] = "CI value " + str(lid)
         saved = json.loads(client.request(admin("catalog/product.save"), form))
         require(saved.get("success") and not saved.get("error") and saved.get("product_id"),
                 "USD product save failed.")
@@ -517,10 +588,38 @@ def check_commerce_cart(client, user_token):
         require(scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 "
                        "AND cm_price_currency='USD' AND cm_price_amount=100 AND cm_price_rate=10") == 1,
                 "USD source was not projected to base currency.")
+        # The settings form must support USD and EUR as actual accounting currencies,
+        # not merely change how a numeric amount is labelled.
+        def save_settings(**overrides):
+            page = client.request(admin("setting/setting"))
+            fields = SettingsForm(page).fields
+            fields = [(key, value) for key, value in fields if key not in overrides]
+            fields.extend(overrides.items())
+            return json.loads(client.request(admin("setting/setting.save"), fields))
+
+        require("attribute-language" in client.request(admin("catalog/product.form", product_id=product_id))
+                and scalar(f"SELECT COUNT(*) FROM cm_product_attribute WHERE product_id={product_id}") == 3,
+                "Attribute translations or compact selector missing.")
+        cross = dict(cross, value="20", quote_currency="TRY")
+        require(json.loads(client.request(admin("localisation/currency.save"), cross)).get("success"),
+                "Could not set exact EUR test rate.")
+        require(save_settings(config_currency="USD").get("error"), "Unconfirmed base change was accepted.")
+        require(save_settings(config_maintenance="1").get("success"), "Could not enable maintenance mode.")
+        try:
+            for code, price in (("USD", 100), ("EUR", 50), ("TRY", 1000)):
+                result = save_settings(config_currency=code, cm_confirm_base="1")
+                require(result.get("success") and not result.get("error"), "Accounting currency change failed: " + code)
+                require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency' AND value='{code}'") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE code='{code}' AND cm_rate_base=1 AND value=1 AND status=1") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price={price} AND cm_price_amount=100 AND cm_price_currency='USD'") == 1,
+                        "Accounting currency rebase corrupted price or rate: " + code)
+        finally:
+            require(save_settings(config_maintenance="0").get("success"), "Could not disable maintenance mode.")
         shop = Client(client.base)
         detail = shop.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
         require("price-breakdown" in detail and "1 USD" in detail and "100 USD" in detail
-                and "200,00" in detail and "1.200,00" in detail, "Product rate and VAT breakdown missing.")
+                and "200,00" in detail and "1.200,00" in detail
+                and "(%20) (20%)" not in unescape(detail), "Product rate and VAT breakdown missing or repeated.")
         result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
                                          {"product_id": product_id, "quantity": 2}))
         require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
@@ -665,8 +764,8 @@ def main():
         href = FormParser(start).links.get("button-start-installation", "")
         query = parse_qs(urlsplit(href).query)
         require(label in start and query.get("route") == ["install/step_2"]
-                and query.get("language") == [locale] and "legal-notices.html" in start,
-                "Localized installer start or legal notice link missing.")
+                and query.get("language") == [locale] and "legal-notices.html" not in start,
+                "Localized installer start or unexpected legal notice link.")
         require("GNU GENERAL PUBLIC LICENSE" not in start
                 and "LICENCE PUBLIQUE GÉNÉRALE GNU" not in start,
                 "Full license text is still rendered inline.")
@@ -751,7 +850,7 @@ def main():
     print("Configured installer cannot re-run setup or legacy upgrades; snapshots unchanged.")
     completion = client.request(redirect)
     require('href="../admin/"' in completion, "Install completion screen missing admin link.")
-    require(product_identity()[0] in completion and "legal-notices.html" in completion
+    require(product_identity()[0] in completion and "legal-notices.html" not in completion
             and "view/image/logo.png" not in completion
             and "newsletter.opencart.com" not in completion
             and "route=marketplace/extension" not in completion

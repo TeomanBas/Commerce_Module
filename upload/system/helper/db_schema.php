@@ -7994,6 +7994,7 @@ function oc_db_schema() {
 		'field' => [
 			['name' => 'rate_id', 'type' => 'int(11)', 'auto_increment' => true],
 			['name' => 'code', 'type' => 'varchar(3)'],
+			['name' => 'base_code', 'type' => 'varchar(3)', 'default' => ''],
 			['name' => 'value', 'type' => 'decimal(15,8)'],
 			['name' => 'provider', 'type' => 'varchar(16)'],
 			['name' => 'rate_date', 'type' => 'date'],

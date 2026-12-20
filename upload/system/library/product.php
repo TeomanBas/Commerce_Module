@@ -50,7 +50,7 @@ final class Product {
 	 * @return string
 	 */
 	public static function asset(string $key, string $base): string {
-		if (!in_array($key, ['logo', 'icon'], true)) {
+		if (!in_array($key, ['logo', 'logo_compact', 'icon'], true)) {
 			return '';
 		}
 

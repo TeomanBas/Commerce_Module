@@ -34,11 +34,10 @@
 <div id="container">
   <header id="header" class="navbar navbar-expand navbar-light bg-light">
     <div class="container-fluid">
-      <a href="{{ home }}" class="navbar-brand d-none d-sm-block">{% if product_logo %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" title="{{ product_name|e('html_attr') }}"/>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a>
-      <a id="legal-information" href="{{ legal_url|e('html_attr') }}" target="_blank" rel="noopener" class="nav-link small">{{ text_legal_notices|e }}</a>
+      {% if logged %}<button type="button" id="button-menu" class="btn btn-link d-inline-block d-lg-none" aria-label="{{ text_cm_menu|e('html_attr') }}"><i class="fa-solid fa-bars"></i></button>{% endif %}
+      <a href="{{ home }}" class="navbar-brand product-brand me-auto">{% if product_logo %}<picture>{% if product_logo_compact %}<source media="(max-width: 991.98px)" srcset="{{ product_logo_compact|e('html_attr') }}"/>{% endif %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" class="product-brand-image"/></picture>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a>
       {% if logged %}
-        <button type="button" id="button-menu" class="btn btn-link d-inline-block d-lg-none"><i class="fa-solid fa-bars"></i></button>
-        <ul class="nav navbar-nav">
+        <ul class="nav navbar-nav flex-nowrap ms-auto">
           <li id="nav-notification" class="nav-item dropdown">
             <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle"><i class="fa-regular fa-bell"></i>{% if notification_total %} <span class="badge bg-danger">{{ notification_total }}</span>{% endif %}</a>
             <div class="dropdown-menu dropdown-menu-end">
@@ -54,7 +53,7 @@
           </li>
           <li id="nav-language" class="nav-item dropdown">{{ language }}</li>
           <li id="nav-profile" class="nav-item dropdown">
-            <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle"><img src="{{ image }}" alt="{{ firstname }} {{ lastname }}" title="{{ firstname }} {{ lastname }}" class="rounded-circle"/><span class="d-none d-md-inline d-lg-inline">&nbsp;&nbsp;&nbsp;{{ firstname }} {{ lastname }} <i class="fa-solid fa-caret-down fa-fw"></i></span></a>
+            <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle"><img src="{{ image }}" alt="{{ firstname }} {{ lastname }}" title="{{ firstname }} {{ lastname }}" class="rounded-circle"/><span class="d-none d-lg-inline">&nbsp;&nbsp;&nbsp;{{ firstname }} {{ lastname }} <i class="fa-solid fa-caret-down fa-fw"></i></span></a>
             <ul class="dropdown-menu dropdown-menu-end">
               <li><a href="{{ profile }}" class="dropdown-item"><i class="fa-solid fa-user-circle fa-fw"></i> {{ text_profile }}</a></li>
               <li><hr class="dropdown-divider"></li>
@@ -64,7 +63,7 @@
               {% endfor %}
             </ul>
           </li>
-          <li id="nav-logout" class="nav-item"><a href="{{ logout }}" class="nav-link"><i class="fa-solid fa-sign-out"></i> <span class="d-none d-md-inline">{{ text_logout }}</span></a></li>
+          <li id="nav-logout" class="nav-item"><a href="{{ logout }}" class="nav-link"><i class="fa-solid fa-sign-out"></i> <span class="d-none d-lg-inline">{{ text_logout }}</span></a></li>
         </ul>
       {% endif %}
     </div>

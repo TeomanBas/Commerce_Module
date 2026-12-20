@@ -301,4 +301,8 @@ $_['error_log_required'] = 'Hata günlüğü dosya adı zorunludur!';
 $_['error_log_invalid'] = 'Hata günlüğü dosya adı geçersiz!';
 $_['error_log_extension'] = 'Hata günlüğü dosyasının uzantısı .log olmalıdır!';
 
-$_['error_cm_base_currency'] = 'Temel para birimi yalnızca kontrollü fiyat ve veri geçişiyle değiştirilebilir.';
+$_['error_cm_base_currency'] = 'Ana para birimi değiştirilemedi. Yeni para birimi için önce geçerli bir kur tanımlayın ve dönüşümü onaylayın.';
+$_['error_cm_base_activity'] = 'Mevcut sipariş, sepet, finansal hareket, ek mağaza veya desteklenmeyen eklenti var. Ana para birimi için kontrollü veri geçişi gerekli.';
+$_['text_cm_base_change'] = 'Ana para birimi değişince katalog tutarları, geçerli kurlar ve yerleşik sabit tutarlar dönüştürülür. Bu işlem yalnızca sipariş, sepet ve finansal hareket yokken yapılabilir. Önce yedek alın ve mağazayı bakım moduna alın.';
+$_['text_cm_confirm_base'] = 'Tutarların yeni ana para birimine dönüştürülmesini onaylıyorum.';
+$_['error_cm_base_maintenance'] = 'Ana para birimini değiştirmeden önce bakım modunu etkinleştirip kaydedin.';

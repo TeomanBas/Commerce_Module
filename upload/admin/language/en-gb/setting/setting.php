@@ -309,4 +309,8 @@ $_['error_log_required']                  = 'Error Log Filename required!';
 $_['error_log_invalid']                   = 'Error Log Filename invalid!';
 $_['error_log_extension']                 = 'Error Log Filename extension needs to be .log!';
 
-$_['error_cm_base_currency'] = 'The base currency requires a reviewed price and data migration.';
+$_['error_cm_base_currency'] = 'Accounting currency could not be changed. Set a valid target rate and confirm conversion first.';
+$_['error_cm_base_activity'] = 'Orders, carts, financial activity, an additional store or an unsupported extension exist. A reviewed data migration is required.';
+$_['text_cm_base_change'] = 'Changing the accounting currency converts catalogue amounts, known rates and built-in fixed amounts. Only available before orders, carts or financial activity. Back up and enable maintenance mode first.';
+$_['text_cm_confirm_base'] = 'I confirm conversion to the new accounting currency.';
+$_['error_cm_base_maintenance'] = 'Enable and save maintenance mode before changing the accounting currency.';

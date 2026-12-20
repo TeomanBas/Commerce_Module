@@ -11,4 +11,3 @@ $_['text_download']      = 'Téléchargements';
 $_['text_logout']        = 'Déconnexion';
 $_['text_checkout']      = 'Paiement';
 
-$_['text_legal_notices'] = 'Mentions légales';

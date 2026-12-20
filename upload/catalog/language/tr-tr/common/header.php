@@ -11,4 +11,3 @@ $_['text_download'] = 'İndirilebilir Dosyalar';
 $_['text_logout'] = 'Çıkış Yap';
 $_['text_checkout'] = 'Ödeme';
 
-$_['text_legal_notices'] = 'Yasal bilgiler';

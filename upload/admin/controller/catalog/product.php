@@ -671,6 +671,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->load->model('localisation/language');
 
 		$data['languages'] = $this->model_localisation_language->getLanguages();
+		$data['cm_attribute_language_id'] = (int)$this->config->get('config_language_id');
 
 		if (!empty($product_info)) {
 			$data['product_description'] = $this->model_catalog_product->getDescriptions($product_id);

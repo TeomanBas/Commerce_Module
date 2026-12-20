@@ -117,6 +117,22 @@ final class CommerceRates {
 	}
 
 	/**
+	 * Reject an edit calculated against a base which changed while the request was running.
+	 *
+	 * @param DB     $db
+	 * @param string $base
+	 *
+	 * @return void
+	 */
+	public static function assertBase(DB $db, string $base): void {
+		$query = $db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_currency' FOR UPDATE");
+
+		if (!$query->num_rows || $query->row['value'] !== $base) {
+			throw new \RuntimeException('Accounting currency has changed.');
+		}
+	}
+
+	/**
 	 * @param DB                   $db
 	 * @param array<string, float> $rates       Base units per one source unit
 	 * @param string               $provider
@@ -139,6 +155,7 @@ final class CommerceRates {
 
 		try {
 			$rows = $db->query("SELECT code, cm_rate_mode FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+			self::assertBase($db, $base);
 
 			foreach ($rows->rows as $row) {
 				$code = $row['code'];
@@ -167,13 +184,15 @@ final class CommerceRates {
 					}
 				}
 
-				$checked = $provider === 'manual' ? '' : (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul')))->format('Y-m-d');
+				$now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul'));
+				$today = $now->format('Y-m-d');
+				$checked = $provider !== 'manual' && ($date === $today || (int)$now->format('N') >= 6) ? $today : '';
 				$db->query("UPDATE `" . DB_PREFIX . "currency` SET value = '" . $numeric . "', cm_rate_base = '" . $rate . "', cm_rate_checked = '" . $checked . "', date_modified = NOW() WHERE code = '" . $escaped . "'");
 
-				$history = $db->query("SELECT rate_id FROM `" . DB_PREFIX . "commerce_rate_history` WHERE code = '" . $escaped . "' AND provider = '" . $db->escape($provider) . "' AND rate_date = '" . $db->escape($date) . "' AND value = '" . $numeric . "' LIMIT 1");
+				$history = $db->query("SELECT rate_id FROM `" . DB_PREFIX . "commerce_rate_history` WHERE code = '" . $escaped . "' AND base_code = '" . $db->escape($base) . "' AND provider = '" . $db->escape($provider) . "' AND rate_date = '" . $db->escape($date) . "' AND value = '" . $numeric . "' LIMIT 1");
 
 				if (!$history->num_rows) {
-					$db->query("INSERT INTO `" . DB_PREFIX . "commerce_rate_history` SET code = '" . $escaped . "', value = '" . $numeric . "', provider = '" . $db->escape($provider) . "', rate_date = '" . $db->escape($date) . "', date_added = NOW()");
+					$db->query("INSERT INTO `" . DB_PREFIX . "commerce_rate_history` SET code = '" . $escaped . "', base_code = '" . $db->escape($base) . "', value = '" . $numeric . "', provider = '" . $db->escape($provider) . "', rate_date = '" . $db->escape($date) . "', date_added = NOW()");
 				}
 
 				$count++;

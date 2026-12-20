@@ -662,6 +662,14 @@
               </div>
             </div>
             <div id="tab-attribute" class="tab-pane">
+              <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+                <label for="attribute-language" class="form-label mb-0">{{ text_cm_attribute_language }}</label>
+                <select id="attribute-language" class="form-select w-auto">
+                  {% for language in languages %}
+                    <option value="{{ language.language_id }}"{% if language.language_id == cm_attribute_language_id %} selected{% endif %}>{{ language.name|e }}</option>
+                  {% endfor %}
+                </select>
+              </div>
               <div class="table-responsive">
                 <table id="product-attribute" class="table table-bordered table-hover">
                   <thead>
@@ -685,10 +693,7 @@
                         </td>
 
                         <td>{% for language in languages %}
-                            <div class="input-group mb-12">
-                              <div class="input-group-text"><img src="{{ language.image }}" title="{{ language.name }}"/></div>
-                              <textarea name="product_attribute[{{ attribute_row }}][product_attribute_description][{{ language.language_id }}][text]" rows="5" placeholder="{{ entry_text }}" id="input-text-{{ attribute_row }}-{{ language.language_id }}" class="form-control">{{ product_attribute.product_attribute_description[language.language_id] ? product_attribute.product_attribute_description[language.language_id].text }}</textarea>
-                            </div>
+                            <textarea name="product_attribute[{{ attribute_row }}][product_attribute_description][{{ language.language_id }}][text]" rows="2" placeholder="{{ entry_text }}" aria-label="{{ language.name|e('html_attr') }}" data-attribute-language="{{ language.language_id }}" id="input-text-{{ attribute_row }}-{{ language.language_id }}" class="form-control"{% if language.language_id != cm_attribute_language_id %} hidden{% endif %}>{{ product_attribute.product_attribute_description[language.language_id] ? product_attribute.product_attribute_description[language.language_id].text }}</textarea>
                           {% endfor %}</td>
                         <td class="text-end"><button type="button" onclick="$('#attribute-row-{{ attribute_row }}').remove();" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button></td>
                       </tr>
@@ -1546,6 +1551,13 @@ $('#product-attribute tr').each(function(index) {
     attributeautocomplete(index);
 });
 
+$('#attribute-language').on('change', function() {
+    const language = String(this.value);
+    $('#product-attribute [data-attribute-language]').each(function() {
+        this.hidden = this.dataset.attributeLanguage !== language;
+    });
+}).trigger('change');
+
 $('#button-attribute').on('click', function() {
     html = '<tr id="attribute-row-' + attribute_row + '">';
     html += '  <td>';
@@ -1555,10 +1567,7 @@ $('#button-attribute').on('click', function() {
     html += '  </td>';
     html += '  <td>';
   {% for language in languages %}
-    html += '<div class="input-group">';
-    html += '  <div class="input-group-text"><img src="{{ language.image }}" title="{{ language.name|escape('js') }}" /></div>';
-    html += '  <textarea name="product_attribute[' + attribute_row + '][product_attribute_description][{{ language.language_id }}][text]" rows="5" placeholder="{{ entry_text|escape('js') }}" id="input-text-' + attribute_row + '-{{ language.language_id }}" class="form-control"></textarea>';
-    html += '</div>';
+    html += '  <textarea name="product_attribute[' + attribute_row + '][product_attribute_description][{{ language.language_id }}][text]" rows="2" data-attribute-language="{{ language.language_id }}" aria-label="{{ language.name|e('html_attr')|escape('js') }}" placeholder="{{ entry_text|escape('js') }}" id="input-text-' + attribute_row + '-{{ language.language_id }}" class="form-control" hidden></textarea>';
   {% endfor %}
     html += '  </td>';
     html += '  <td class="text-end"><button type="button" onclick="$(\'#attribute-row-' + attribute_row + '\').remove();" data-bs-toggle="tooltip" title="{{ button_remove|escape('js') }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button></td>';
@@ -1567,6 +1576,7 @@ $('#button-attribute').on('click', function() {
     $('#product-attribute').append(html);
 
     attributeautocomplete(attribute_row);
+    $('#attribute-language').trigger('change');
 
     attribute_row++;
 });

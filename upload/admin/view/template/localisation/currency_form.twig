@@ -73,6 +73,7 @@
                 </select>
               </div>
               <div class="form-text">{{ help_cm_direct_rate }}</div>
+              <div id="rate-preview-status" class="form-text" role="status" aria-live="polite"></div>
             </div>
           </div>
           <div class="row mb-3">
@@ -90,4 +91,65 @@
     </div>
   </div>
 </div>
+<script type="text/javascript">
+(function() {
+    const mode = $('#input-rate-mode');
+    const rate = $('#input-value');
+    const quote = $('#input-quote-currency');
+    const status = $('#rate-preview-status');
+    let pending = null;
+    let sequence = 0;
+    let manualRate = rate.val();
+
+    function update(fetchRate) {
+        const auto = mode.val() !== 'manual';
+        const request = ++sequence;
+        if (pending) {
+            pending.abort();
+            pending = null;
+        }
+        rate.prop('readonly', auto);
+        quote.prop('disabled', auto);
+
+        if (!auto) {
+            if (fetchRate) rate.val(manualRate);
+            status.text('');
+            return;
+        }
+        quote.val('{{ base_currency|escape('js') }}');
+        if (!fetchRate) return;
+        rate.val('');
+        status.text('{{ text_cm_fetching|escape('js') }}');
+        pending = $.ajax({
+            url: 'index.php?route=localisation/currency.preview&user_token={{ user_token|escape('js') }}', type: 'post', dataType: 'json',
+            data: {mode: mode.val(), code: $('#input-code').val()},
+            success: function(json) {
+                if (request !== sequence) return;
+                if (json.error) {
+                    status.text(json.error);
+                } else {
+                    rate.val(json.rate);
+                    status.text(json.date + ' · ' + json.base);
+                }
+            },
+            error: function(xhr, state) {
+                if (request === sequence && state !== 'abort') status.text('{{ text_cm_pending|escape('js') }}');
+            }
+        });
+    }
+
+    rate.on('input', function() { if (mode.val() === 'manual') manualRate = this.value; });
+    mode.on('change', function() { update(true); });
+    $('#input-code').on('change', function() { if (mode.val() !== 'manual') update(true); });
+    $(document).ajaxSuccess(function(event, xhr, options, json) {
+        if (!options.url.includes('localisation/currency.save') || !json || !json.success || mode.val() === 'manual') return;
+        ++sequence;
+        if (pending) pending.abort();
+        rate.val(json.rate || '');
+        $('#input-status').prop('checked', Boolean(Number(json.status)));
+        status.text(json.pending ? '{{ text_cm_pending|escape('js') }}' : (json.date || '') + ' · {{ base_currency|escape('js') }}');
+    });
+    update(false);
+})();
+</script>
 {{ footer }}

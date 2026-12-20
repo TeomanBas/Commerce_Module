@@ -12,7 +12,4 @@ $_['text_homepage']          = 'Page d\'Accueil OpenCart';
 $_['text_support']           = 'Forum de Support';
 $_['text_documentation']     = 'Documentation';
 $_['text_logout']            = 'Déconnexion';
-
-$_['text_legal_notices'] = 'Mentions légales';
-
-$_['text_legal_notices'] = 'Mentions légales';
+$_['text_cm_menu'] = 'Afficher ou masquer le menu';

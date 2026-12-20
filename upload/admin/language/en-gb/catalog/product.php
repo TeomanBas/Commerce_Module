@@ -145,3 +145,4 @@ $_['entry_cm_currency'] = 'Currency';
 $_['text_cm_no_rate'] = 'No rate';
 $_['help_cm_price'] = 'Enter the tax-exclusive unit price and select its currency. Rates are managed in Currencies.';
 $_['error_cm_price'] = 'Enter a valid price and a currency with a valid rate.';
+$_['text_cm_attribute_language'] = 'Attribute language';

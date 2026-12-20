@@ -135,3 +135,4 @@ $_['entry_cm_currency'] = 'Para birimi';
 $_['text_cm_no_rate'] = 'Kur tanımlanmamış';
 $_['help_cm_price'] = 'KDV hariç birim fiyatı ve para birimini seçin. Kur, Para Birimleri ayarından alınır.';
 $_['error_cm_price'] = 'Geçerli bir fiyat ve kuru tanımlı para birimi seçin.';
+$_['text_cm_attribute_language'] = 'Özellik dili';
