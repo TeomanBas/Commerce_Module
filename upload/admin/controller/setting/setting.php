@@ -160,6 +160,8 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		$data['config_currency_engine'] = $this->config->get('config_currency_engine');
 		$data['config_currency_auto'] = $this->config->get('config_currency_auto');
+		[$data['config_currency_update_time'], $now] = \Opencart\System\Library\CommerceRates::schedule($this->db);
+		$data['currency_update_timezone'] = $now->getTimezone()->getName();
 
 		// Length Class
 		$this->load->model('localisation/length_class');
@@ -673,6 +675,10 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$json['error']['error_filename'] = $this->language->get('error_log_extension');
 		}
 
+		if (isset($this->request->post['config_currency_update_time']) && (!is_string($this->request->post['config_currency_update_time']) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $this->request->post['config_currency_update_time']))) {
+			$json['error']['currency_update_time'] = $this->language->get('error_cm_currency_update_time');
+		}
+
 		if (isset($json['error']) && !isset($json['error']['warning'])) {
 			$json['error']['warning'] = $this->language->get('error_warning');
 		}
@@ -708,8 +714,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 				$settings['config_currency'] = $base;
 				$settings['config_sale_currency'] = $sale;
 				$settings['config_tax'] = 1;
-				// The currency list owns the schedule; do not overwrite it from this form.
-				$settings['config_currency_update_time'] = $current['config_currency_update_time'] ?? '18:30';
+				$settings['config_currency_update_time'] = $this->request->post['config_currency_update_time'] ?? ($current['config_currency_update_time'] ?? '18:30');
 				$this->model_setting_setting->editSetting('config', $settings);
 				$this->db->query("COMMIT");
 				$json['success'] = $this->language->get('text_success');

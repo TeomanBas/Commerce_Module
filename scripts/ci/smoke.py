@@ -628,6 +628,16 @@ def check_commerce_cart(client, user_token):
             if valid:
                 require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency_update_time' AND value='{time}'") == 1,
                         "Schedule not persisted.")
+        settings_page = client.request(admin("setting/setting"))
+        require('id="input-currency-update-time"' in settings_page and 'Sabit hesaplama referansı:' not in settings_page,
+                "Schedule missing from store settings or internal reference exposed.")
+        require(save_settings(config_currency_update_time="25:00").get("error"), "Invalid setting schedule accepted.")
+        schedule_save = save_settings(config_currency_update_time="17:45", config_address="CI test address", config_email="ci@example.invalid")
+        require(schedule_save.get("success")
+                and scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency_update_time' AND value='17:45'") == 1
+                and 'value="17:45"' in client.request(admin("localisation/currency")),
+                "Store settings schedule not shared with currency list.")
+        require(save_settings(config_currency_update_time="18:30").get("success"), "Could not restore default time.")
         require(save_settings(config_currency="USD").get("error"), "Reference change was accepted.")
         require(save_settings(config_sale_currency="ZZZ").get("error"), "Invalid sale currency accepted.")
         result = save_settings(config_sale_currency="EUR", config_address="CI test address", config_email="ci@example.invalid")
@@ -652,6 +662,16 @@ def check_commerce_cart(client, user_token):
                 detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
                 require(unit in detail and symbol in detail and "form-currency" not in detail, "Product currency did not change: " + code)
                 if code == "USD":
+                    # Set only the fixture mode, retaining its deterministic stored reference rate.
+                    scalar("UPDATE cm_currency SET cm_rate_mode='tcmb_fx_sell', cm_rate_checked=DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR)) WHERE code='EUR'; SELECT 1")
+                    try:
+                        auto_form = client.request(admin("localisation/currency.form", currency_id=eur_id))
+                        require('name="value" value="2" data-reference-rate="20"' in auto_form
+                                and 'id="sale-quote-currency" class="input-group-text">USD</span>' in auto_form
+                                and '#rate-schedule' in auto_form,
+                                "Automatic quote field is not in the sale currency, or schedule link is missing.")
+                    finally:
+                        scalar("UPDATE cm_currency SET cm_rate_mode='manual', cm_rate_checked='' WHERE code='EUR'; SELECT 1")
                     reverse = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={eur_product_id}")
                     require("240,00" in reverse and "200,00" in reverse and "1 EUR = 2 USD" in unescape(reverse)
                             and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={eur_product_id} AND cm_price_currency='EUR' AND cm_price_amount=100 AND price=2000") == 1,

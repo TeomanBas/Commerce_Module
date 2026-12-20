@@ -77,3 +77,5 @@ $_['text_cm_cross_rates'] = 'Cross rates per unit';
 $_['text_cm_saved_rates'] = 'Saved selling calculation rates';
 $_['text_cm_preview_rates'] = 'Unsaved provider quote preview';
 $_['help_cm_cross_rates'] = 'Each target uses its own saved rate. The sale currency is highlighted; unavailable rates show —. A preview does not change selling prices until saved.';
+
+$_['help_cm_sale_rate'] = 'The automatic quote is the value of one unit in the selected sale currency. An unsaved quote is a preview only.';

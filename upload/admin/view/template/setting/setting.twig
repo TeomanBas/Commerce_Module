@@ -261,7 +261,6 @@
                         <option value="{{ currency.code }}"{% if currency.code == config_sale_currency %} selected{% elseif currency.value <= 0 or not currency.status %} disabled{% endif %}>{{ currency.title }} ({{ currency.code }})</option>
                       {% endfor %}
                     </select>
-                    <div class="form-text">{{ text_cm_reference }}: {{ config_currency }}</div>
                     <div class="form-text">{{ help_currency }}</div>
                   </div>
                 </div>
@@ -273,6 +272,14 @@
                       <input type="hidden" name="config_currency_auto" value="0"/> <input type="checkbox" name="config_currency_auto" value="1" id="input-currency-auto" class="form-check-input"{% if config_currency_auto %} checked{% endif %}/>
                     </div>
                     <div class="form-text">{{ help_currency_auto }}</div>
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <label for="input-currency-update-time" class="col-sm-2 col-form-label">{{ entry_cm_currency_update_time }}</label>
+                  <div class="col-sm-10">
+                    <input type="time" name="config_currency_update_time" id="input-currency-update-time" value="{{ config_currency_update_time|e('html_attr') }}" class="form-control" required/>
+                    <div class="form-text">{{ help_cm_currency_update_time }} ({{ currency_update_timezone|e }})</div>
+                    <div id="error-currency-update-time" class="invalid-feedback"></div>
                   </div>
                 </div>
               </fieldset>

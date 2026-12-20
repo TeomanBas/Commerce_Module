@@ -310,6 +310,10 @@ class Currency extends \Opencart\System\Engine\Controller {
 		$this->load->model('localisation/currency');
 		$all_currencies = $this->model_localisation_currency->getCurrencies();
 		$data['cross_rates'] = $this->crossRates($data['code'], (float)$data['value'], $all_currencies);
+		$data['display_rate'] = $data['cross_rates'][$data['sale_currency']] ?? '—';
+		[$data['update_time'], $now] = \Opencart\System\Library\CommerceRates::schedule($this->db);
+		$data['update_timezone'] = $now->getTimezone()->getName();
+		$data['schedule_page'] = $this->url->link('localisation/currency', 'user_token=' . $this->session->data['user_token']) . '#rate-schedule';
 		$data['rate_date'] = '';
 
 		if ($data['code']) {

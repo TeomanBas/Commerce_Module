@@ -309,3 +309,7 @@ $_['error_cm_base_maintenance'] = 'Ana para birimini değiştirmeden önce bakı
 
 $_['text_cm_reference'] = 'Sabit hesaplama referansı';
 $_['error_cm_sale_currency'] = 'Satış para birimi etkin olmalı ve geçerli bir kuru bulunmalıdır. Hesaplama referansı değiştirilemez.';
+
+$_['entry_cm_currency_update_time'] = 'Günlük kur güncelleme saati';
+$_['help_cm_currency_update_time'] = 'Otomatik kur güncellemeleri açıkken sistem bu saatten sonra günlük güncellemeyi yapar.';
+$_['error_cm_currency_update_time'] = 'Geçerli bir saat girin (SS:DD).';

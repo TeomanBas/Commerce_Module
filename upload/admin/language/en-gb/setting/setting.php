@@ -317,3 +317,7 @@ $_['error_cm_base_maintenance'] = 'Enable and save maintenance mode before chang
 
 $_['text_cm_reference'] = 'Fixed calculation reference';
 $_['error_cm_sale_currency'] = 'The sale currency must be enabled with a valid rate. The calculation reference cannot be changed.';
+
+$_['entry_cm_currency_update_time'] = 'Daily currency refresh time';
+$_['help_cm_currency_update_time'] = 'When automatic currency refresh is enabled, the system performs the daily refresh after this time.';
+$_['error_cm_currency_update_time'] = 'Enter a valid time (HH:MM).';

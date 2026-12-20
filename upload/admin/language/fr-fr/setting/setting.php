@@ -317,3 +317,7 @@ $_['error_cm_base_maintenance'] = 'Activer et enregistrer le mode maintenance av
 
 $_['text_cm_reference'] = 'Référence de calcul fixe';
 $_['error_cm_sale_currency'] = 'La devise de vente doit être active avec un taux valide. La référence de calcul ne peut pas être modifiée.';
+
+$_['entry_cm_currency_update_time'] = 'Heure quotidienne de mise à jour des taux';
+$_['help_cm_currency_update_time'] = 'Lorsque la mise à jour automatique est active, la mise à jour quotidienne a lieu après cette heure.';
+$_['error_cm_currency_update_time'] = 'Saisissez une heure valide (HH:MM).';
