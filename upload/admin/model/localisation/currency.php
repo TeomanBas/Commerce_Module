@@ -68,6 +68,17 @@ class Currency extends \Opencart\System\Engine\Model {
 	 * $this->model_localisation_currency->editCurrency($currency_id, $currency_data);
 	 */
 	public function editCurrency(int $currency_id, array $data): void {
+		if ((float)$data['value'] > 0) {
+			\Opencart\System\Library\CommerceRates::apply($this->db, [(string)$data['code'] => (float)$data['value']], 'manual', date('Y-m-d'), $this->config->get('config_currency'));
+			$this->cache->delete('product');
+		} else {
+			$used = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE `cm_price_currency` = '" . $this->db->escape((string)$data['code']) . "'");
+
+			if ($used->row['total']) {
+				throw new \RuntimeException('Currency has source prices.');
+			}
+		}
+
 		$this->db->query("UPDATE `" . DB_PREFIX . "currency` SET `title` = '" . $this->db->escape((string)$data['title']) . "', `code` = '" . $this->db->escape((string)$data['code']) . "', `symbol_left` = '" . $this->db->escape((string)$data['symbol_left']) . "', `symbol_right` = '" . $this->db->escape((string)$data['symbol_right']) . "', `decimal_place` = '" . (int)$data['decimal_place'] . "', `value` = '" . (float)$data['value'] . "', `status` = '" . (bool)($data['status'] ?? 0) . "', `date_modified` = NOW() WHERE `currency_id` = '" . (int)$currency_id . "'");
 
 		$this->cache->delete('currency');

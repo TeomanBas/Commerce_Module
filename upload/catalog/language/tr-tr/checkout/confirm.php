@@ -10,3 +10,9 @@ $_['column_product'] = 'Ürün';
 $_['column_quantity'] = 'Adet';
 $_['column_price'] = 'Birim Fiyat';
 $_['column_total'] = 'Toplam';
+
+// Commerce
+$_['column_cm_unit'] = 'Birim fiyat (KDV hariç)';
+$_['column_cm_net'] = 'Ara toplam (KDV hariç)';
+$_['column_cm_tax'] = 'KDV toplamı';
+$_['column_cm_gross'] = 'KDV dahil toplam';

@@ -28,3 +28,10 @@ $_['text_update_service'] = 'Güncelleme Hizmeti';
 $_['text_update_pending'] = 'Kullanılamıyor';
 $_['text_update_notice'] = 'Eski uygulama yükseltmeleri devre dışıdır. Bağımsız güncelleme hizmeti yapılandırıldığında kullanılabilir olacaktır.';
 $_['error_updater_disabled'] = 'Uygulama güncellemeleri şu anda devre dışıdır.';
+
+// Commerce release verification
+$_['text_cm_release_pending'] = 'İmzalı paket bekleniyor';
+$_['text_cm_release_invalid'] = 'İmza veya paket geçersiz';
+$_['text_cm_release_available'] = 'Doğrulanmış güncelleme hazır';
+$_['text_cm_release_current'] = 'Yeni sürüm yok';
+$_['text_cm_release_notice'] = 'Yetkili operatörün GitHub Release paketini ve imzasını güvenli depolamaya yerleştirmesi gerekir. Kurulum, yedek ve migration kontrolüyle operatör tarafından yapılır. Web üzerinden dosya yazılmaz.';

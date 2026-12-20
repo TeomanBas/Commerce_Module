@@ -26,6 +26,18 @@
             </div>
           </div>
           <div class="row mb-3">
+            <label for="input-cm-role" class="col-sm-2 col-form-label">{{ text_cm_role }}</label>
+            <div class="col-sm-10">
+              <select id="input-cm-role" class="form-select">
+                <option value="">{{ text_cm_role_custom }}</option>
+                <option value="catalog">{{ text_cm_role_catalog }}</option>
+                <option value="sales">{{ text_cm_role_sales }}</option>
+                <option value="read">{{ text_cm_role_read }}</option>
+              </select>
+              <div class="form-text">{{ help_cm_role }}</div>
+            </div>
+          </div>
+          <div class="row mb-3">
             <label class="col-sm-2 col-form-label">{{ entry_permission }}</label>
             <div class="col-sm-10">
               <div id="user-group-permission" class="form-control" style="height: 250px; overflow: auto;">
@@ -99,4 +111,16 @@ $('table tbody label').on('click', function() {
     $(this).parent().parent().find(':checkbox').prop('checked', !checked);
 });
 //--></script>
+<script>
+$('#input-cm-role').on('change', function() {
+    const role = this.value;
+    if (!role) return;
+    const routes = role === 'catalog' ? ['catalog/product', 'catalog/category', 'catalog/manufacturer', 'catalog/attribute', 'catalog/attribute_group', 'catalog/option', 'catalog/filter', 'catalog/filter_group', 'localisation/tax_class', 'localisation/currency'] : ['sale/order', 'sale/return', 'customer/customer', 'report/report', 'report/statistics'];
+    $('input[name^="permission["]').each(function() {
+        const allowed = routes.includes(this.value);
+        const write = this.name.startsWith('permission[modify]');
+        this.checked = allowed && (!write || (role === 'catalog' && this.value.startsWith('catalog/')) || (role === 'sales' && this.value.startsWith('sale/')));
+    });
+});
+</script>
 {{ footer }}

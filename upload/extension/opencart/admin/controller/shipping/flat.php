@@ -37,6 +37,7 @@ class Flat extends \Opencart\System\Engine\Controller {
 		$data['back'] = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=shipping');
 
 		$data['shipping_flat_cost'] = $this->config->get('shipping_flat_cost');
+		$data['shipping_flat_free_minimum'] = $this->config->get('shipping_flat_free_minimum') ?: '0';
 
 		// Tax Class
 		$this->load->model('localisation/tax_class');
@@ -74,6 +75,15 @@ class Flat extends \Opencart\System\Engine\Controller {
 
 		if (!$this->user->hasPermission('modify', 'extension/opencart/shipping/flat')) {
 			$json['error'] = $this->language->get('error_permission');
+		}
+
+		if (!$json) {
+			try {
+				$this->request->post['shipping_flat_cost'] = \Opencart\System\Library\CommercePrice::amount($this->request->post['shipping_flat_cost'] ?? '');
+				$this->request->post['shipping_flat_free_minimum'] = \Opencart\System\Library\CommercePrice::amount($this->request->post['shipping_flat_free_minimum'] ?? '0');
+			} catch (\InvalidArgumentException $e) {
+				$json['error'] = $this->language->get('error_cm_shipping');
+			}
 		}
 
 		if (!$json) {

@@ -35,6 +35,7 @@ jobs:
           python3 -m py_compile scripts/ci/smoke.py
           python3 scripts/ci/lint.py
           php scripts/ci/check-product.php
+          php scripts/ci/check-commerce.php
           php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit
         run: |
@@ -67,6 +68,11 @@ jobs:
           bash scripts/dev/check.sh
       - name: Test installer, store, admin, and access rules
         run: python3 scripts/ci/smoke.py --mode ${{ matrix.mode }}
+      - name: Verify commerce schema and rates
+        run: |
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
+          docker compose exec -T web php < scripts/ci/check-commerce-db.php
       - name: Verify persistence
         run: |
           docker compose down

@@ -572,13 +572,6 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 				];
 			}
 
-			if ($this->user->hasPermission('access', 'localisation/currency')) {
-				$localisation[] = [
-					'name'     => $this->language->get('text_currency'),
-					'href'     => $this->url->link('localisation/currency', 'user_token=' . $this->session->data['user_token']),
-					'children' => []
-				];
-			}
 
 			if ($this->user->hasPermission('access', 'localisation/stock_status')) {
 				$localisation[] = [
@@ -663,32 +656,6 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 				];
 			}
 
-			// Tax
-			$tax = [];
-
-			if ($this->user->hasPermission('access', 'localisation/tax_class')) {
-				$tax[] = [
-					'name'     => $this->language->get('text_tax_class'),
-					'href'     => $this->url->link('localisation/tax_class', 'user_token=' . $this->session->data['user_token']),
-					'children' => []
-				];
-			}
-
-			if ($this->user->hasPermission('access', 'localisation/tax_rate')) {
-				$tax[] = [
-					'name'     => $this->language->get('text_tax_rate'),
-					'href'     => $this->url->link('localisation/tax_rate', 'user_token=' . $this->session->data['user_token']),
-					'children' => []
-				];
-			}
-
-			if ($tax) {
-				$localisation[] = [
-					'name'     => $this->language->get('text_tax'),
-					'href'     => '',
-					'children' => $tax
-				];
-			}
 
 			if ($this->user->hasPermission('access', 'localisation/length_class')) {
 				$localisation[] = [
@@ -808,6 +775,61 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'name'     => $this->language->get('text_reports'),
 					'href'     => '',
 					'children' => $report
+				];
+			}
+
+			$finance = [];
+
+			if ($this->user->hasPermission('access', 'localisation/currency')) {
+				$finance[] = [
+					'name'     => $this->language->get('text_currency'),
+					'href'     => $this->url->link('localisation/currency', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
+			}
+
+			// Tax
+			$tax = [];
+
+			if ($this->user->hasPermission('access', 'localisation/tax_class')) {
+				$tax[] = [
+					'name'     => $this->language->get('text_tax_class'),
+					'href'     => $this->url->link('localisation/tax_class', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
+			}
+
+			if ($this->user->hasPermission('access', 'localisation/tax_rate')) {
+				$tax[] = [
+					'name'     => $this->language->get('text_tax_rate'),
+					'href'     => $this->url->link('localisation/tax_rate', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
+			}
+
+			if ($tax) {
+				$finance[] = [
+					'name'     => $this->language->get('text_tax'),
+					'href'     => '',
+					'children' => $tax
+				];
+			}
+
+			if ($this->user->hasPermission('access', 'extension/opencart/shipping/flat')) {
+				$finance[] = [
+					'name'     => $this->language->get('text_cm_shipping'),
+					'href'     => $this->url->link('extension/opencart/shipping/flat', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
+			}
+
+			if ($finance) {
+				$data['menus'][] = [
+					'id'       => 'menu-commerce-finance',
+					'icon'     => 'fas fa-calculator',
+					'name'     => $this->language->get('text_cm_finance'),
+					'href'     => '',
+					'children' => $finance
 				];
 			}
 

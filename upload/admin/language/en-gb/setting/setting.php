@@ -308,3 +308,5 @@ $_['error_mime']                          = 'PHP uploads are not allowed!';
 $_['error_log_required']                  = 'Error Log Filename required!';
 $_['error_log_invalid']                   = 'Error Log Filename invalid!';
 $_['error_log_extension']                 = 'Error Log Filename extension needs to be .log!';
+
+$_['error_cm_base_currency'] = 'The base currency requires a reviewed price and data migration.';

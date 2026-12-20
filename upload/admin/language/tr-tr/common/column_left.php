@@ -83,3 +83,7 @@ $_['text_zone'] = 'Bölgeler';
 $_['text_complete_status'] = 'Tamamlanan Siparişler';
 $_['text_processing_status'] = 'İşlenen Siparişler';
 $_['text_other_status'] = 'Diğer Durumlar';
+
+// Commerce
+$_['text_cm_finance'] = 'Fiyat ve vergiler';
+$_['text_cm_shipping'] = 'Kargo ayarları';

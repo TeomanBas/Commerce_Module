@@ -38,3 +38,7 @@ $_['error_code']           = 'Currency Code must contain 3 characters!';
 $_['error_default']        = 'Warning: This currency cannot be deleted as it is currently assigned as the default store currency!';
 $_['error_store']          = 'Warning: This currency cannot be deleted as it is currently assigned to %s stores!';
 $_['error_order']          = 'Warning: This currency cannot be deleted as it is currently assigned to %s orders!';
+
+// Commerce
+$_['error_cm_rate'] = 'Invalid or unavailable exchange rate. Last valid values are retained.';
+$_['text_cm_base_rate'] = 'Base amount per unit';

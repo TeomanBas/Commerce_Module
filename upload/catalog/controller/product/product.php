@@ -339,6 +339,8 @@ class Product extends \Opencart\System\Engine\Controller {
 				$data['special'] = false;
 			}
 
+			$data['cm_tax_included'] = (bool)$this->config->get('config_tax');
+
 			if ($this->config->get('config_tax')) {
 				$data['tax'] = $this->currency->format((float)$product_info['special'] ? $product_info['special'] : $product_info['price'], $this->session->data['currency']);
 			} else {

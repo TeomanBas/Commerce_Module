@@ -215,7 +215,7 @@
               <fieldset>
                 <legend>{{ text_price }}</legend>
                 <div class="row mb-3">
-                  <label for="input-price" class="col-sm-2 col-form-label">{{ entry_price }}</label>
+                  <label for="input-price" class="col-sm-2 col-form-label">{{ entry_price }} ({{ cm_base_currency }})</label>
                   <div class="col-sm-10">
                     <div class="input-group">
                       <input type="text" name="price" value="{{ price }}" placeholder="{{ entry_price }}" id="input-price" class="form-control"/>
@@ -229,6 +229,32 @@
                     </div>
                   </div>
                 </div>
+                {% if not master_id %}
+                  <div class="row mb-3">
+                    <label for="input-cm-foreign-price" class="col-sm-2 col-form-label">{{ entry_cm_foreign_price }}</label>
+                    <div class="col-sm-10">
+                      <div class="input-group">
+                        <input type="text" name="cm_foreign_price" id="input-cm-foreign-price" value="{{ cm_foreign_price }}" class="form-control"/>
+                        <select name="cm_foreign_currency" class="form-select" aria-label="{{ entry_cm_currency }}">
+                          {% for currency in cm_currencies %}
+                            <option value="{{ currency.code }}"{% if currency.code == cm_foreign_currency %} selected{% endif %}>{{ currency.code }}{% if currency.value <= 0 %} — {{ text_cm_no_rate }}{% endif %}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="form-text">{{ help_cm_price }}</div>
+                    </div>
+                  </div>
+                  <div class="row mb-3">
+                    <label for="input-cm-inclusive" class="col-sm-2 col-form-label">{{ entry_cm_tax_mode }}</label>
+                    <div class="col-sm-10">
+                      <select name="cm_price_inclusive" id="input-cm-inclusive" class="form-select">
+                        <option value="0"{% if not cm_price_inclusive %} selected{% endif %}>{{ text_cm_tax_exclusive }}</option>
+                        <option value="1"{% if cm_price_inclusive %} selected{% endif %}>{{ text_cm_tax_inclusive }}</option>
+                      </select>
+                      <div class="form-text">{{ text_cm_calculated }}: {{ cm_calculated_price }} {{ cm_base_currency }}</div>
+                    </div>
+                  </div>
+                {% endif %}
                 <div class="row mb-3">
                   <label for="input-tax-class" class="col-sm-2 col-form-label">{{ entry_tax_class }}</label>
                   <div class="col-sm-10">

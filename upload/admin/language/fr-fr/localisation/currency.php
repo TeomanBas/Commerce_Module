@@ -38,3 +38,7 @@ $_['error_code']           = 'Le code de la devise doit contenir 3 caractères!'
 $_['error_default']        = 'Attention: Cette devise ne peut pas être supprimée car elle est actuellement définie comme la devise par défaut de la boutique!';
 $_['error_store']          = 'Attention: Cette devise ne peut pas être supprimée car elle est actuellement attribuée à %s boutiques!';
 $_['error_order']          = 'Attention: Cette devise ne peut pas être supprimée car elle est actuellement attribuée à %s commandes!';
+
+// Commerce
+$_['error_cm_rate'] = 'Taux invalide ou indisponible. Les dernières valeurs valides sont conservées.';
+$_['text_cm_base_rate'] = 'Montant de base par unité';

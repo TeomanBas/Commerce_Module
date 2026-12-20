@@ -352,6 +352,21 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 			$json['error']['name'] = $this->language->get('error_name');
 		}
 
+		if ((int)$post_info['user_group_id'] === 1) {
+			$json['error']['warning'] = $this->language->get('error_cm_role');
+		}
+
+		$access = (array)($post_info['permission']['access'] ?? []);
+		$modify = (array)($post_info['permission']['modify'] ?? []);
+
+		foreach (['access' => $access, 'modify' => $modify] as $type => $routes) {
+			foreach ($routes as $route) {
+				if (!is_string($route) || !$this->user->hasPermission($type, $route) || ($type == 'modify' && !in_array($route, $access, true))) {
+					$json['error']['warning'] = $this->language->get('error_cm_role');
+				}
+			}
+		}
+
 		if (!$json) {
 			// User Group
 			$this->load->model('user/user_group');
@@ -392,6 +407,10 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 		$this->load->model('user/user');
 
 		foreach ($selected as $user_group_id) {
+			if ((int)$user_group_id === 1) {
+				$json['error'] = $this->language->get('error_cm_role');
+			}
+
 			$user_total = $this->model_user_user->getTotalUsersByGroupId($user_group_id);
 
 			if ($user_total) {

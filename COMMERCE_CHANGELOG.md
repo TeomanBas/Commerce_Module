@@ -25,3 +25,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-001: Teknik README, AGENTS.md, mimari, geliştirme, yol haritası, test, güvenlik ve bağımsız yama politikaları.
 - ADR-001: Bağımsız kurulum ve seçili manuel yama modeli.
 - Uygulama çalışma kodu ve veritabanı henüz değiştirilmedi; ilk sürüm yayımlanmadı.
+
+## CM-007–010 (unreleased)
+- Source currency and gross/net pricing, rate history, checkout line tax and order-source snapshots.
+- TCMB/ECB refresh, display preference, free shipping threshold, role templates, and finance menu.
+- Additive CLI schema migration and staged signed release verification; no automatic install.

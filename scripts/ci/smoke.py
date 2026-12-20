@@ -363,15 +363,15 @@ def check_turkey_market():
         "config_currency_auto": "0", "config_length_class_id": "1",
         "config_weight_class_id": "1", "config_address_format_id": "2",
         "config_logo": "", "config_icon": "", "config_name": "Mağazam",
-        "config_currency_engine": "ecb",
+        "config_currency_engine": "tcmb",
     }.items():
         require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND code='config' "
                        "AND `key`='" + key + "' AND value='" + value + "'") == 1,
                 f"Wrong Turkey market default: {key}")
     require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
                    "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
-    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code<>'TRY'") == 0,
-            "Unreviewed exchange rate was seeded.")
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code IN ('USD','EUR') AND value=0 AND status=0") == 2,
+            "Currencies without confirmed rates must be inactive.")
     require(scalar("SELECT COUNT(*) FROM cm_country WHERE country_id=215 AND address_format_id=2 "
                    "AND postcode_required=1") == 1, "Turkey address format missing.")
     require(scalar("SELECT COUNT(*) FROM cm_zone_to_geo_zone WHERE country_id=215 AND zone_id=0") == 2,

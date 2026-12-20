@@ -157,6 +157,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 			}
 		}
 
+		$data['currency_engines'][] = ['text' => 'TCMB', 'value' => 'tcmb'];
 		$data['config_currency_engine'] = $this->config->get('config_currency_engine');
 		$data['config_currency_auto'] = $this->config->get('config_currency_auto');
 
@@ -506,6 +507,10 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		if (!$this->user->hasPermission('modify', 'setting/setting')) {
 			$json['error']['warning'] = $this->language->get('error_permission');
+		}
+
+		if (isset($this->request->post['config_currency']) && $this->request->post['config_currency'] !== $this->config->get('config_currency')) {
+			$json['error']['warning'] = $this->language->get('error_cm_base_currency');
 		}
 
 		if (!$this->request->post['config_name']) {

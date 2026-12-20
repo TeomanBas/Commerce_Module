@@ -83,3 +83,7 @@ $_['text_zone']                = 'Zones';
 $_['text_complete_status']     = 'Orders Completed';
 $_['text_processing_status']   = 'Orders Processing';
 $_['text_other_status']        = 'Other Statuses';
+
+// Commerce
+$_['text_cm_finance'] = 'Pricing and tax';
+$_['text_cm_shipping'] = 'Shipping settings';

@@ -32,3 +32,7 @@ $_['entry_rating']               = 'Évaluation';
 $_['tab_description']            = 'Description';
 $_['tab_attribute']              = 'Spécifications';
 $_['tab_review']                 = 'Avis (%s)';
+
+// Commerce
+$_['text_cm_tax_inclusive'] = 'Taxes comprises';
+$_['text_cm_tax_exclusive'] = 'Hors taxes';

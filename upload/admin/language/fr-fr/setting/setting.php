@@ -308,3 +308,5 @@ $_['error_mime']                          = 'Les téléchargements PHP ne sont p
 $_['error_log_required']                  = 'Le nom du fichier journal des erreurs est requis!';
 $_['error_log_invalid']                   = 'Le nom du fichier journal des erreurs est invalide!';
 $_['error_log_extension']                 = 'L\'extension du fichier journal des erreurs doit être .log!';
+
+$_['error_cm_base_currency'] = 'La devise de base exige une migration contrôlée des prix et données.';

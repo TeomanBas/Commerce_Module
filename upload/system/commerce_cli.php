@@ -1,0 +1,96 @@
+<?php
+// CLI-only maintenance. Never execute a migration or refresh through HTTP.
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
+require dirname(__DIR__) . '/config.php';
+require DIR_SYSTEM . 'library/db.php';
+require DIR_SYSTEM . 'library/db/mysqli.php';
+require DIR_SYSTEM . 'library/commerce_price.php';
+require DIR_SYSTEM . 'library/commerce_rates.php';
+
+use Opencart\System\Library\DB;
+use Opencart\System\Library\CommerceRates;
+
+if (!defined('DB_PREFIX') || !preg_match('/^[a-z0-9_]*$/D', DB_PREFIX) || DB_DRIVER !== 'mysqli') {
+	fwrite(STDERR, "A configured MySQL/MariaDB installation is required.\n");
+	exit(1);
+}
+
+try {
+	$db = new DB(DB_DRIVER, DB_HOSTNAME, DB_USERNAME, DB_PASSWORD, DB_DATABASE, DB_PORT, defined('DB_SSL_KEY') ? DB_SSL_KEY : '', defined('DB_SSL_CERT') ? DB_SSL_CERT : '', defined('DB_SSL_CA') ? DB_SSL_CA : '');
+
+	if (($argv[1] ?? '') === 'migrate') {
+		if (($argv[2] ?? '') !== '--backup-confirmed') {
+			throw new RuntimeException('Back up the database and stop application traffic first.');
+		}
+
+		$lock = $db->query("SELECT GET_LOCK(CONCAT('cm7:', MD5(DATABASE())), 10) AS acquired");
+
+		if (!(int)$lock->row['acquired']) {
+			throw new RuntimeException('Migration already running.');
+		}
+
+		try {
+			$fields = [
+				'cm_price_currency' => "VARCHAR(3) NOT NULL DEFAULT ''",
+				'cm_price_amount' => "DECIMAL(15,4) NOT NULL DEFAULT '0.0000'",
+				'cm_price_inclusive' => "TINYINT(1) NOT NULL DEFAULT '0'",
+				'cm_price_tax_rate' => "DECIMAL(7,4) NOT NULL DEFAULT '0.0000'",
+				'cm_price_rate' => "DECIMAL(20,8) NOT NULL DEFAULT '1.00000000'"
+			];
+
+			foreach (['product', 'order_product'] as $table) {
+				foreach ($fields as $name => $definition) {
+					$existing = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . DB_PREFIX . $table . "' AND COLUMN_NAME = '" . $name . "'");
+
+					if (!$existing->num_rows) {
+						$db->query("ALTER TABLE `" . DB_PREFIX . $table . "` ADD COLUMN `" . $name . "` " . $definition);
+					}
+				}
+			}
+
+			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_rate_history` (`rate_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `code` VARCHAR(3), `value` DECIMAL(15,8), `provider` VARCHAR(16), `rate_date` DATE, `date_added` DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+			foreach (['USD' => 'US Dollar', 'EUR' => 'Euro'] as $code => $title) {
+				$existing = $db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE code = '" . $code . "'");
+
+				if (!$existing->num_rows) {
+					$db->query("INSERT INTO `" . DB_PREFIX . "currency` SET title = '" . $title . "', code = '" . $code . "', symbol_left = '" . ($code === 'USD' ? '$' : '€') . "', symbol_right = '', decimal_place = 2, value = 0, status = 0, date_modified = NOW()");
+				}
+			}
+		} finally {
+			$db->query("SELECT RELEASE_LOCK(CONCAT('cm7:', MD5(DATABASE())))");
+		}
+
+		echo "Commerce schema ready; existing prices and orders preserved.\n";
+	} elseif (($argv[1] ?? '') === 'rates') {
+		$settings = $db->query("SELECT `key`, `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` IN ('config_currency', 'config_currency_engine', 'config_currency_auto')");
+		$config = array_column($settings->rows, 'value', 'key');
+
+		if (empty($config['config_currency_auto'])) {
+			echo "Automatic refresh disabled.\n";
+			exit;
+		}
+
+		$batch = CommerceRates::fetch($config['config_currency_engine'], $config['config_currency']);
+		$count = CommerceRates::apply($db, $batch['rates'], $config['config_currency_engine'], $batch['date'], $config['config_currency']);
+
+		// Clear only local file-cache keys, not sessions or other storage.
+		foreach (glob(DIR_STORAGE . 'cache/cache.{currency,product}.*', GLOB_BRACE) ?: [] as $file) {
+			if (is_file($file)) {
+				unlink($file);
+			}
+		}
+
+		echo "Validated rates updated: " . $count . "\n";
+	} else {
+		throw new RuntimeException('Use migrate --backup-confirmed or rates.');
+	}
+} catch (Throwable $error) {
+	// Do not print configuration, provider response or SQL.
+	fwrite(STDERR, "Commerce maintenance failed. Check arguments, backup, database, and rate availability.\n");
+	exit(1);
+}

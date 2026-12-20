@@ -139,3 +139,14 @@ $_['error_keyword_exists']       = 'SEO URL must be unique!';
 $_['error_keyword_character']    = 'Keyword can only use characters a-z, 0-9, - and _!';
 $_['error_required']             = '%s required!';
 $_['error_option_value']         = 'Option values required for %s!';
+
+// Commerce pricing
+$_['entry_cm_foreign_price'] = 'Foreign price';
+$_['entry_cm_currency'] = 'Currency';
+$_['text_cm_no_rate'] = 'No rate';
+$_['help_cm_price'] = 'Base-currency price takes precedence (including zero); leave empty to use the foreign price.';
+$_['entry_cm_tax_mode'] = 'Entered price';
+$_['text_cm_tax_exclusive'] = 'Tax exclusive';
+$_['text_cm_tax_inclusive'] = 'Tax inclusive';
+$_['text_cm_calculated'] = 'Last calculated net price';
+$_['error_cm_price'] = 'Check the price, valid rate and tax class. Inclusive entry requires one percentage tax.';

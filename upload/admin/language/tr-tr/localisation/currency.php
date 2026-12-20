@@ -28,3 +28,7 @@ $_['error_code'] = 'Para birimi kodu 3 karakter içermelidir!';
 $_['error_default'] = 'Uyarı: Bu para birimi varsayılan mağaza para birimi olarak atandığı için silinemez!';
 $_['error_store'] = 'Uyarı: Bu para birimi %s mağazaya atandığı için silinemez!';
 $_['error_order'] = 'Uyarı: Bu para birimi %s siparişte kullanıldığı için silinemez!';
+
+// Commerce
+$_['error_cm_rate'] = 'Kur geçersiz veya güncellenemedi. Son geçerli değerler korunur.';
+$_['text_cm_base_rate'] = '1 birim karşılığı';

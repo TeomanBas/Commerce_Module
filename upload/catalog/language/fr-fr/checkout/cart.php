@@ -36,3 +36,9 @@ $_['error_required']             = '%s requis!';
 $_['error_regex']                = '%s n\'est pas une entrée valide!';
 $_['error_product']              = 'Attention: Le produit est introuvable!';
 $_['error_subscription']         = 'Veuillez sélectionner un plan d\'abonnement!';
+
+// Commerce
+$_['column_cm_unit'] = 'Prix unitaire HT';
+$_['column_cm_net'] = 'Sous-total HT';
+$_['column_cm_tax'] = 'Total des taxes';
+$_['column_cm_gross'] = 'Total TTC';

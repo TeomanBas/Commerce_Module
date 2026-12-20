@@ -300,3 +300,5 @@ $_['error_mime'] = 'PHP dosyalarının yüklenmesine izin verilmez!';
 $_['error_log_required'] = 'Hata günlüğü dosya adı zorunludur!';
 $_['error_log_invalid'] = 'Hata günlüğü dosya adı geçersiz!';
 $_['error_log_extension'] = 'Hata günlüğü dosyasının uzantısı .log olmalıdır!';
+
+$_['error_cm_base_currency'] = 'Temel para birimi yalnızca kontrollü fiyat ve veri geçişiyle değiştirilebilir.';

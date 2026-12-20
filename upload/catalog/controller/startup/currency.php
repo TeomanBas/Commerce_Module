@@ -19,34 +19,19 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$currencies = $this->model_localisation_currency->getCurrencies();
 
-		if (isset($this->session->data['currency'])) {
-			$code = $this->session->data['currency'];
+		$base = $this->config->get('config_currency');
+		$code = $this->session->data['display_currency'] ?? $this->request->cookie['currency'] ?? $base;
+
+		if (!is_string($code) || !isset($currencies[$code]) || (float)$currencies[$code]['value'] <= 0) {
+			$code = $base;
 		}
 
-		if (isset($this->request->cookie['currency']) && !array_key_exists($code, $currencies)) {
-			$code = $this->request->cookie['currency'];
-		}
+		$this->session->data['display_currency'] = $code;
 
-		if (!array_key_exists($code, $currencies)) {
-			$code = $this->config->get('config_currency');
-		}
+		$route = (string)($this->request->get['route'] ?? '');
+		$checkout = str_starts_with($route, 'checkout/') || (str_starts_with($route, 'extension/') && str_contains($route, '/payment/'));
 
-		if (!isset($this->session->data['currency']) || $this->session->data['currency'] != $code) {
-			$this->session->data['currency'] = $code;
-		}
-
-		// Set a new currency cookie if the code does not match the current one
-		if (!isset($this->request->cookie['currency']) || $this->request->cookie['currency'] != $code) {
-			$option = [
-				'expires'  => time() + 60 * 60 * 24 * 30,
-				'path'     => $this->config->get('session_path'),
-				'secure'   => $this->request->server['HTTPS'],
-				'httponly' => true,
-				'samesite' => 'Lax'
-			];
-
-			setcookie('currency', $code, $option);
-		}
+		$this->session->data['currency'] = $checkout ? $base : $code;
 
 		$this->registry->set('currency', new \Opencart\System\Library\Cart\Currency($this->registry));
 	}

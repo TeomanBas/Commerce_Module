@@ -28,3 +28,7 @@ $_['entry_rating'] = 'Puan';
 $_['tab_description'] = 'Açıklama';
 $_['tab_attribute'] = 'Teknik Özellikler';
 $_['tab_review'] = 'Değerlendirmeler (%s)';
+
+// Commerce
+$_['text_cm_tax_inclusive'] = 'KDV dahil';
+$_['text_cm_tax_exclusive'] = 'KDV hariç';

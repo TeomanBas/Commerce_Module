@@ -18,13 +18,19 @@ class Currency extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function index(int $cron_id, string $code, string $cycle, string $date_added, string $date_modified): void {
-		// Extension
-		$this->load->model('setting/extension');
+		if (!$this->config->get('config_currency_auto')) {
+			return;
+		}
 
-		$extension_info = $this->model_setting_extension->getExtensionByCode('currency', $this->config->get('config_currency_engine'));
-
-		if ($extension_info) {
-			$this->load->controller('extension/' . $extension_info['extension'] . '/currency/' . $extension_info['code'] . '.currency', $this->config->get('config_currency'));
+		try {
+			$provider = $this->config->get('config_currency_engine');
+			$base = $this->config->get('config_currency');
+			$batch = \Opencart\System\Library\CommerceRates::fetch($provider, $base);
+			\Opencart\System\Library\CommerceRates::apply($this->db, $batch['rates'], $provider, $batch['date'], $base);
+			$this->cache->delete('currency');
+			$this->cache->delete('product');
+		} catch (\Throwable $e) {
+			$this->log->write('Currency refresh failed: ' . get_class($e));
 		}
 	}
 }

@@ -111,6 +111,7 @@ class Cart extends \Opencart\System\Engine\Controller {
 		$this->load->model('tool/upload');
 
 		// Cart
+		$data['show_cm_prices'] = $price_status;
 		$data['products'] = [];
 
 		$this->load->model('checkout/cart');

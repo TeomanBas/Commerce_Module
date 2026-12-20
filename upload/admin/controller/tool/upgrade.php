@@ -31,6 +31,9 @@ class Upgrade extends \Opencart\System\Engine\Controller {
 
 		$data['product_name'] = \Opencart\System\Library\Product::name();
 		$data['product_version'] = \Opencart\System\Library\Product::version();
+		$release = \Opencart\System\Library\CommerceRelease::inspect(DIR_STORAGE . 'commerce-release', \Opencart\System\Library\Product::id(), $data['product_version']);
+		$data['release_version'] = $release['version'];
+		$data['release_status'] = $this->language->get('text_cm_release_' . $release['status']);
 
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');

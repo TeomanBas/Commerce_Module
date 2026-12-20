@@ -16,6 +16,10 @@ class Currency extends \Opencart\System\Engine\Controller {
 	public function index(): string {
 		$this->load->language('common/currency');
 
+		if (str_starts_with((string)($this->request->get['route'] ?? ''), 'checkout/')) {
+			return '';
+		}
+
 		$data['action'] = $this->url->link('common/currency.save', 'language=' . $this->config->get('config_language'));
 
 		$data['code'] = $this->session->data['currency'];
@@ -28,7 +32,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 		$results = $this->model_localisation_currency->getCurrencies();
 
 		foreach ($results as $result) {
-			if ($result['status']) {
+			if ($result['status'] && (float)$result['value'] > 0) {
 				$data['currencies'][$result['code']] = $result;
 			}
 		}
@@ -83,16 +87,13 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$currency_info = $this->model_localisation_currency->getCurrencyByCode($post_info['code']);
 
-		if (!$currency_info) {
+		if (!$currency_info || (float)$currency_info['value'] <= 0) {
 			$json['error'] = $this->language->get('error_currency');
 		}
 
 		if (!$json) {
+			$this->session->data['display_currency'] = $post_info['code'];
 			$this->session->data['currency'] = $post_info['code'];
-
-			unset($this->session->data['order_id']);
-			unset($this->session->data['shipping_method']);
-			unset($this->session->data['shipping_methods']);
 
 			$option = [
 				'expires'  => time() + 60 * 60 * 24 * 30,

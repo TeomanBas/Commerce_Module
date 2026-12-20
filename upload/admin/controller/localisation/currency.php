@@ -135,7 +135,12 @@ class Currency extends \Opencart\System\Engine\Controller {
 		$results = $this->model_localisation_currency->getCurrencies($filter_data);
 
 		foreach ($results as $result) {
+			$history = $this->db->query("SELECT `provider`, `rate_date` FROM `" . DB_PREFIX . "commerce_rate_history` WHERE `code` = '" . $this->db->escape($result['code']) . "' ORDER BY `rate_id` DESC LIMIT 1");
+
 			$data['currencies'][] = [
+				'base_rate' => (float)$result['value'] > 0 ? number_format(1 / (float)$result['value'], 4, '.', '') : '—',
+				'provider'  => $history->row['provider'] ?? '',
+				'rate_date' => $history->row['rate_date'] ?? '',
 				'title'         => $result['title'] . (($result['code'] == $this->config->get('config_currency')) ? $this->language->get('text_default') : ''),
 				'date_modified' => date($this->language->get('date_format_short'), strtotime($result['date_modified'])),
 				'edit'          => $this->url->link('localisation/currency.form', 'user_token=' . $this->session->data['user_token'] . '&currency_id=' . $result['currency_id'] . $url)
@@ -318,7 +323,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$json['error']['title'] = $this->language->get('error_title');
 		}
 
-		if (oc_strlen($post_info['code']) != 3) {
+		if (!is_string($post_info['code']) || !preg_match('/^[A-Z]{3}$/D', $post_info['code'])) {
 			$json['error']['code'] = $this->language->get('error_code');
 		}
 
@@ -330,14 +335,32 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$json['error']['code'] = $this->language->get('error_exists');
 		}
 
+		if (!is_numeric($post_info['value']) || (float)$post_info['value'] < 0 || (float)$post_info['value'] >= 10000000 || ((int)$post_info['status'] && (float)$post_info['value'] <= 0)) {
+			$json['error']['warning'] = $this->language->get('error_cm_rate');
+		}
+
+		if ($post_info['currency_id']) {
+			$current = $this->model_localisation_currency->getCurrency((int)$post_info['currency_id']);
+
+			if (!$current || $current['code'] !== $post_info['code'] || ($current['code'] === $this->config->get('config_currency') && ((float)$post_info['value'] != 1 || !(int)$post_info['status']))) {
+				$json['error']['warning'] = $this->language->get('error_cm_rate');
+			}
+		}
+
 		if (!$json) {
 			if (!$post_info['currency_id']) {
 				$json['currency_id'] = $this->model_localisation_currency->addCurrency($post_info);
 			} else {
-				$this->model_localisation_currency->editCurrency($post_info['currency_id'], $post_info);
+				try {
+					$this->model_localisation_currency->editCurrency($post_info['currency_id'], $post_info);
+				} catch (\Throwable $e) {
+					$json['error']['warning'] = $this->language->get('error_cm_rate');
+				}
 			}
 
-			$json['success'] = $this->language->get('text_success');
+			if (!isset($json['error'])) {
+				$json['success'] = $this->language->get('text_success');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
@@ -358,19 +381,19 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		// Extension
-		$this->load->model('setting/extension');
-
-		$extension_info = $this->model_setting_extension->getExtensionByCode('currency', $this->config->get('config_currency_engine'));
-
-		if (!$extension_info) {
-			$json['error'] = $this->language->get('error_extension');
-		}
-
 		if (!$json) {
-			$this->load->controller('extension/' . $extension_info['extension'] . '/currency/' . $extension_info['code'] . '.currency', $this->config->get('config_currency'));
-
-			$json['success'] = $this->language->get('text_success');
+			try {
+				$provider = $this->config->get('config_currency_engine');
+				$base = $this->config->get('config_currency');
+				$batch = \Opencart\System\Library\CommerceRates::fetch($provider, $base);
+				\Opencart\System\Library\CommerceRates::apply($this->db, $batch['rates'], $provider, $batch['date'], $base);
+				$this->cache->delete('currency');
+				$this->cache->delete('product');
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$this->log->write('Currency refresh failed: ' . get_class($e));
+				$json['error'] = $this->language->get('error_cm_rate');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');
@@ -412,6 +435,12 @@ class Currency extends \Opencart\System\Engine\Controller {
 			if ($currency_info) {
 				if ($this->config->get('config_currency') == $currency_info['code']) {
 					$json['error'] = $this->language->get('error_default');
+				}
+
+				$used = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "product` WHERE `cm_price_currency` = '" . $this->db->escape($currency_info['code']) . "'");
+
+				if ($used->row['total']) {
+					$json['error'] = $this->language->get('error_cm_rate');
 				}
 
 				$store_total = $this->model_setting_store->getTotalStoresByCurrency($currency_info['code']);

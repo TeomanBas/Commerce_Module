@@ -702,6 +702,33 @@ class Product extends \Opencart\System\Engine\Controller {
 			$data['price'] = '';
 		}
 
+		$data['cm_base_currency'] = $this->config->get('config_currency');
+		$data['cm_foreign_price'] = '';
+		$data['cm_foreign_currency'] = 'USD';
+		$data['cm_price_inclusive'] = 0;
+		$data['cm_calculated_price'] = $data['price'];
+
+		if (!empty($product_info['cm_price_currency']) && !$data['master_id']) {
+			$data['cm_price_inclusive'] = $product_info['cm_price_inclusive'];
+
+			if ($product_info['cm_price_currency'] == $data['cm_base_currency']) {
+				$data['price'] = $product_info['cm_price_amount'];
+			} else {
+				$data['price'] = '';
+				$data['cm_foreign_price'] = $product_info['cm_price_amount'];
+				$data['cm_foreign_currency'] = $product_info['cm_price_currency'];
+			}
+		}
+
+		$this->load->model('localisation/currency');
+		$data['cm_currencies'] = [];
+
+		foreach ($this->model_localisation_currency->getCurrencies() as $currency) {
+			if ($currency['code'] != $data['cm_base_currency']) {
+				$data['cm_currencies'][] = $currency;
+			}
+		}
+
 		// Tax Class
 		$this->load->model('localisation/tax_class');
 
@@ -1206,6 +1233,12 @@ class Product extends \Opencart\System\Engine\Controller {
 
 		$post_info = $this->request->post + $required;
 
+		foreach (\Opencart\System\Library\CommercePrice::FIELDS as $field) {
+			if ($field != 'cm_price_inclusive') {
+				unset($post_info[$field]);
+			}
+		}
+
 		// empty variant checks
 		$variant = [];
 		foreach ($post_info['variant'] as $key => $value) {
@@ -1258,6 +1291,15 @@ class Product extends \Opencart\System\Engine\Controller {
 				if ((in_array($option['type'], ['select', 'radio', 'checkbox'])) && empty($option['product_option_value'])) {
 					$json['error']['option-row-' . $row_idx] = sprintf($this->language->get('error_option_value'), $option['name']);
 				}
+			}
+		}
+
+		// Resolve before writing; variants inherit the source or keep a net override.
+		if (!$json && !$post_info['master_id'] && isset($this->request->post['cm_foreign_price'])) {
+			try {
+				$post_info = \Opencart\System\Library\CommercePrice::resolve($this->db, $this->config->get('config_currency'), $post_info) + $post_info;
+			} catch (\InvalidArgumentException $e) {
+				$json['error']['warning'] = $this->language->get('error_cm_price');
 			}
 		}
 

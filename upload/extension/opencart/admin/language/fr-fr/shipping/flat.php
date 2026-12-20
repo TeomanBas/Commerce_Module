@@ -16,3 +16,7 @@ $_['entry_sort_order'] = 'Ordre de Tri';
 
 // Erreur
 $_['error_permission'] = 'Attention: Vous n\'avez pas la permission de modifier les tarifs du taux d\'expédition forfaitaire!';
+
+// Commerce
+$_['entry_cm_free_minimum'] = 'Minimum livraison gratuite (HT, 0 = désactivé)';
+$_['error_cm_shipping'] = 'Saisissez un montant et un seuil valides.';

@@ -36,3 +36,10 @@ $_['text_update_service']          = 'Service de mise à jour';
 $_['text_update_pending']          = 'Indisponible';
 $_['text_update_notice']           = 'Les anciennes mises à niveau sont désactivées. Les mises à jour indépendantes seront disponibles après configuration.';
 $_['error_updater_disabled']       = 'Les mises à jour de l\'application sont actuellement désactivées.';
+
+// Commerce release verification
+$_['text_cm_release_pending'] = 'En attente du paquet signé';
+$_['text_cm_release_invalid'] = 'Signature ou paquet invalide';
+$_['text_cm_release_available'] = 'Mise à jour vérifiée disponible';
+$_['text_cm_release_current'] = 'Aucune version plus récente';
+$_['text_cm_release_notice'] = 'Un opérateur autorisé dépose le paquet GitHub Release et sa signature dans le stockage protégé. Installation avec sauvegarde et migration, sans remplacement Web.';
