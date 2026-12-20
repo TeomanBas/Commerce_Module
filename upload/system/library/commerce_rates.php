@@ -139,6 +139,7 @@ final class CommerceRates {
 	 * @param string               $date
 	 * @param string               $base
 	 * @param bool                 $transaction
+	 * @param bool                 $scheduled
 	 *
 	 * @return int
 	 */
@@ -216,14 +217,9 @@ final class CommerceRates {
 	}
 
 	/**
-	 * Refresh currencies set to an automatic mode. Manual currencies are untouched.
-	 * A daily successful check is persisted; unavailable data is retried.
+	 * Read the persisted daily refresh time and current local time.
 	 *
-	 * @param DB     $db
-	 * @param string $base
-	 * @param bool   $force
-	 *
-	 * @return int
+	 * @return array{string, \DateTimeImmutable}
 	 */
 	public static function schedule(DB $db): array {
 		$settings = $db->query("SELECT `key`, `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` IN ('config_currency_update_time', 'config_timezone')");
@@ -243,6 +239,16 @@ final class CommerceRates {
 		return [$time, new \DateTimeImmutable('now', $zone)];
 	}
 
+	/**
+	 * Refresh currencies set to an automatic mode. Manual currencies are untouched.
+	 * A daily successful check is persisted; unavailable data is retried.
+	 *
+	 * @param DB     $db
+	 * @param string $base
+	 * @param bool   $force
+	 *
+	 * @return int
+	 */
 	public static function refreshConfigured(DB $db, string $base, bool $force = false): int {
 		$lock = $db->query("SELECT GET_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))), 0) AS acquired");
 
