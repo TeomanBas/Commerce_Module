@@ -64,7 +64,9 @@ class Coupon extends \Opencart\System\Engine\Model {
 						}
 
 						if ($product['tax_class_id']) {
-							$tax_rates = $this->tax->getRates($product['total'] - ($product['total'] - $discount), $product['tax_class_id']);
+							$quantity = max(1, (int)$product['quantity']);
+							$tax_rates = $this->tax->getRates($product['price'], $product['tax_class_id']);
+							$after = $this->tax->getRates(max(0, $product['price'] - $discount / $quantity), $product['tax_class_id']);
 
 							foreach ($tax_rates as $tax_rate) {
 								if ($tax_rate['type'] == 'P') {
@@ -74,7 +76,7 @@ class Coupon extends \Opencart\System\Engine\Model {
 										$taxes[$tax_rate_id] = 0.0;
 									}
 
-									$taxes[$tax_rate_id] -= (float)$tax_rate['amount'];
+									$taxes[$tax_rate_id] -= ((float)$tax_rate['amount'] - (float)($after[$tax_rate_id]['amount'] ?? 0)) * $quantity;
 								}
 							}
 						}

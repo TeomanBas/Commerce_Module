@@ -42,7 +42,7 @@ class Tax {
 	 * $this->tax->setShippingAddress($country_id, $zone_id);
 	 */
 	public function setShippingAddress(int $country_id, int $zone_id): void {
-		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'shipping' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
+		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority`, `tr1`.`cm_basis` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'shipping' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
 
 		foreach ($tax_query->rows as $result) {
 			$this->tax_rates[$result['tax_class_id']][$result['tax_rate_id']] = [
@@ -50,7 +50,8 @@ class Tax {
 				'name'        => $result['name'],
 				'rate'        => $result['rate'],
 				'type'        => $result['type'],
-				'priority'    => $result['priority']
+				'priority'    => $result['priority'],
+				'cm_basis'    => $result['cm_basis']
 			];
 		}
 	}
@@ -68,7 +69,7 @@ class Tax {
 	 * $this->tax->setPaymentAddress($country_id, $zone_id);
 	 */
 	public function setPaymentAddress(int $country_id, int $zone_id): void {
-		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'payment' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
+		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority`, `tr1`.`cm_basis` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'payment' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
 
 		foreach ($tax_query->rows as $result) {
 			$this->tax_rates[$result['tax_class_id']][$result['tax_rate_id']] = [
@@ -76,7 +77,8 @@ class Tax {
 				'name'        => $result['name'],
 				'rate'        => $result['rate'],
 				'type'        => $result['type'],
-				'priority'    => $result['priority']
+				'priority'    => $result['priority'],
+				'cm_basis'    => $result['cm_basis']
 			];
 		}
 	}
@@ -94,7 +96,7 @@ class Tax {
 	 * $this->tax->setStoreAddress($country_id, $zone_id);
 	 */
 	public function setStoreAddress(int $country_id, int $zone_id): void {
-		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'store' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
+		$tax_query = $this->db->query("SELECT `tr1`.`tax_class_id`, `tr2`.`tax_rate_id`, `tr2`.`name`, `tr2`.`rate`, `tr2`.`type`, `tr1`.`priority`, `tr1`.`cm_basis` FROM `" . DB_PREFIX . "tax_rule` `tr1` LEFT JOIN `" . DB_PREFIX . "tax_rate` `tr2` ON (`tr1`.`tax_rate_id` = `tr2`.`tax_rate_id`) INNER JOIN `" . DB_PREFIX . "tax_rate_to_customer_group` `tr2cg` ON (`tr2`.`tax_rate_id` = `tr2cg`.`tax_rate_id`) LEFT JOIN `" . DB_PREFIX . "zone_to_geo_zone` `z2gz` ON (`tr2`.`geo_zone_id` = `z2gz`.`geo_zone_id`) LEFT JOIN `" . DB_PREFIX . "geo_zone` `gz` ON (`tr2`.`geo_zone_id` = `gz`.`geo_zone_id`) WHERE `tr1`.`based` = 'store' AND `tr2cg`.`customer_group_id` = '" . (int)$this->config->get('config_customer_group_id') . "' AND `z2gz`.`country_id` = '" . (int)$country_id . "' AND (`z2gz`.`zone_id` = '0' OR `z2gz`.`zone_id` = '" . (int)$zone_id . "') ORDER BY `tr1`.`priority` ASC");
 
 		foreach ($tax_query->rows as $result) {
 			$this->tax_rates[$result['tax_class_id']][$result['tax_rate_id']] = [
@@ -102,7 +104,8 @@ class Tax {
 				'name'        => $result['name'],
 				'rate'        => $result['rate'],
 				'type'        => $result['type'],
-				'priority'    => $result['priority']
+				'priority'    => $result['priority'],
+				'cm_basis'    => $result['cm_basis']
 			];
 		}
 	}
@@ -194,33 +197,50 @@ class Tax {
 	 * $rates = $this->tax->getRates($value, $tax_class_id);
 	 */
 	public function getRates(float $value, int $tax_class_id): array {
-		$tax_rate_data = [];
+		return self::calculateRules($value, array_values($this->tax_rates[$tax_class_id] ?? []));
+	}
 
-		if (isset($this->tax_rates[$tax_class_id])) {
-			foreach ($this->tax_rates[$tax_class_id] as $tax_rate) {
-				if (isset($tax_rate_data[$tax_rate['tax_rate_id']])) {
-					$amount = $tax_rate_data[$tax_rate['tax_rate_id']]['amount'];
-				} else {
-					$amount = 0;
-				}
+	/**
+	 * Rules with equal priority share the same starting subtotal. Compound
+	 * rules include only amounts at strictly earlier priorities.
+	 * Fixed amounts apply per unit, matching the native cart contract.
+	 */
+	public static function calculateRules(float $value, array $rules): array {
+		usort($rules, static fn(array $a, array $b): int => [(int)$a['priority'], (int)$a['tax_rate_id']] <=> [(int)$b['priority'], (int)$b['tax_rate_id']]);
+		$output = [];
+		$previous = 0.0;
+		$group = 0.0;
+		$priority = null;
 
-				if ($tax_rate['type'] == 'F') {
-					$amount += $tax_rate['rate'];
-				} elseif ($tax_rate['type'] == 'P') {
-					$amount += ($value / 100 * $tax_rate['rate']);
-				}
+		foreach ($rules as $rule) {
+			$current = (int)$rule['priority'];
 
-				$tax_rate_data[$tax_rate['tax_rate_id']] = [
-					'tax_rate_id' => $tax_rate['tax_rate_id'],
-					'name'        => $tax_rate['name'],
-					'rate'        => $tax_rate['rate'],
-					'type'        => $tax_rate['type'],
-					'amount'      => $amount
-				];
+			if ($priority !== $current) {
+				$previous += $group;
+				$group = 0.0;
+				$priority = $current;
 			}
+
+			$basis = ($rule['cm_basis'] ?? 'net') === 'running' ? $value + $previous : $value;
+			$amount = match ($rule['type']) {
+				'F' => (float)$rule['rate'],
+				'P' => $basis * (float)$rule['rate'] / 100,
+				default => 0.0
+			};
+
+			$group += $amount;
+			$output[(int)$rule['tax_rate_id']] = [
+				'tax_rate_id' => $rule['tax_rate_id'],
+				'name'        => $rule['name'],
+				'rate'        => $rule['rate'],
+				'type'        => $rule['type'],
+				'amount'      => $amount,
+				'basis'       => $basis,
+				'cm_basis'    => $rule['cm_basis'] ?? 'net'
+			];
 		}
 
-		return $tax_rate_data;
+		return $output;
 	}
 
 	/**

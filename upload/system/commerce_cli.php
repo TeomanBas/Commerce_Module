@@ -51,7 +51,7 @@ try {
 				'cm_rate_checked' => "VARCHAR(10) NOT NULL DEFAULT ''"
 			];
 
-			foreach (['product' => $price_fields, 'order_product' => $price_fields, 'currency' => $currency_fields] as $table => $fields) {
+			foreach (['product' => $price_fields, 'order_product' => $price_fields, 'currency' => $currency_fields, 'tax_rule' => ['cm_basis' => "VARCHAR(12) NOT NULL DEFAULT 'net'"]] as $table => $fields) {
 				foreach ($fields as $name => $definition) {
 					$existing = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . DB_PREFIX . $table . "' AND COLUMN_NAME = '" . $name . "'");
 

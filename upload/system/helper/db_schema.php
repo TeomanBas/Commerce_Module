@@ -7339,6 +7339,11 @@ function oc_db_schema() {
 				'name'    => 'priority',
 				'type'    => 'int(5)',
 				'default' => '1'
+			],
+			[
+				'name'    => 'cm_basis',
+				'type'    => 'varchar(12)',
+				'default' => 'net'
 			]
 		],
 		'primary' => [

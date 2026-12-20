@@ -296,7 +296,7 @@ class TaxRate extends \Opencart\System\Engine\Controller {
 			$json['error']['name'] = $this->language->get('error_name');
 		}
 
-		if (!$post_info['rate']) {
+		if (!is_scalar($post_info['rate']) || !preg_match('/^\d{1,10}(?:\.\d{1,4})?$/D', (string)$post_info['rate']) || (float)$post_info['rate'] <= 0 || !in_array($post_info['type'], ['P', 'F'], true)) {
 			$json['error']['rate'] = $this->language->get('error_rate');
 		}
 

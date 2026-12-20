@@ -56,3 +56,8 @@ $_['help_cm_rate_mode'] = 'Automatic modes fetch immediately and refresh in the 
 $_['entry_cm_quote'] = 'Quote currency';
 $_['text_cm_fetching'] = 'Fetching the latest provider quote…';
 $_['text_cm_pending'] = 'Provider unavailable or currency not published. The mode can be saved; the last valid rate is retained. Without a rate the currency remains inactive.';
+
+$_['text_cm_automatic'] = 'Automatic';
+$_['entry_cm_provider'] = 'Rate source';
+$_['help_cm_provider'] = 'TCMB foreign exchange selling; ECB is a reference rate, not a bank selling rate.';
+$_['text_cm_legacy'] = 'A legacy buy/cash mode is saved. Saving applies the selected source.';

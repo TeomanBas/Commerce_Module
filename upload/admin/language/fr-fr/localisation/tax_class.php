@@ -30,3 +30,9 @@ $_['error_permission']  = 'Attention: Vous n\'êtes pas autorisé à modifier le
 $_['error_title']       = 'Le titre de la classe de taxes doit comporter entre 3 et 32 caractères!';
 $_['error_description'] = 'La description doit comporter entre 3 et 255 caractères!';
 $_['error_product']     = 'Attention: Cette classe de taxes ne peut pas être supprimée car elle est actuellement assignée à %s produits!';
+
+$_['entry_cm_basis'] = 'Base de calcul';
+$_['text_cm_net'] = 'Prix net';
+$_['text_cm_running'] = 'Net + charges précédentes';
+$_['help_cm_basis'] = 'Les priorités inférieures sont calculées en premier. Une même priorité ne se cumule pas. Les montants fixes sont par unité.';
+$_['error_rule'] = 'Choisissez un taux unique et valide, une adresse, une priorité et une base.';

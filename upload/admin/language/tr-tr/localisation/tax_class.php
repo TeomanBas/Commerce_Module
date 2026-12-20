@@ -22,3 +22,9 @@ $_['error_permission'] = 'Uyarı: Vergi sınıflarını düzenleme yetkiniz yok!
 $_['error_title'] = 'Vergi sınıfı adı 3 ile 32 karakter arasında olmalıdır!';
 $_['error_description'] = 'Açıklama 3 ile 255 karakter arasında olmalıdır!';
 $_['error_product'] = 'Uyarı: Bu vergi sınıfı %s ürüne atandığından silinemez!';
+
+$_['entry_cm_basis'] = 'Hesaplama matrahı';
+$_['text_cm_net'] = 'Net ürün fiyatı';
+$_['text_cm_running'] = 'Net + önceki kalemler';
+$_['help_cm_basis'] = 'Küçük sıra numarası önce hesaplanır. Aynı sıradaki kurallar birbirini etkilemez. Sabit tutarlar ürün adedi başına uygulanır.';
+$_['error_rule'] = 'Her vergi kuralı için geçerli ve benzersiz oran, adres, sıra ve matrah seçin.';

@@ -56,11 +56,21 @@
             <label for="input-rate-mode" class="col-sm-2 col-form-label">{{ entry_cm_rate_mode }}</label>
             <div class="col-sm-10">
               <select name="cm_rate_mode" id="input-rate-mode" class="form-select">
-                {% for mode in cm_rate_modes %}
-                  <option value="{{ mode.code|e('html_attr') }}"{% if cm_rate_mode == mode.code %} selected{% endif %}>{{ mode.text|e }}</option>
-                {% endfor %}
+                <option value="manual"{% if cm_rate_mode == 'manual' %} selected{% endif %}>{{ text_cm_manual }}</option>
+                <option value="automatic"{% if cm_rate_mode != 'manual' %} selected{% endif %}>{{ text_cm_automatic }}</option>
               </select>
               <div class="form-text">{{ help_cm_rate_mode }}</div>
+            </div>
+          </div>
+          <div class="row mb-3" id="rate-provider-row">
+            <label for="input-rate-provider" class="col-sm-2 col-form-label">{{ entry_cm_provider }}</label>
+            <div class="col-sm-10">
+              <select name="cm_rate_provider" id="input-rate-provider" class="form-select">
+                <option value="tcmb_fx_sell"{% if cm_rate_mode != 'ecb' %} selected{% endif %}>{{ text_cm_tcmb_fx_sell }}</option>
+                <option value="ecb"{% if cm_rate_mode == 'ecb' %} selected{% endif %}>{{ text_cm_ecb }}</option>
+              </select>
+              <div class="form-text">{{ help_cm_provider }}</div>
+              {% if cm_rate_mode not in ['manual', 'tcmb_fx_sell', 'ecb'] %}<div class="text-warning">{{ text_cm_legacy }}</div>{% endif %}
             </div>
           </div>
           <div class="row mb-3">
@@ -95,6 +105,7 @@
 (function() {
     const mode = $('#input-rate-mode');
     const rate = $('#input-value');
+    const provider = $('#input-rate-provider');
     const quote = $('#input-quote-currency');
     const status = $('#rate-preview-status');
     let pending = null;
@@ -108,6 +119,8 @@
             pending.abort();
             pending = null;
         }
+        $('#rate-provider-row').toggle(auto);
+        provider.prop('disabled', !auto);
         rate.prop('readonly', auto);
         quote.prop('disabled', auto);
 
@@ -122,14 +135,14 @@
         status.text('{{ text_cm_fetching|escape('js') }}');
         pending = $.ajax({
             url: 'index.php?route=localisation/currency.preview&user_token={{ user_token|escape('js') }}', type: 'post', dataType: 'json',
-            data: {mode: mode.val(), code: $('#input-code').val()},
+            data: {mode: provider.val(), code: $('#input-code').val()},
             success: function(json) {
                 if (request !== sequence) return;
                 if (json.error) {
-                    status.text(json.error);
+                    status.addClass('text-warning').text(json.error);
                 } else {
                     rate.val(json.rate);
-                    status.text(json.date + ' · ' + json.base);
+                    status.removeClass('text-warning').text(json.date + ' · ' + json.base);
                 }
             },
             error: function(xhr, state) {
@@ -139,7 +152,7 @@
     }
 
     rate.on('input', function() { if (mode.val() === 'manual') manualRate = this.value; });
-    mode.on('change', function() { update(true); });
+    mode.add(provider).on('change', function() { update(true); });
     $('#input-code').on('change', function() { if (mode.val() !== 'manual') update(true); });
     $(document).ajaxSuccess(function(event, xhr, options, json) {
         if (!options.url.includes('localisation/currency.save') || !json || !json.success || mode.val() === 'manual') return;
@@ -147,7 +160,7 @@
         if (pending) pending.abort();
         rate.val(json.rate || '');
         $('#input-status').prop('checked', Boolean(Number(json.status)));
-        status.text(json.pending ? '{{ text_cm_pending|escape('js') }}' : (json.date || '') + ' · {{ base_currency|escape('js') }}');
+        status.toggleClass('text-warning', Boolean(json.pending)).text(json.pending ? '{{ text_cm_pending|escape('js') }}' : (json.date || '') + ' · {{ base_currency|escape('js') }}');
     });
     update(false);
 })();

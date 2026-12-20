@@ -56,3 +56,8 @@ $_['help_cm_rate_mode'] = 'Les modes automatiques récupèrent le taux immédiat
 $_['entry_cm_quote'] = 'Devise de cotation';
 $_['text_cm_fetching'] = 'Récupération du dernier taux…';
 $_['text_cm_pending'] = 'Fournisseur indisponible ou devise non publiée. Le mode peut être enregistré ; le dernier taux valide est conservé. Sans taux, la devise reste inactive.';
+
+$_['text_cm_automatic'] = 'Automatique';
+$_['entry_cm_provider'] = 'Source du taux';
+$_['help_cm_provider'] = 'Vente de devises TCMB ; le taux BCE est un taux de référence, pas un taux de vente.';
+$_['text_cm_legacy'] = 'Un ancien mode est enregistré. Enregistrer applique la source sélectionnée.';

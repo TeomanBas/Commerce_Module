@@ -46,3 +46,8 @@ $_['help_cm_rate_mode'] = 'Otomatik tür seçildiğinde kur hemen alınır ve ge
 $_['entry_cm_quote'] = 'Karşı para birimi';
 $_['text_cm_fetching'] = 'Kur kaynağından güncel değer alınıyor…';
 $_['text_cm_pending'] = 'Kur kaynağına ulaşılamadı veya bu para birimi yayımlanmıyor. Seçim kaydedilebilir; son geçerli kur korunur. Kur yoksa para birimi geçici olarak pasif kalır.';
+
+$_['text_cm_automatic'] = 'Otomatik';
+$_['entry_cm_provider'] = 'Kur kaynağı';
+$_['help_cm_provider'] = 'TCMB döviz satış; ECB referans kurudur, banka satış kuru değildir.';
+$_['text_cm_legacy'] = 'Eski alış/efektif türü kayıtlı. Yeniden kaydettiğinizde seçilen kaynak uygulanır.';

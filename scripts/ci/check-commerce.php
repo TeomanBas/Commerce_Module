@@ -4,6 +4,9 @@ require dirname(__DIR__, 2) . '/upload/system/library/commerce_price.php';
 require dirname(__DIR__, 2) . '/upload/system/library/commerce_rates.php';
 require dirname(__DIR__, 2) . '/upload/system/library/commerce_release.php';
 
+require dirname(__DIR__, 2) . '/upload/system/library/cart/tax.php';
+
+use Opencart\System\Library\Cart\Tax;
 use Opencart\System\Library\CommercePrice;
 use Opencart\System\Library\CommerceRates;
 use Opencart\System\Library\CommerceRelease;
@@ -26,6 +29,21 @@ foreach (['-1', '1e3', 'abc', '1.23456'] as $amount) {
 	} catch (InvalidArgumentException $e) {
 	}
 }
+
+$rules = [
+	['tax_rate_id' => 1, 'name' => 'VAT', 'rate' => 20, 'type' => 'P', 'priority' => 1, 'cm_basis' => 'net'],
+	['tax_rate_id' => 2, 'name' => 'Fee', 'rate' => 5, 'type' => 'P', 'priority' => 2, 'cm_basis' => 'running'],
+	['tax_rate_id' => 3, 'name' => 'Fixed', 'rate' => 10, 'type' => 'F', 'priority' => 2, 'cm_basis' => 'running'],
+	['tax_rate_id' => 4, 'name' => 'Later', 'rate' => 10, 'type' => 'P', 'priority' => 3, 'cm_basis' => 'running']
+];
+$calculated = Tax::calculateRules(1000, array_reverse($rules));
+check($calculated[1]['amount'] === 200.0 && $calculated[2]['amount'] === 60.0 && $calculated[3]['amount'] === 10.0 && $calculated[4]['amount'] === 127.0, 'Ordered compound and fixed charges');
+check(array_sum(array_column($calculated, 'amount')) * 2 === 794.0, 'Compound quantity');
+$discounted = Tax::calculateRules(900, $rules);
+check(abs(($calculated[2]['amount'] - $discounted[2]['amount']) * 2 - 12) < 0.00001, 'Compound discount delta');
+check($discounted[3]['amount'] === 10.0, 'Fixed charge unaffected by discount');
+$rules[1]['cm_basis'] = 'net';
+check(Tax::calculateRules(1000, $rules)[2]['amount'] === 50.0, 'Independent net rule');
 
 $date = (new DateTimeImmutable('today', new DateTimeZone('Europe/Istanbul')))->format('d.m.Y');
 $xml = '<Tarih_Date Tarih="' . $date . '"><Currency CurrencyCode="USD"><Unit>1</Unit><ForexBuying>39</ForexBuying><ForexSelling>40</ForexSelling><BanknoteBuying>38</BanknoteBuying><BanknoteSelling>41</BanknoteSelling></Currency><Currency CurrencyCode="EUR"><Unit>1</Unit><ForexSelling>50</ForexSelling></Currency></Tarih_Date>';

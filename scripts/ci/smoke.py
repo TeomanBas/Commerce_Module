@@ -534,7 +534,7 @@ def check_commerce_cart(client, user_token):
     require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
     currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
     currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
-    require("input-rate-mode" in currency_page and "tcmb_cash_sell" in currency_page
+    require("input-rate-mode" in currency_page and "input-rate-provider" in currency_page and "tcmb_fx_sell" in currency_page and "tcmb_cash_sell" not in currency_page
             and "rate-preview-status" in currency_page and "localisation/currency.preview" in currency_page,
             "Currency source modes missing.")
     data = {"currency_id": currency_id, "code": "USD", "title": "US Dollar",
@@ -548,7 +548,7 @@ def check_commerce_cart(client, user_token):
                 "Wrong manual rate direction.")
         # Live provider availability is optional in CI; both verified and pending results
         # must ignore the manual field and preserve the last valid rate on failure.
-        auto = dict(data, value="", cm_rate_mode="tcmb_fx_sell", status=1)
+        auto = dict(data, value="", cm_rate_mode="automatic", cm_rate_provider="tcmb_fx_sell", status=1)
         automatic = json.loads(client.request(admin("localisation/currency.save"), auto))
         require(automatic.get("success") and not automatic.get("error") and
                 scalar("SELECT COUNT(*) FROM cm_currency WHERE code='USD' AND cm_rate_mode='tcmb_fx_sell' AND value>0") == 1,
@@ -608,6 +608,8 @@ def check_commerce_cart(client, user_token):
         cross = dict(cross, value="20", quote_currency="TRY")
         require(json.loads(client.request(admin("localisation/currency.save"), cross)).get("success"),
                 "Could not set exact EUR test rate.")
+        existing_session = Client(client.base)
+        existing_session.request("/index.php?route=common/home&language=tr-tr")
         require(save_settings(config_currency="USD").get("error"), "Unconfirmed base change was accepted.")
         maintenance = save_settings(config_maintenance="1", config_address="CI test address",
                                     config_email="ci@example.invalid")
@@ -622,6 +624,12 @@ def check_commerce_cart(client, user_token):
                         and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE code='{code}' AND cm_rate_base=1 AND value=1 AND status=1") == 1
                         and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price={price} AND cm_price_amount=100 AND cm_price_currency='USD'") == 1,
                         "Accounting currency rebase corrupted price or rate: " + code)
+                if code == "EUR":
+                    require(save_settings(config_maintenance="0").get("success"), "Could not open EUR store.")
+                    eur_detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+                    require("60,00" in eur_detail and "€" in eur_detail and "form-currency" not in eur_detail,
+                            "Existing shopper did not adopt EUR sale currency.")
+                    require(save_settings(config_maintenance="1").get("success"), "Could not resume maintenance.")
         finally:
             require(save_settings(config_maintenance="0").get("success"), "Could not disable maintenance mode.")
         shop = Client(client.base)
@@ -630,14 +638,12 @@ def check_commerce_cart(client, user_token):
                 and "200,00" in detail and "1.200,00" in detail
                 and "(%20) (20%)" not in unescape(detail), "Product rate and VAT breakdown missing or repeated.")
         euro_view = Client(client.base)
-        redirect = euro_view.json_post("/index.php?route=common/currency.save&language=tr-tr",
-                                      {"code": "EUR", "redirect": euro_view.base +
-                                       f"index.php?route=product/product&language=tr-tr&product_id={product_id}"},
-                                      "Customer currency switch")
-        euro_detail = euro_view.request(redirect)
-        require("60,00" in euro_detail and "€" in euro_detail
+        switched = json.loads(euro_view.request("/index.php?route=common/currency.save&language=tr-tr",
+                                               {"code": "EUR", "redirect": euro_view.base}))
+        euro_detail = euro_view.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+        require(switched.get("error") and "1.200,00" in euro_detail and "form-currency" not in euro_detail
                 and scalar("SELECT COUNT(*) FROM cm_setting WHERE `key`='config_currency' AND value='TRY'") == 1,
-                "Customer EUR selection changed accounting currency or failed to convert price.")
+                "Customer could override sale currency.")
         result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
                                          {"product_id": product_id, "quantity": 2}))
         require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
@@ -653,6 +659,24 @@ def check_commerce_cart(client, user_token):
                     "Base change with a live cart/history was not rejected.")
         finally:
             require(save_settings(config_maintenance="0").get("success"), "Could not restore storefront access.")
+        # Save compound and fixed charges through the existing tax-class form.
+        tax_page = client.request(admin("localisation/tax_class.form", tax_class_id=9))
+        require("cm_basis" in tax_page, "Tax basis selector missing.")
+        scalar("INSERT INTO cm_tax_rate (tax_rate_id,geo_zone_id,name,rate,type) VALUES (9001,3,'CI fixed',10,'F'),(9002,3,'CI compound',5,'P'); INSERT INTO cm_tax_rate_to_customer_group VALUES (9001,1),(9002,1); SELECT 1")
+        class_form = {"tax_class_id": 9, "title": "KDV %20", "description": "Ürün sınıfını işletme belirler"}
+        for i, (rate, priority, basis) in enumerate(((86,1,"net"),(9001,2,"net"),(9002,3,"running"))):
+            for key, val in {"tax_rate_id": rate, "based": "shipping", "priority": priority, "cm_basis": basis}.items():
+                class_form[f"tax_rule[{i}][{key}]"] = val
+        try:
+            result = json.loads(client.request(admin("localisation/tax_class.save"), class_form))
+            require(result.get("success") and scalar("SELECT COUNT(*) FROM cm_tax_rule WHERE tax_class_id=9 AND cm_basis='running'") == 1,
+                    "Compound tax rule save failed.")
+            for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+                html = shop.request("/index.php?route=" + route + "&language=tr-tr")
+                require("121,00" in html and "20,00" in html and "2.541,00" in html,
+                        "Compound or fixed quantity totals missing in " + route)
+        finally:
+            scalar("DELETE FROM cm_tax_rule WHERE tax_class_id=9 AND tax_rate_id IN (9001,9002); DELETE FROM cm_tax_rate_to_customer_group WHERE tax_rate_id IN (9001,9002); DELETE FROM cm_tax_rate WHERE tax_rate_id IN (9001,9002); SELECT 1")
         data["value"] = "12"
         saved = json.loads(client.request(admin("localisation/currency.save"), data))
         require(saved.get("success") and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} "

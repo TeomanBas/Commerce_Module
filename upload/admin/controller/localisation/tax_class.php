@@ -275,16 +275,43 @@ class TaxClass extends \Opencart\System\Engine\Controller {
 			$json['error']['description'] = $this->language->get('error_description');
 		}
 
+		// Reject ambiguous or invalid rules before writing any records.
+		$this->load->model('localisation/tax_rate');
+		$seen = [];
+		$rules = $post_info['tax_rule'] ?? [];
+
+		if (!is_array($rules)) {
+			$json['error']['warning'] = $this->language->get('error_rule');
+		} else {
+			foreach ($rules as $rule) {
+				if (!is_array($rule) || !is_scalar($rule['tax_rate_id'] ?? null) || !ctype_digit((string)$rule['tax_rate_id']) || isset($seen[(int)$rule['tax_rate_id']]) || !$this->model_localisation_tax_rate->getTaxRate((int)$rule['tax_rate_id']) || !in_array($rule['based'] ?? '', ['store', 'shipping', 'payment'], true) || !is_scalar($rule['priority'] ?? null) || !preg_match('/^\d{1,5}$/D', (string)$rule['priority']) || !in_array($rule['cm_basis'] ?? 'net', ['net', 'running'], true)) {
+					$json['error']['warning'] = $this->language->get('error_rule');
+					break;
+				}
+
+				$seen[(int)$rule['tax_rate_id']] = true;
+			}
+		}
+
 		if (!$json) {
 			$this->load->model('localisation/tax_class');
 
-			if (!$post_info['tax_class_id']) {
-				$json['tax_class_id'] = $this->model_localisation_tax_class->addTaxClass($post_info);
-			} else {
-				$this->model_localisation_tax_class->editTaxClass($post_info['tax_class_id'], $post_info);
-			}
+			$this->db->query("START TRANSACTION");
 
-			$json['success'] = $this->language->get('text_success');
+			try {
+				if (!$post_info['tax_class_id']) {
+					$json['tax_class_id'] = $this->model_localisation_tax_class->addTaxClass($post_info);
+				} else {
+					$this->model_localisation_tax_class->editTaxClass((int)$post_info['tax_class_id'], $post_info);
+				}
+
+				$this->db->query("COMMIT");
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$this->db->query("ROLLBACK");
+				unset($json['tax_class_id']);
+				$json['error']['warning'] = $this->language->get('error_rule');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

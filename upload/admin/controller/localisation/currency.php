@@ -359,6 +359,16 @@ class Currency extends \Opencart\System\Engine\Controller {
 		}
 
 		$mode = $post_info['cm_rate_mode'];
+
+		if ($mode === 'automatic') {
+			$mode = $this->request->post['cm_rate_provider'] ?? '';
+
+			if (!in_array($mode, ['tcmb_fx_sell', 'ecb'], true)) {
+				$mode = '';
+			}
+
+			$post_info['cm_rate_mode'] = $mode;
+		}
 		$base = $this->config->get('config_currency');
 		$post_info['cm_rate_date'] = '';
 		$pending = false;
@@ -432,7 +442,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 					$this->model_localisation_currency->editCurrency($post_info['currency_id'], $post_info);
 				}
 
-				$json['success'] = $this->language->get('text_success') . ($pending ? ' ' . $this->language->get('text_cm_pending') : '');
+				$json['success'] = $this->language->get('text_success');
 				$saved = $this->model_localisation_currency->getCurrency((int)($json['currency_id'] ?? $post_info['currency_id']));
 				$json['rate'] = (float)$saved['cm_rate_base'];
 				$json['status'] = (int)$saved['status'];
