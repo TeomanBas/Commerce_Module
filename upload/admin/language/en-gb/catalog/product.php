@@ -139,3 +139,10 @@ $_['error_keyword_exists']       = 'SEO URL must be unique!';
 $_['error_keyword_character']    = 'Keyword can only use characters a-z, 0-9, - and _!';
 $_['error_required']             = '%s required!';
 $_['error_option_value']         = 'Option values required for %s!';
+
+// Commerce source price
+$_['entry_cm_currency'] = 'Currency';
+$_['text_cm_no_rate'] = 'No rate';
+$_['help_cm_price'] = 'Enter the tax-exclusive unit price and select its currency. Rates are managed in Currencies.';
+$_['error_cm_price'] = 'Enter a valid price and a currency with a valid rate.';
+$_['text_cm_attribute_language'] = 'Attribute language';

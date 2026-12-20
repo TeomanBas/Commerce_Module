@@ -477,11 +477,9 @@ class Cart {
 				$tax_rates = $this->tax->getRates($product['price'], $product['tax_class_id']);
 
 				foreach ($tax_rates as $tax_rate) {
-					if ($tax_rate['type'] == 'P') {
-						$quantity = $product['quantity'];
-					} else {
-						$quantity = 1;
-					}
+					// Both percentage and fixed product taxes are calculated per unit.
+					$quantity = $product['quantity'];
+
 					if (!isset($tax_data[$tax_rate['tax_rate_id']])) {
 						$tax_data[$tax_rate['tax_rate_id']] = ($tax_rate['amount'] * $quantity);
 					} else {

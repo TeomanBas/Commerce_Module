@@ -15,3 +15,12 @@ $_['entry_extension'] = 'Eklentiler';
 $_['error_permission'] = 'Uyarı: Kullanıcı gruplarını düzenleme yetkiniz yok!';
 $_['error_name'] = 'Kullanıcı grubu adı 3 ile 64 karakter arasında olmalıdır!';
 $_['error_user'] = 'Uyarı: Bu kullanıcı grubu %s kullanıcıya atandığından silinemez!';
+
+// Commerce
+$_['error_cm_role'] = 'Rol yetkileri geçersiz. Ana yönetici grubu korunur; yalnızca sahip olduğunuz yetkileri verebilirsiniz.';
+$_['text_cm_role'] = 'Rol şablonu';
+$_['text_cm_role_custom'] = 'Özel';
+$_['text_cm_role_catalog'] = 'Katalog yöneticisi';
+$_['text_cm_role_sales'] = 'Satış operatörü';
+$_['text_cm_role_read'] = 'Salt okunur satış';
+$_['help_cm_role'] = 'Şablon mevcut seçimleri değiştirir; kaydetmeden önce yetkileri inceleyin.';

@@ -53,10 +53,58 @@
             </div>
           </div>
           <div class="row mb-3">
-            <label for="input-value" class="col-sm-2 col-form-label">{{ entry_value }}</label>
+            <label for="input-rate-mode" class="col-sm-2 col-form-label">{{ entry_cm_rate_mode }}</label>
             <div class="col-sm-10">
-              <input type="text" name="value" value="{{ value }}" placeholder="{{ entry_value }}" id="input-value" class="form-control"/>
-              <div class="form-text">{{ help_value }}</div>
+              <select name="cm_rate_mode" id="input-rate-mode" class="form-select">
+                <option value="manual"{% if cm_rate_mode == 'manual' %} selected{% endif %}>{{ text_cm_manual }}</option>
+                <option value="automatic"{% if cm_rate_mode != 'manual' %} selected{% endif %}>{{ text_cm_automatic }}</option>
+              </select>
+              <div class="form-text">{{ help_cm_rate_mode }}</div>
+              <div class="form-text"><a href="{{ schedule_page }}">{{ entry_cm_schedule }}: {{ update_time|e }} ({{ update_timezone|e }})</a></div>
+            </div>
+          </div>
+          <div class="row mb-3" id="rate-provider-row">
+            <label for="input-rate-provider" class="col-sm-2 col-form-label">{{ entry_cm_provider }}</label>
+            <div class="col-sm-10">
+              <select name="cm_rate_provider" id="input-rate-provider" class="form-select">
+                <option value="tcmb_fx_sell"{% if cm_rate_mode != 'ecb' %} selected{% endif %}>{{ text_cm_tcmb_fx_sell }}</option>
+                <option value="ecb"{% if cm_rate_mode == 'ecb' %} selected{% endif %}>{{ text_cm_ecb }}</option>
+              </select>
+              <div class="form-text">{{ help_cm_provider }}</div>
+              {% if cm_rate_mode not in ['manual', 'tcmb_fx_sell', 'ecb'] %}<div class="text-warning">{{ text_cm_legacy }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-value" class="col-sm-2 col-form-label">{{ entry_cm_direct_rate }}</label>
+            <div class="col-sm-10">
+              <div class="input-group">
+                <input type="text" name="value" value="{{ (cm_rate_mode == 'manual' ? value : display_rate)|e('html_attr') }}" data-reference-rate="{{ value|e('html_attr') }}" inputmode="decimal" placeholder="{{ entry_value }}" id="input-value" class="form-control"{% if cm_rate_mode != 'manual' %} readonly{% endif %}/>
+                <select name="quote_currency" id="input-quote-currency" class="form-select" aria-label="{{ entry_cm_quote|e('html_attr') }}" style="max-width: 8rem"{% if cm_rate_mode != 'manual' %} hidden disabled{% endif %}>
+                  {% for currency in quote_currencies %}<option value="{{ currency|e('html_attr') }}">{{ currency|e }}</option>{% endfor %}
+                </select>
+                <span id="sale-quote-currency" class="input-group-text"{% if cm_rate_mode == 'manual' %} hidden{% endif %}>{{ sale_currency|e }}</span>
+              </div>
+              <div id="manual-rate-help" class="form-text">{{ help_cm_direct_rate }}</div>
+              <div id="auto-rate-help" class="form-text">{{ help_cm_sale_rate }}</div>
+              <div id="rate-preview-status" class="form-text" role="status" aria-live="polite">{% if rate_date %}{{ rate_date|e }}{% endif %}</div>
+              <div class="border rounded p-3 mt-3">
+                <div class="fw-semibold">{{ text_cm_cross_rates }}</div>
+                <div id="cross-rate-state" class="form-text mb-2">{{ text_cm_saved_rates }}</div>
+                <div class="table-responsive">
+                  <table class="table table-sm mb-0" id="cm-cross-rates">
+                    <thead><tr><th>{{ entry_cm_quote }}</th><th class="text-end">{{ text_cm_base_rate }}</th></tr></thead>
+                    <tbody>
+                      {% for target, rate in cross_rates %}
+                      <tr{% if target == sale_currency %} class="table-primary fw-semibold"{% endif %}>
+                        <td>{{ target|e }}{% if target == sale_currency %}{{ text_cm_sale }}{% endif %}{% if target == base_currency %}{{ text_cm_reference }}{% endif %}</td>
+                        <td class="text-end" data-rate-code="{{ target|e('html_attr') }}">{{ rate|e }}</td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="form-text">{{ help_cm_cross_rates }}</div>
+              </div>
             </div>
           </div>
           <div class="row mb-3">
@@ -74,4 +122,100 @@
     </div>
   </div>
 </div>
+<script type="text/javascript">
+(function() {
+    const mode = $('#input-rate-mode');
+    const rate = $('#input-value');
+    const provider = $('#input-rate-provider');
+    const quote = $('#input-quote-currency');
+    const status = $('#rate-preview-status');
+    let pending = null;
+    let sequence = 0;
+    const saleCode = '{{ sale_currency|escape('js') }}';
+    const baseCode = '{{ base_currency|escape('js') }}';
+    let manualRate = rate.attr('data-reference-rate');
+    let manualQuote = baseCode;
+    let savedRate = manualRate;
+    let savedCross = {};
+    $('#cm-cross-rates [data-rate-code]').each(function() { savedCross[this.dataset.rateCode] = $(this).text(); });
+
+    function showCross(values, preview) {
+        $('#cm-cross-rates [data-rate-code]').each(function() {
+            $(this).text(values[this.dataset.rateCode] ?? '—');
+        });
+        $('#cross-rate-state').text(preview ? '{{ text_cm_preview_rates|escape('js') }}' : '{{ text_cm_saved_rates|escape('js') }}');
+    }
+
+    function update(fetchRate) {
+        const auto = mode.val() !== 'manual';
+        const request = ++sequence;
+        if (pending) {
+            pending.abort();
+            pending = null;
+        }
+        $('#rate-provider-row').toggle(auto);
+        provider.prop('disabled', !auto);
+        rate.prop('readonly', auto);
+        quote.prop('disabled', auto).prop('hidden', auto);
+        $('#sale-quote-currency').prop('hidden', !auto);
+        $('#manual-rate-help').toggle(!auto);
+        $('#auto-rate-help').toggle(auto);
+
+        if (!auto) {
+            if (fetchRate) {
+                quote.val(manualQuote);
+                rate.val(manualRate);
+            }
+            status.text('');
+            showCross(savedCross, false);
+            return;
+        }
+        if (!fetchRate) return;
+        rate.val(savedCross[saleCode] ?? '—');
+        showCross(savedCross, false);
+        status.text('{{ text_cm_fetching|escape('js') }}');
+        pending = $.ajax({
+            url: 'index.php?route=localisation/currency.preview&user_token={{ user_token|escape('js') }}', type: 'post', dataType: 'json',
+            data: {mode: provider.val(), code: $('#input-code').val()},
+            success: function(json) {
+                if (request !== sequence) return;
+                if (json.error) {
+                    status.addClass('text-warning').text(json.error);
+                } else {
+                    rate.val(json.cross_rates?.[saleCode] ?? '—');
+                    showCross(json.cross_rates || {}, true);
+                    status.removeClass('text-warning').text(json.date);
+                }
+            },
+            error: function(xhr, state) {
+                if (request === sequence && state !== 'abort') status.text('{{ text_cm_pending|escape('js') }}');
+            }
+        });
+    }
+
+    rate.on('input', function() { if (mode.val() === 'manual') manualRate = this.value; });
+    quote.on('change', function() { if (mode.val() === 'manual') manualQuote = this.value; });
+    mode.add(provider).on('change', function() { update(true); });
+    $('#input-code').on('change', function() { if (mode.val() !== 'manual') update(true); });
+    $(document).ajaxSuccess(function(event, xhr, options, json) {
+        if (!options.url.includes('localisation/currency.save') || !json || !json.success) return;
+        ++sequence;
+        if (pending) pending.abort();
+        savedRate = String(json.rate ?? '');
+        savedCross = json.cross_rates || {};
+        showCross(savedCross, false);
+        manualRate = savedRate;
+        manualQuote = baseCode;
+        if (mode.val() === 'manual') {
+            quote.val(baseCode);
+            rate.val(savedRate);
+        } else {
+            rate.val(savedCross[saleCode] ?? '—');
+        }
+        $('#input-status').prop('checked', Boolean(Number(json.status)));
+        status.toggleClass('text-warning', Boolean(json.pending)).text(json.pending ? '{{ text_cm_pending|escape('js') }}' : (json.date || ''));
+    });
+    update(false);
+})();
+</script>
 {{ footer }}

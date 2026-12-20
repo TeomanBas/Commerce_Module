@@ -14,51 +14,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 	 * @return string
 	 */
 	public function index(): string {
-		$this->load->language('common/currency');
-
-		$data['action'] = $this->url->link('common/currency.save', 'language=' . $this->config->get('config_language'));
-
-		$data['code'] = $this->session->data['currency'];
-
-		// Currencies
-		$data['currencies'] = [];
-
-		$this->load->model('localisation/currency');
-
-		$results = $this->model_localisation_currency->getCurrencies();
-
-		foreach ($results as $result) {
-			if ($result['status']) {
-				$data['currencies'][$result['code']] = $result;
-			}
-		}
-
-		$code = $this->session->data['currency'];
-
-		$data['title'] = $data['currencies'][$code]['title'];
-		$data['symbol_left'] = $data['currencies'][$code]['symbol_left'];
-		$data['symbol_right'] = $data['currencies'][$code]['symbol_right'];
-
-		$url_data = $this->request->get;
-
-		if (isset($url_data['route'])) {
-			$route = $url_data['route'];
-		} else {
-			$route = $this->config->get('action_default');
-		}
-
-		unset($url_data['route']);
-		unset($url_data['_route_']);
-
-		$url = '';
-
-		if ($url_data) {
-			$url .= '&' . urldecode(http_build_query($url_data, '', '&'));
-		}
-
-		$data['redirect'] = $this->url->link($route, $url);
-
-		return $this->load->view('common/currency', $data);
+		return '';
 	}
 
 	/**
@@ -83,7 +39,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$currency_info = $this->model_localisation_currency->getCurrencyByCode($post_info['code']);
 
-		if (!$currency_info) {
+		if (!$currency_info || $post_info['code'] !== ($this->config->get('config_sale_currency') ?: $this->config->get('config_currency'))) {
 			$json['error'] = $this->language->get('error_currency');
 		}
 

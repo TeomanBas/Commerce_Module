@@ -15,6 +15,7 @@ Aşağıdaki adımlar, yerel geliştirme ortamına yöneliktir. Genel üretim, y
 | Access denied for user | DB parola, kullanıcı, yetki veya eski volume |
 | config.php not writable | Linux dosya sahipliği/UID/GID |
 | Mağaza açılıyor ancak kurulum tekrar geliyor | Boş/yanlış config, bağlı kaynak klasörü |
+| Table 'commerce_module.cm_store' doesn't exist (1146) | Eski config ile boş veya farklı DB/prefix |
 | Kurulum sayfası 403 | install.lock dosyası veya Apache erişim kuralları |
 
 Herhangi bir hasar verici işlem yapmadan önce doğru klasörü ve Compose proje adını doğrulayın:
@@ -230,6 +231,17 @@ docker compose exec -T web php -l /var/www/html/admin/config.php
 ```
 
 Mağaza ve yönetim paneli oturumunu tekrar doğrulayın. Hata varsa durun ve korumalı yedek üzerinden geri dönüşü değerlendirin. Root yönetim hesabını silmeniz gerekmez; normal uygulama bağlantısı artık bu hesabı kullanmamalıdır.
+
+### Eski config ve boş veritabanı (1146)
+
+DB volume'u silinip yeniden oluşturulduğunda bind mount içindeki config.php dosyaları kalır; uygulama kurulu sanılıp eksik tablo hatası verebilir. Önce DB tablosu/prefix durumunu inceleyin:
+
+```bash
+docker compose exec -T db sh -c 'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -u "$MARIADB_USER" "$MARIADB_DATABASE" -e "SHOW TABLES;"'
+ls -l upload/config.php upload/admin/config.php
+```
+
+Veri korunacaksa doğru volume ve prefix'i bulun; temiz kurulum ya da reset çalıştırmayın. Yalnızca mevcut test verisinin silinmesine karar verildiğinde [yerel reset talimatını](LOCAL_DEVELOPMENT.md#temiz-kurulum-için-geliştirme-ortamını-sıfırlama) kullanın.
 
 ## 7. Kurulum dosyaları ve yazma izinleri
 

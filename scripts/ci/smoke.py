@@ -54,6 +54,7 @@ class FormParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.inputs = {}
         self.forms = {}
+        self.links = {}
         self.ids = set()
         self.feed(html)
 
@@ -65,6 +66,54 @@ class FormParser(HTMLParser):
             self.inputs[attrs["name"]] = attrs.get("value", "")
         if tag == "form" and "id" in attrs:
             self.forms[attrs["id"]] = attrs.get("action", "")
+        if tag == "a" and "id" in attrs:
+            self.links[attrs["id"]] = attrs.get("href", "")
+
+ 
+class SettingsForm(HTMLParser):
+    """Serialize successful fields of the actual settings form, including all locales."""
+    def __init__(self, html):
+        super().__init__(convert_charrefs=True)
+        self.active = False
+        self.fields = []
+        self.select = None
+        self.textarea = None
+        self.feed(html)
+
+    def handle_starttag(self, tag, attributes):
+        a = dict(attributes)
+        if tag == "form":
+            self.active = a.get("id") == "form-setting"
+        if not self.active:
+            return
+        if tag == "input" and "name" in a and "disabled" not in a:
+            kind = a.get("type", "text")
+            if kind not in ("button", "submit", "file") and (kind not in ("checkbox", "radio") or "checked" in a):
+                self.fields.append((a["name"], a.get("value", "")))
+        elif tag == "select" and "name" in a and "disabled" not in a:
+            self.select = (a["name"], "multiple" in a, [])
+        elif tag == "option" and self.select and "disabled" not in a:
+            self.select[2].append((a.get("value", ""), "selected" in a))
+        elif tag == "textarea" and "name" in a and "disabled" not in a:
+            self.textarea = [a["name"], ""]
+
+    def handle_data(self, data):
+        if self.textarea:
+            self.textarea[1] += data
+
+    def handle_endtag(self, tag):
+        if tag == "textarea" and self.textarea:
+            self.fields.append(tuple(self.textarea))
+            self.textarea = None
+        if tag == "select" and self.select:
+            name, multiple, options = self.select
+            selected = [value for value, checked in options if checked]
+            if not selected and options and not multiple:
+                selected = [options[0][0]]
+            self.fields.extend((name, value) for value in selected)
+            self.select = None
+        if tag == "form":
+            self.active = False
 
 
 class LocalRedirect(HTTPRedirectHandler):
@@ -193,10 +242,10 @@ def check_admin_updater(client, user_token):
     markers = FormParser(status)
     require("commerce-updater-status" in markers.ids and "button-upgrade" not in markers.ids
             and product_identity()[0] in status, "Local update status page missing or legacy action exposed.")
-    require(product_identity()[1] in status and "legal-notices.html" in status
+    require(product_identity()[1] in status and "legal-notices.html" not in status
             and "view/image/logo.png" not in status
             and 'href="https://www.opencart.com"' not in status,
-            "System updates product identity or legal notice link missing.")
+            "System updates product identity or unexpected legal notice link.")
     require("tool/upgrade.download" not in status and "tool/upgrade.install" not in status,
             "Legacy upgrade action present in status page HTML.")
 
@@ -253,7 +302,8 @@ def check_external_services(client, user_token):
             "Local extension manager missing or remote promotion still displayed.")
     settings_page = client.request(path("setting/setting"))
     require(not re.search(r'<img[^>]+src="[^"]*opencart-logo[^"]*"', settings_page, re.I)
-            and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I),
+            and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I)
+            and "theme-thumb" not in settings_page,
             "Legacy demo image is still shown in store settings.")
     installer = client.request(path("marketplace/installer"))
     require(".cmext.zip" in installer and ".ocmod.zip" not in installer
@@ -340,15 +390,15 @@ def check_native_package(client, user_token):
 
 def check_store(client):
     store_html = client.wait("/")
-    require("legal-notices.html" in store_html and "catalog/opencart-logo.png" not in store_html,
-            "Default storefront branding or legal notice link incorrect.")
+    require("legal-notices.html" not in store_html and "catalog/opencart-logo.png" not in store_html,
+            "Default storefront branding or unexpected legal notice link.")
     page = FormParser(store_html)
     require("common-home" in page.ids, "Storefront home marker missing.")
     client.request("/install/", expected=403)
     client.request("/system/storage/", expected=403)
     client.request("/config.php", expected=403)
     login_html = client.request("/admin/")
-    require(product_identity()[0] in login_html and "legal-notices.html" in login_html
+    require(product_identity()[0] in login_html and "legal-notices.html" not in login_html
             and "view/image/logo.png" not in login_html, "Admin login branding missing.")
     login = FormParser(login_html)
     require("form-login" in login.forms, "Admin login form missing.")
@@ -360,18 +410,26 @@ def check_turkey_market():
     for key, value in {
         "config_country_id": "215", "config_zone_id": "0",
         "config_timezone": "Europe/Istanbul", "config_currency": "TRY",
-        "config_currency_auto": "0", "config_length_class_id": "1",
+        "config_currency_auto": "1", "config_length_class_id": "1",
         "config_weight_class_id": "1", "config_address_format_id": "2",
         "config_logo": "", "config_icon": "", "config_name": "Mağazam",
-        "config_currency_engine": "ecb",
+        "config_currency_engine": "tcmb",
     }.items():
         require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND code='config' "
                        "AND `key`='" + key + "' AND value='" + value + "'") == 1,
                 f"Wrong Turkey market default: {key}")
-    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 AND cm_rate_base=1 "
                    "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
-    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code<>'TRY'") == 0,
-            "Unreviewed exchange rate was seeded.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
+                   "AND table_name IN ('cm_product','cm_order_product') AND column_name LIKE 'cm_price_%'") == 6,
+            "Commerce source price schema missing.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() "
+                   "AND table_name='cm_commerce_rate_history'") == 1, "Rate history schema missing.")
+    require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
+                   "AND table_name='cm_currency' AND column_name LIKE 'cm_rate_%'") == 3,
+            "Rate configuration schema missing.")
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code IN ('USD','EUR') AND value=0 AND status=0") == 2,
+            "Currencies without confirmed rates must be inactive.")
     require(scalar("SELECT COUNT(*) FROM cm_country WHERE country_id=215 AND address_format_id=2 "
                    "AND postcode_required=1") == 1, "Turkey address format missing.")
     require(scalar("SELECT COUNT(*) FROM cm_zone_to_geo_zone WHERE country_id=215 AND zone_id=0") == 2,
@@ -451,6 +509,229 @@ def check_multilingual_seed(default_code):
     require(scalar("SELECT COUNT(*) FROM cm_order_status WHERE language_id=2 AND order_status_id=1 "
                    "AND name='Bekliyor'") == 1, "Turkish order status missing.")
     print("All three locales, shared entity IDs, SEO, defaults and Turkish seed data OK.")
+
+
+def check_commerce_cart(client, user_token):
+    def admin(route, **params):
+        return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
+
+    page = client.request(admin("catalog/product.form", product_id=43))
+    require("product-logo.png" in page and "product-logo-compact.png" in page
+            and page.index('id="button-menu"') < page.index('class="navbar-brand product-brand'),
+            "Responsive brand or menu order missing.")
+    require("input-price-currency" in page and "input-tax-class" in page
+            and "input-cm-foreign-price" not in page and "input-cm-inclusive" not in page,
+            "Single amount/currency and original tax class form missing.")
+    require("menu-commerce-finance" not in page and "localisation/currency" in unescape(page)
+            and "localisation/tax_class" in unescape(page), "Original localization menus missing.")
+    role = client.request(admin("user/user_permission.form"))
+    require("input-cm-role" in role, "Role templates missing.")
+    denied = json.loads(client.request(admin("user/user_permission.save"), {
+        "name": "CI invalid role",
+        "permission[access][]": "catalog/product",
+        "permission[modify][]": "tool/upgrade"
+    }))
+    require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
+    currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
+    currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
+    require("input-rate-mode" in currency_page and "input-rate-provider" in currency_page and "tcmb_fx_sell" in currency_page and "tcmb_cash_sell" not in currency_page
+            and "rate-preview-status" in currency_page and "localisation/currency.preview" in currency_page,
+            "Currency source modes missing.")
+    data = {"currency_id": currency_id, "code": "USD", "title": "US Dollar",
+            "symbol_left": "$", "symbol_right": "", "decimal_place": 2,
+            "value": "10", "cm_rate_mode": "manual", "status": 1}
+    product_id = 0
+    eur_product_id = 0
+    try:
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success") and not saved.get("error"), "Manual currency rate save failed.")
+        require(scalar("SELECT CAST(cm_rate_base AS SIGNED) FROM cm_currency WHERE code='USD'") == 10,
+                "Wrong manual rate direction.")
+        # Live provider availability is optional in CI; both verified and pending results
+        # must ignore the manual field and preserve the last valid rate on failure.
+        auto = dict(data, value="", cm_rate_mode="automatic", cm_rate_provider="tcmb_fx_sell", status=1)
+        automatic = json.loads(client.request(admin("localisation/currency.save"), auto))
+        require(automatic.get("success") and not automatic.get("error") and
+                scalar("SELECT COUNT(*) FROM cm_currency WHERE code='USD' AND cm_rate_mode='tcmb_fx_sell' AND value>0") == 1,
+                "Automatic mode could not save without a manual rate.")
+        if automatic.get("pending"):
+            require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='USD' AND cm_rate_base=10") == 1,
+                    "Unavailable provider changed a known rate.")
+        else:
+            require(automatic.get("rate", 0) > 0 and scalar("SELECT COUNT(*) FROM cm_commerce_rate_history WHERE code='USD' AND provider='tcmb_fx_sell' AND base_code='TRY'") > 0,
+                    "Provider rate was not persisted with its actual source.")
+        print("Automatic provider save: " + ("pending; previous rate retained" if automatic.get("pending") else "verified provider quote stored"))
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success"), "Could not restore manual test quote.")
+        eur_id = scalar("SELECT currency_id FROM cm_currency WHERE code='EUR'")
+        cross = dict(data, currency_id=eur_id, code="EUR", title="Euro", symbol_left="€",
+                     value="1.2", quote_currency="USD")
+        saved = json.loads(client.request(admin("localisation/currency.save"), cross))
+        require(saved.get("success") and scalar("SELECT COUNT(*) FROM cm_currency WHERE code='EUR' "
+                "AND cm_rate_base=12") == 1, "Manual cross-currency quote failed.")
+        require(saved.get("cross_rates", {}).get("USD") == "1.2" and saved.get("cross_rates", {}).get("TRY") == "12",
+                "Saved cross-rate response contradicts stored reference rate.")
+        form = {"model": "CM_CI_USD", "price": "100", "price_currency": "USD", "tax_class_id": 9,
+                "quantity": 10, "minimum": 1, "status": 1, "shipping": 0, "subtract": 0,
+                "date_available": "2020-01-01", "width": 0, "height": 0, "image": "",
+                "product_store[]": 0}
+        for lid in (1, 2, 3):
+            for field, value in {"name": "CI USD product", "description": "", "tag": "",
+                                 "meta_title": "CI USD product", "meta_description": "", "meta_keyword": ""}.items():
+                form[f"product_description[{lid}][{field}]"] = value
+            form[f"product_seo_url[0][{lid}]"] = "cm-ci-usd-" + str(lid)
+        attribute_id = scalar("SELECT MIN(attribute_id) FROM cm_attribute")
+        form["product_attribute[0][attribute_id]"] = attribute_id
+        form["product_attribute[0][name]"] = "CI attribute"
+        for lid in (1, 2, 3):
+            form[f"product_attribute[0][product_attribute_description][{lid}][text]"] = "CI value " + str(lid)
+        saved = json.loads(client.request(admin("catalog/product.save"), form))
+        require(saved.get("success") and not saved.get("error") and saved.get("product_id"),
+                "USD product save failed.")
+        product_id = int(saved["product_id"])
+        require(scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 "
+                       "AND cm_price_currency='USD' AND cm_price_amount=100 AND cm_price_rate=10") == 1,
+                "USD source was not projected to base currency.")
+        # The settings form must support USD and EUR as actual accounting currencies,
+        # not merely change how a numeric amount is labelled.
+        def save_settings(**overrides):
+            page = client.request(admin("setting/setting"))
+            fields = SettingsForm(page).fields
+            # The browser populates the zone dropdown asynchronously. The installed
+            # fixture uses no selected province; preserve that submitted value.
+            if not any(key == "config_zone_id" for key, _ in fields):
+                fields.append(("config_zone_id", "0"))
+            fields = [(key, value) for key, value in fields if key not in overrides]
+            fields.extend(overrides.items())
+            return json.loads(client.request(admin("setting/setting.save"), fields))
+
+        require("attribute-language" in client.request(admin("catalog/product.form", product_id=product_id))
+                and scalar(f"SELECT COUNT(*) FROM cm_product_attribute WHERE product_id={product_id}") == 3,
+                "Attribute translations or compact selector missing.")
+        cross = dict(cross, value="20", quote_currency="TRY")
+        require(json.loads(client.request(admin("localisation/currency.save"), cross)).get("success"),
+                "Could not set exact EUR test rate.")
+        eur_product = dict(form, model="CM_CI_EUR", price_currency="EUR")
+        for lid in (1, 2, 3):
+            eur_product[f"product_description[{lid}][name]"] = "CI EUR product"
+            eur_product[f"product_description[{lid}][meta_title]"] = "CI EUR product"
+            eur_product[f"product_seo_url[0][{lid}]"] = "cm-ci-eur-" + str(lid)
+        saved_eur = json.loads(client.request(admin("catalog/product.save"), eur_product))
+        require(saved_eur.get("success") and saved_eur.get("product_id"), "EUR product save failed.")
+        eur_product_id = int(saved_eur["product_id"])
+        existing_session = Client(client.base)
+        existing_session.request("/index.php?route=common/home&language=tr-tr")
+        require("input-update-time" in client.request(admin("localisation/currency")), "Rate schedule UI missing.")
+        for time, valid in (("25:00", False), ("17:45", True), ("18:30", True)):
+            result = json.loads(client.request(admin("localisation/currency.schedule"), {"config_currency_update_time": time}))
+            require(bool(result.get("success")) == valid, "Schedule validation failed.")
+            if valid:
+                require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency_update_time' AND value='{time}'") == 1,
+                        "Schedule not persisted.")
+        settings_page = client.request(admin("setting/setting"))
+        require('id="input-currency-update-time"' in settings_page and 'Sabit hesaplama referansı:' not in settings_page,
+                "Schedule missing from store settings or internal reference exposed.")
+        require(save_settings(config_currency_update_time="25:00").get("error"), "Invalid setting schedule accepted.")
+        schedule_save = save_settings(config_currency_update_time="17:45", config_address="CI test address", config_email="ci@example.invalid")
+        require(schedule_save.get("success")
+                and scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency_update_time' AND value='17:45'") == 1
+                and 'value="17:45"' in client.request(admin("localisation/currency")),
+                "Store settings schedule not shared with currency list.")
+        require(save_settings(config_currency_update_time="18:30").get("success"), "Could not restore default time.")
+        require(save_settings(config_currency="USD").get("error"), "Reference change was accepted.")
+        require(save_settings(config_sale_currency="ZZZ").get("error"), "Invalid sale currency accepted.")
+        result = save_settings(config_sale_currency="EUR", config_address="CI test address", config_email="ci@example.invalid")
+        require(result.get("success"), "Could not set EUR sale currency: " + str(result.get("error", {})))
+        try:
+            added = json.loads(existing_session.request("/index.php?route=checkout/cart.add&language=tr-tr",
+                                                        {"product_id": product_id, "quantity": 2}))
+            require(added.get("success"), "Cart add failed.")
+            for code, gross, tax, net, unit, symbol in (("EUR","120,00","20,00","100,00","60,00","€"), ("USD","240,00","40,00","200,00","120,00","$"), ("TRY","2.400,00","400,00","2.000,00","1.200,00","₺")):
+                result = save_settings(config_sale_currency=code)
+                require(result.get("success"), "Sale currency switch failed: " + code)
+                require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency' AND value='TRY'") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_sale_currency' AND value='{code}'") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 AND cm_price_amount=100 AND cm_price_currency='USD' AND cm_price_rate=10") == 1,
+                        "Sale switch changed stored product price or reference.")
+                rates_page = client.request(admin("localisation/currency"))
+                euro_form = client.request(admin("localisation/currency.form", currency_id=eur_id))
+                require(f'data-sale-rate="USD">{ {"EUR":"0.5","USD":"1","TRY":"10"}[code] }</td>' in rates_page
+                        and 'data-rate-code="USD">2</td>' in euro_form
+                        and 'data-rate-code="TRY">20</td>' in euro_form,
+                        "Currency list or cross-rate form does not match saved quotes: " + code)
+                detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+                require(unit in detail and symbol in detail and "form-currency" not in detail, "Product currency did not change: " + code)
+                if code == "USD":
+                    # Set only the fixture mode, retaining its deterministic stored reference rate.
+                    scalar("UPDATE cm_currency SET cm_rate_mode='tcmb_fx_sell', cm_rate_checked=DATE(DATE_ADD(UTC_TIMESTAMP(), INTERVAL 3 HOUR)) WHERE code='EUR'; SELECT 1")
+                    try:
+                        auto_form = client.request(admin("localisation/currency.form", currency_id=eur_id))
+                        require('name="value" value="2" data-reference-rate="20"' in auto_form
+                                and 'id="sale-quote-currency" class="input-group-text">USD</span>' in auto_form
+                                and '#rate-schedule' in auto_form,
+                                "Automatic quote field is not in the sale currency, or schedule link is missing.")
+                    finally:
+                        scalar("UPDATE cm_currency SET cm_rate_mode='manual', cm_rate_checked='' WHERE code='EUR'; SELECT 1")
+                    reverse = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={eur_product_id}")
+                    require("240,00" in reverse and "200,00" in reverse and "1 EUR = 2 USD" in unescape(reverse)
+                            and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={eur_product_id} AND cm_price_currency='EUR' AND cm_price_amount=100 AND price=2000") == 1,
+                            "EUR to USD storefront conversion differs from admin cross rate.")
+                for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+                    html = existing_session.request("/index.php?route=" + route + "&language=tr-tr")
+                    require(gross in html and net in html and tax in html and symbol in html, "Cart sale currency mismatch: " + code + " " + route)
+        finally:
+            save_settings(config_sale_currency="TRY")
+            scalar(f"DELETE FROM cm_cart WHERE product_id={product_id}; SELECT 1")
+        shop = Client(client.base)
+        detail = shop.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+        require("price-breakdown" in detail and "1 USD" in detail and "100 USD" in detail
+                and "200,00" in detail and "1.200,00" in detail
+                and "(%20) (20%)" not in unescape(detail), "Product rate and VAT breakdown missing or repeated.")
+        euro_view = Client(client.base)
+        switched = json.loads(euro_view.request("/index.php?route=common/currency.save&language=tr-tr",
+                                               {"code": "EUR", "redirect": euro_view.base}))
+        euro_detail = euro_view.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+        require(switched.get("error") and "1.200,00" in euro_detail and "form-currency" not in euro_detail
+                and scalar("SELECT COUNT(*) FROM cm_setting WHERE `key`='config_currency' AND value='TRY'") == 1,
+                "Customer could override sale currency.")
+        result = json.loads(shop.request("/index.php?route=checkout/cart.add&language=tr-tr",
+                                         {"product_id": product_id, "quantity": 2}))
+        require(result.get("success") and not result.get("error"), "Could not add quantity-tax fixture.")
+        for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+            html = shop.request("/index.php?route=" + route + "&language=tr-tr")
+            require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
+                    "Original quantity VAT totals missing in " + route)
+        require(save_settings(config_currency="USD", cm_confirm_base="1").get("error"), "Reference change was accepted with live cart.")
+        # Save compound and fixed charges through the existing tax-class form.
+        tax_page = client.request(admin("localisation/tax_class.form", tax_class_id=9))
+        require("cm_basis" in tax_page, "Tax basis selector missing.")
+        scalar("INSERT INTO cm_tax_rate (tax_rate_id,geo_zone_id,name,rate,type) VALUES (9001,3,'CI fixed',10,'F'),(9002,3,'CI compound',5,'P'); INSERT INTO cm_tax_rate_to_customer_group VALUES (9001,1),(9002,1); SELECT 1")
+        class_form = {"tax_class_id": 9, "title": "KDV %20", "description": "Ürün sınıfını işletme belirler"}
+        for i, (rate, priority, basis) in enumerate(((86,1,"net"),(9001,2,"net"),(9002,3,"running"))):
+            for key, val in {"tax_rate_id": rate, "based": "shipping", "priority": priority, "cm_basis": basis}.items():
+                class_form[f"tax_rule[{i}][{key}]"] = val
+        try:
+            result = json.loads(client.request(admin("localisation/tax_class.save"), class_form))
+            require(result.get("success") and scalar("SELECT COUNT(*) FROM cm_tax_rule WHERE tax_class_id=9 AND cm_basis='running'") == 1,
+                    "Compound tax rule save failed.")
+            for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+                html = shop.request("/index.php?route=" + route + "&language=tr-tr")
+                require("121,00" in html and "20,00" in html and "2.541,00" in html,
+                        "Compound or fixed quantity totals missing in " + route)
+        finally:
+            scalar("DELETE FROM cm_tax_rule WHERE tax_class_id=9 AND tax_rate_id IN (9001,9002); DELETE FROM cm_tax_rate_to_customer_group WHERE tax_rate_id IN (9001,9002); DELETE FROM cm_tax_rate WHERE tax_rate_id IN (9001,9002); SELECT 1")
+        data["value"] = "12"
+        saved = json.loads(client.request(admin("localisation/currency.save"), data))
+        require(saved.get("success") and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} "
+                    "AND price=1200 AND cm_price_amount=100") == 1, "Rate edit did not reprice USD product.")
+        print("Single USD price, actual admin rate edits, native KDV totals and repricing OK.")
+    finally:
+        if eur_product_id:
+            client.request(admin("catalog/product.delete"), {"selected[]": eur_product_id})
+        if product_id:
+            client.request(admin("catalog/product.delete"), {"selected[]": product_id})
+        scalar("UPDATE cm_currency SET value=0, cm_rate_base=0, status=0, cm_rate_mode='manual', "
+               "cm_rate_checked='' WHERE code IN ('USD','EUR'); DELETE FROM cm_commerce_rate_history WHERE code IN ('USD','EUR'); SELECT 1")
 
 
 def check_language_switch(client, user_token, default_code):
@@ -571,6 +852,18 @@ def main():
     require(scalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()") == 0,
             "Refusing install: database is not empty.")
 
+    # The default start screen is concise without removing the accessible legal page.
+    for locale, label in (("tr-tr", "Kurulumu Başlat"), ("en-gb", "Start installation"),
+                          ("fr-fr", "Démarrer l’installation")):
+        start = client.wait("/install/index.php?route=install/step_1&language=" + locale)
+        href = FormParser(start).links.get("button-start-installation", "")
+        query = parse_qs(urlsplit(href).query)
+        require(label in start and query.get("route") == ["install/step_2"]
+                and query.get("language") == [locale] and "legal-notices.html" not in start,
+                "Localized installer start or unexpected legal notice link.")
+        require("GNU GENERAL PUBLIC LICENSE" not in start
+                and "LICENCE PUBLIQUE GÉNÉRALE GNU" not in start,
+                "Full license text is still rendered inline.")
     install = "/install/index.php?route=install/step_3"
     html = client.wait(install)
     require('lang="tr-tr"' in html and "Yapılandırma" in html, "Turkish installer default incorrect.")
@@ -652,7 +945,7 @@ def main():
     print("Configured installer cannot re-run setup or legacy upgrades; snapshots unchanged.")
     completion = client.request(redirect)
     require('href="../admin/"' in completion, "Install completion screen missing admin link.")
-    require(product_identity()[0] in completion and "legal-notices.html" in completion
+    require(product_identity()[0] in completion and "legal-notices.html" not in completion
             and "view/image/logo.png" not in completion
             and "newsletter.opencart.com" not in completion
             and "route=marketplace/extension" not in completion
@@ -688,6 +981,7 @@ def main():
         require("form-login" in page.forms, "Unauthenticated updater request did not require login.")
     check_admin_updater(client, query["user_token"][0])
     check_language_switch(client, query["user_token"][0], default_code)
+    check_commerce_cart(client, query["user_token"][0])
 
 
 if __name__ == "__main__":

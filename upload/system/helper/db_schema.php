@@ -1771,6 +1771,21 @@ function oc_db_schema() {
 				'type' => 'double(15,8)'
 			],
 			[
+				'name'    => 'cm_rate_base',
+				'type'    => 'decimal(20,8)',
+				'default' => '0.00000000'
+			],
+			[
+				'name'    => 'cm_rate_mode',
+				'type'    => 'varchar(24)',
+				'default' => 'manual'
+			],
+			[
+				'name'    => 'cm_rate_checked',
+				'type'    => 'varchar(10)',
+				'default' => ''
+			],
+			[
 				'name'    => 'status',
 				'type'    => 'tinyint(1)',
 				'default' => '0'
@@ -4813,6 +4828,21 @@ function oc_db_schema() {
 				'default' => '1'
 			],
 			[
+				'name'    => 'cm_price_currency',
+				'type'    => 'varchar(3)',
+				'default' => ''
+			],
+			[
+				'name'    => 'cm_price_amount',
+				'type'    => 'decimal(15,4)',
+				'default' => '0.0000'
+			],
+			[
+				'name'    => 'cm_price_rate',
+				'type'    => 'decimal(20,8)',
+				'default' => '1.00000000'
+			],
+			[
 				'name'    => 'price',
 				'type'    => 'decimal(15,4)',
 				'default' => '0.0000'
@@ -5126,6 +5156,21 @@ function oc_db_schema() {
 				'name'    => 'shipping',
 				'type'    => 'tinyint(1)',
 				'default' => '1'
+			],
+			[
+				'name'    => 'cm_price_currency',
+				'type'    => 'varchar(3)',
+				'default' => ''
+			],
+			[
+				'name'    => 'cm_price_amount',
+				'type'    => 'decimal(15,4)',
+				'default' => '0.0000'
+			],
+			[
+				'name'    => 'cm_price_rate',
+				'type'    => 'decimal(20,8)',
+				'default' => '1.00000000'
 			],
 			[
 				'name'    => 'price',
@@ -7294,6 +7339,11 @@ function oc_db_schema() {
 				'name'    => 'priority',
 				'type'    => 'int(5)',
 				'default' => '1'
+			],
+			[
+				'name'    => 'cm_basis',
+				'type'    => 'varchar(12)',
+				'default' => 'net'
 			]
 		],
 		'primary' => [
@@ -7939,6 +7989,23 @@ function oc_db_schema() {
 				'field' => 'zone_id'
 			]
 		],
+		'engine'  => 'InnoDB',
+		'charset' => 'utf8mb4',
+		'collate' => 'utf8mb4_unicode_ci'
+	];
+
+	$tables[] = [
+		'name'  => 'commerce_rate_history',
+		'field' => [
+			['name' => 'rate_id', 'type' => 'int(11)', 'auto_increment' => true],
+			['name' => 'code', 'type' => 'varchar(3)'],
+			['name' => 'base_code', 'type' => 'varchar(3)', 'default' => ''],
+			['name' => 'value', 'type' => 'decimal(15,8)'],
+			['name' => 'provider', 'type' => 'varchar(16)'],
+			['name' => 'rate_date', 'type' => 'date'],
+			['name' => 'date_added', 'type' => 'datetime']
+		],
+		'primary' => ['rate_id'],
 		'engine'  => 'InnoDB',
 		'charset' => 'utf8mb4',
 		'collate' => 'utf8mb4_unicode_ci'

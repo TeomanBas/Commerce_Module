@@ -36,3 +36,10 @@ $_['text_update_service']          = 'Update service';
 $_['text_update_pending']          = 'Not available';
 $_['text_update_notice']           = 'Legacy application upgrades are disabled. Independent updates will be available after configuration.';
 $_['error_updater_disabled']       = 'Application updates are currently disabled.';
+
+// Commerce release verification
+$_['text_cm_release_pending'] = 'Waiting for signed package';
+$_['text_cm_release_invalid'] = 'Invalid signature or package';
+$_['text_cm_release_available'] = 'Verified update available';
+$_['text_cm_release_current'] = 'No newer release';
+$_['text_cm_release_notice'] = 'An authorized operator must stage the GitHub Release package and signature in protected storage. Installation requires operator-managed backups and migrations; no web file replacement.';

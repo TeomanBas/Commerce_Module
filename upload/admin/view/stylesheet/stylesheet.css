@@ -879,3 +879,20 @@ td {
     position: relative;
     vertical-align: middle;
 }
+
+/* Responsive release-owned identity; sidebar toggle is the first mobile control. */
+#header > .container-fluid { flex-wrap: nowrap; min-height: 50px; }
+#header .product-brand { display: flex; align-items: center; flex-shrink: 0; padding: 0; }
+#header .product-brand-image { display: block; width: 202px; height: auto; }
+@media (max-width: 991.98px) {
+    #header > .container-fluid { padding-inline: 8px; }
+    #header #button-menu { margin: 0 5px 0 0; padding: 0 6px; flex-shrink: 0; }
+    #header .product-brand-image { width: 42px; }
+    #header .navbar-nav > .nav-item > .nav-link { padding-inline: 8px; }
+}
+@media (max-width: 380px) {
+    #header .navbar-nav > .nav-item > .nav-link { padding-inline: 5px; }
+    #header #nav-profile img { max-width: 25px; }
+}
+
+#product-attribute textarea[hidden] { display: none !important; }

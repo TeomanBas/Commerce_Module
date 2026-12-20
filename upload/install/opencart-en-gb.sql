@@ -883,8 +883,10 @@ VALUES ('currency', 'Updates currency conversion values.', 'day', 'cron/currency
 -- Dumping data for table `oc_currency`
 --
 
-INSERT INTO `oc_currency` (`title`, `code`, `symbol_left`, `symbol_right`, `decimal_place`, `value`, `status`, `date_modified`)
-VALUES ('Türk Lirası', 'TRY', '', ' ₺', '2', 1.00000000, 1, '2026-12-20 00:00:00');
+INSERT INTO `oc_currency` (`title`, `code`, `symbol_left`, `symbol_right`, `decimal_place`, `value`, `cm_rate_base`, `status`, `date_modified`)
+VALUES ('Türk Lirası', 'TRY', '', ' ₺', '2', 1.00000000, 1.00000000, 1, '2026-12-20 00:00:00'),
+       ('US Dollar', 'USD', '$', '', '2', 0.00000000, 0.00000000, 0, '2026-12-20 00:00:00'),
+       ('Euro', 'EUR', '€', '', '2', 0.00000000, 0.00000000, 0, '2026-12-20 00:00:00');
 
 -----------------------------------------------------------
 
@@ -2268,8 +2270,10 @@ VALUES (0, 'config', 'config_shared', '0', 0),
        (0, 'config', 'config_language_catalog', 'en-gb', 0),
        (0, 'config', 'config_language_admin', 'en-gb', 0),
        (0, 'config', 'config_currency', 'TRY', 0),
-       (0, 'config', 'config_currency_auto', '0', 0),
-       (0, 'config', 'config_currency_engine', 'ecb', 0),
+       (0, 'config', 'config_sale_currency', 'TRY', 0),
+       (0, 'config', 'config_currency_update_time', '18:30', 0),
+       (0, 'config', 'config_currency_auto', '1', 0),
+       (0, 'config', 'config_currency_engine', 'tcmb', 0),
        (0, 'config', 'config_length_class_id', '1', 0),
        (0, 'config', 'config_weight_class_id', '1', 0),
        (0, 'config', 'config_product_description_length', '100', 0),

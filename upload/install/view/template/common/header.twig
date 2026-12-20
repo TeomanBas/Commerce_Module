@@ -15,5 +15,5 @@
 <body>
 <div id="container">
 	<header id="header" class="navbar navbar-expand-lg navbar-light bg-light">
-		<div class="container"><a href="{{ home }}" class="navbar-brand">{% if product_logo %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" title="{{ product_name|e('html_attr') }}"/>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a> {{ language }}</div>
+		<div class="container"><a href="{{ home }}" class="navbar-brand product-brand">{% if product_logo %}<picture>{% if product_logo_compact %}<source media="(max-width: 991.98px)" srcset="{{ product_logo_compact|e('html_attr') }}"/>{% endif %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" class="product-brand-image"/></picture>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a> <div class="d-flex align-items-center gap-3">{{ language }}</div></div>
 	</header>

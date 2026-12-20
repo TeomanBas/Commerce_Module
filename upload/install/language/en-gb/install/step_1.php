@@ -1,6 +1,8 @@
 <?php
 // Heading
-$_['heading_title'] = 'License agreement';
+$_['heading_title'] = 'Installation';
+
+$_['button_start_installation'] = 'Start installation';
 
 // Text
 $_['text_step_1']   = 'Please read the software licence agreement';

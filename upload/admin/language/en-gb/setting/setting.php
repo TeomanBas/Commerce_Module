@@ -74,7 +74,7 @@ $_['entry_zone']                          = 'Region / State';
 $_['entry_timezone']                      = 'Time Zone';
 $_['entry_language']                      = 'Language';
 $_['entry_language_admin']                = 'Administration Language';
-$_['entry_currency']                      = 'Currency';
+$_['entry_currency'] = 'Sale currency';
 $_['entry_currency_engine']               = 'Currency Rate Engine';
 $_['entry_currency_auto']                 = 'Auto Update Currency';
 $_['entry_length_class']                  = 'Length Class';
@@ -198,8 +198,8 @@ $_['help_icon']                           = 'The icon should be a PNG that is 16
 $_['help_open']                           = 'Fill in your store\'s opening times.';
 $_['help_comment']                        = 'This field is for any special notes you would like to tell the customer i.e. Store does not accept cheques.';
 $_['help_location']                       = 'The different store locations you have that you want displayed on the contact us form.';
-$_['help_currency']                       = 'Change the default currency. Clear your browser cache to see the change and reset your existing cookie.';
-$_['help_currency_auto']                  = 'Set your store to automatically update currencies daily.';
+$_['help_currency'] = 'Storefront, cart and payment currency. Saved product amounts and currencies are unchanged.';
+$_['help_currency_auto'] = 'Enable scheduled refresh for automatic rate types selected in Currencies.';
 $_['help_product_description_length']     = 'In the list view, short description character limit (categories, special etc)';
 $_['help_pagination']                     = 'Determines how many catalog items are shown per page (products, categories, etc)';
 $_['help_autocomplete_limit']             = 'Determines how many lines are shown per autocomplete entry (filters, products, categories, etc)';
@@ -308,3 +308,16 @@ $_['error_mime']                          = 'PHP uploads are not allowed!';
 $_['error_log_required']                  = 'Error Log Filename required!';
 $_['error_log_invalid']                   = 'Error Log Filename invalid!';
 $_['error_log_extension']                 = 'Error Log Filename extension needs to be .log!';
+
+$_['error_cm_base_currency'] = 'Accounting currency could not be changed. Set a valid target rate and confirm conversion first.';
+$_['error_cm_base_activity'] = 'Orders, carts, financial activity, an additional store or an unsupported extension exist. A reviewed data migration is required.';
+$_['text_cm_base_change'] = 'Changing the accounting currency converts catalogue amounts, known rates and built-in fixed amounts. Only available before orders, carts or financial activity. Back up and enable maintenance mode first.';
+$_['text_cm_confirm_base'] = 'I confirm conversion to the new accounting currency.';
+$_['error_cm_base_maintenance'] = 'Enable and save maintenance mode before changing the accounting currency.';
+
+$_['text_cm_reference'] = 'Fixed calculation reference';
+$_['error_cm_sale_currency'] = 'The sale currency must be enabled with a valid rate. The calculation reference cannot be changed.';
+
+$_['entry_cm_currency_update_time'] = 'Daily currency refresh time';
+$_['help_cm_currency_update_time'] = 'When automatic currency refresh is enabled, the system performs the daily refresh after this time.';
+$_['error_cm_currency_update_time'] = 'Enter a valid time (HH:MM).';

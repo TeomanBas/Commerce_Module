@@ -223,7 +223,7 @@ class TaxClass extends \Opencart\System\Engine\Model {
 	 * $this->model_localisation_tax_class->addTaxRule($tax_class_id, $tax_class_data);
 	 */
 	public function addTaxRule(int $tax_class_id, array $data): void {
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "tax_rule` SET `tax_class_id` = '" . (int)$tax_class_id . "', `tax_rate_id` = '" . (int)$data['tax_rate_id'] . "', `based` = '" . $this->db->escape($data['based']) . "', `priority` = '" . (int)$data['priority'] . "'");
+		$this->db->query("INSERT INTO `" . DB_PREFIX . "tax_rule` SET `tax_class_id` = '" . (int)$tax_class_id . "', `tax_rate_id` = '" . (int)$data['tax_rate_id'] . "', `based` = '" . $this->db->escape($data['based']) . "', `priority` = '" . (int)$data['priority'] . "', `cm_basis` = '" . (($data['cm_basis'] ?? 'net') === 'running' ? 'running' : 'net') . "'");
 	}
 
 	/**

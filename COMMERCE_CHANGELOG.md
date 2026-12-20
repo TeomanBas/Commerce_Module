@@ -25,3 +25,15 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-001: Teknik README, AGENTS.md, mimari, geliştirme, yol haritası, test, güvenlik ve bağımsız yama politikaları.
 - ADR-001: Bağımsız kurulum ve seçili manuel yama modeli.
 - Uygulama çalışma kodu ve veritabanı henüz değiştirilmedi; ilk sürüm yayımlanmadı.
+
+## CM-007–010 (unreleased)
+- Tek KDV hariç ürün fiyatı + para birimi; mevcut vergi sınıfı, vergi/kargo menüleri, ödeme ve sepet toplamları korunur.
+- Mevcut Para Birimleri ekranında manuel doğrudan kur/çapraz kur, TCMB döviz ve efektif alış/satış, ECB referans kuru; seçili otomatik kurlar için yerel Docker arka plan işlemcisi.
+- Ürün detayında kaynak fiyat, kur, çevrilmiş fiyat, KDV hariç/dahil hesap özeti; sipariş kaynak fiyat kaydı.
+- Kullanıcı rol şablonları, eklemeli CLI migration ve imzalı yerel güncelleme paketi doğrulaması.
+- Sade kurulum başlangıcı, footer yerine yasal bilgi bağlantıları ve onaylı yerel reset.
+
+### CM-007 – Local review follow-up
+- Preview automatic rates immediately and fetch again on save, preserving last verified values when unavailable.
+- Enable confirmed initial accounting-currency conversion in existing settings, with maintenance/financial-activity guards and base-aware historical rates.
+- Compact product attribute translations, correct duplicate tax percentage labels, use responsive release brand images, remove legacy theme preview and redundant legal navigation; retain legal files.

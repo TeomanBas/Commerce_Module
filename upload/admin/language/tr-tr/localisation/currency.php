@@ -28,3 +28,44 @@ $_['error_code'] = 'Para birimi kodu 3 karakter içermelidir!';
 $_['error_default'] = 'Uyarı: Bu para birimi varsayılan mağaza para birimi olarak atandığı için silinemez!';
 $_['error_store'] = 'Uyarı: Bu para birimi %s mağazaya atandığı için silinemez!';
 $_['error_order'] = 'Uyarı: Bu para birimi %s siparişte kullanıldığı için silinemez!';
+
+// Commerce
+$_['error_cm_rate'] = 'Kur geçersiz veya güncellenemedi. Son geçerli değerler korunur.';
+
+$_['text_cm_base_rate'] = '1 birim karşılığı';
+$_['entry_cm_rate_mode'] = 'Kur türü';
+$_['text_cm_manual'] = 'Manuel';
+$_['text_cm_tcmb_fx_buy'] = 'TCMB döviz alış';
+$_['text_cm_tcmb_fx_sell'] = 'TCMB döviz satış';
+$_['text_cm_tcmb_cash_buy'] = 'TCMB efektif alış';
+$_['text_cm_tcmb_cash_sell'] = 'TCMB efektif satış';
+$_['text_cm_ecb'] = 'ECB referans kuru';
+$_['entry_cm_direct_rate'] = 'Kur (1 birim karşılığı)';
+$_['help_cm_direct_rate'] = 'Manuel: 1 birimin karşılığını sabit hesaplama referansında veya geçerli başka bir dövizde girin. Otomatik: seçilen kaynaktan referans kuru alınır.';
+$_['help_cm_rate_mode'] = 'Otomatik tür seçildiğinde kur hemen alınır ve genel otomatik güncelleme açıkken arka planda yenilenir.';
+$_['entry_cm_quote'] = 'Karşı para birimi';
+$_['text_cm_fetching'] = 'Kur kaynağından güncel değer alınıyor…';
+$_['text_cm_pending'] = 'Kur kaynağına ulaşılamadı veya bu para birimi yayımlanmıyor. Seçim kaydedilebilir; son geçerli kur korunur. Kur yoksa para birimi geçici olarak pasif kalır.';
+
+$_['text_cm_automatic'] = 'Otomatik';
+$_['entry_cm_provider'] = 'Kur kaynağı';
+$_['help_cm_provider'] = 'TCMB döviz satış; ECB referans kurudur, banka satış kuru değildir.';
+$_['text_cm_legacy'] = 'Eski alış/efektif türü kayıtlı. Yeniden kaydettiğinizde seçilen kaynak uygulanır.';
+
+$_['text_cm_reference'] = ' (Hesaplama referansı)';
+$_['text_cm_sale'] = ' (Satış para birimi)';
+$_['text_cm_schedule'] = 'Otomatik kur güncelleme';
+$_['entry_cm_schedule'] = 'Günlük güncelleme saati';
+$_['help_cm_schedule'] = 'Otomatik seçili kurlar günde bir kez bu saatten sonra yenilenir. Başarısız olursa son geçerli kur korunur ve yeniden denenir.';
+$_['text_cm_auto_disabled'] = 'Otomatik güncelleme Sistem / Ayarlar bölümünde kapalı.';
+$_['error_cm_schedule'] = 'Geçerli bir saat girin (SS:DD).';
+
+$_['text_cm_reference_rate'] = 'Hesaplama referansı';
+$_['text_cm_sale_rate'] = 'Satış kuru';
+$_['text_cm_other_rates'] = 'Diğer kurlar';
+$_['text_cm_cross_rates'] = '1 birim için çapraz kurlar';
+$_['text_cm_saved_rates'] = 'Kayıtlı satış hesaplama kurları';
+$_['text_cm_preview_rates'] = 'Kaydedilmemiş kaynak kuru önizlemesi';
+$_['help_cm_cross_rates'] = 'Her karşı para biriminin kayıtlı kuru kullanılır. Mağaza para birimi vurgulanır; geçerli kur yoksa — gösterilir. Önizleme kaydedilene kadar satış fiyatını değiştirmez.';
+
+$_['help_cm_sale_rate'] = 'Otomatik kur, 1 birimin seçili mağaza satış para birimindeki karşılığıdır. Kaydetmeden önceki değer yalnızca önizlemedir.';

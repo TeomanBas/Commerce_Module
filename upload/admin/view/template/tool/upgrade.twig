@@ -20,11 +20,12 @@
           <dt class="col-sm-4">{{ text_current_version|e }}</dt>
           <dd class="col-sm-8">{{ product_version|e }}</dd>
           <dt class="col-sm-4">{{ text_update_provider }}</dt>
-          <dd class="col-sm-8">{{ text_update_provider_pending }}</dd>
+          <dd class="col-sm-8">TeomanBas/Commerce_Module — GitHub Releases</dd>
           <dt class="col-sm-4">{{ text_update_service }}</dt>
-          <dd class="col-sm-8"><span class="badge bg-warning text-dark">{{ text_update_pending }}</span></dd>
+          <dd class="col-sm-8"><span class="badge bg-warning text-dark">{{ release_status }}</span></dd>
+          {% if release_version %}<dt class="col-sm-4">{{ text_latest_version }}</dt><dd class="col-sm-8">{{ release_version|e }}</dd>{% endif %}
         </dl>
-        <div class="alert alert-info mb-0" role="status">{{ text_update_notice }}</div>
+        <div class="alert alert-info mb-0" role="status">{{ text_cm_release_notice }}</div>
       </div>
     </div>
   </div>

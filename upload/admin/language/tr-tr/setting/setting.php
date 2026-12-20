@@ -70,7 +70,7 @@ $_['entry_zone'] = 'İl / Bölge';
 $_['entry_timezone'] = 'Saat Dilimi';
 $_['entry_language'] = 'Dil';
 $_['entry_language_admin'] = 'Yönetim Paneli Dili';
-$_['entry_currency'] = 'Para Birimi';
+$_['entry_currency'] = 'Satış para birimi';
 $_['entry_currency_engine'] = 'Döviz Kuru Sağlayıcısı';
 $_['entry_currency_auto'] = 'Döviz Kurlarını Otomatik Güncelle';
 $_['entry_length_class'] = 'Uzunluk Birimi';
@@ -192,8 +192,8 @@ $_['help_icon'] = 'Simge 16 x 16 piksel boyutunda PNG olmalıdır.';
 $_['help_open'] = 'Mağazanızın çalışma saatlerini girin.';
 $_['help_comment'] = 'Bu alana müşterilere iletmek istediğiniz özel notları yazabilirsiniz. Örneğin, mağazada çek kabul edilmez.';
 $_['help_location'] = 'İletişim formunda görünmesini istediğiniz diğer mağaza konumları.';
-$_['help_currency'] = 'Varsayılan para birimini değiştirin. Değişikliği görmek için tarayıcı önbelleğinizi ve mevcut çerezinizi temizleyin.';
-$_['help_currency_auto'] = 'Mağazanızı döviz kurlarını her gün otomatik güncelleyecek şekilde ayarlayın.';
+$_['help_currency'] = 'Mağaza, sepet ve ödeme para birimi. Kayıtlı ürün tutarları ve para birimleri değişmez.';
+$_['help_currency_auto'] = 'Para Birimleri ekranında otomatik seçilen kurların zamanlanmış güncellemelerini etkinleştirir.';
 $_['help_product_description_length'] = 'Liste görünümündeki kısa açıklama karakter sınırı (kategoriler, özel teklifler vb.).';
 $_['help_pagination'] = 'Sayfa başına görüntülenen katalog öğesi sayısını belirler (ürünler, kategoriler vb.).';
 $_['help_autocomplete_limit'] = 'Otomatik tamamlama başına görüntülenen satır sayısını belirler (filtreler, ürünler, kategoriler vb.).';
@@ -300,3 +300,16 @@ $_['error_mime'] = 'PHP dosyalarının yüklenmesine izin verilmez!';
 $_['error_log_required'] = 'Hata günlüğü dosya adı zorunludur!';
 $_['error_log_invalid'] = 'Hata günlüğü dosya adı geçersiz!';
 $_['error_log_extension'] = 'Hata günlüğü dosyasının uzantısı .log olmalıdır!';
+
+$_['error_cm_base_currency'] = 'Ana para birimi değiştirilemedi. Yeni para birimi için önce geçerli bir kur tanımlayın ve dönüşümü onaylayın.';
+$_['error_cm_base_activity'] = 'Mevcut sipariş, sepet, finansal hareket, ek mağaza veya desteklenmeyen eklenti var. Ana para birimi için kontrollü veri geçişi gerekli.';
+$_['text_cm_base_change'] = 'Ana para birimi değişince katalog tutarları, geçerli kurlar ve yerleşik sabit tutarlar dönüştürülür. Bu işlem yalnızca sipariş, sepet ve finansal hareket yokken yapılabilir. Önce yedek alın ve mağazayı bakım moduna alın.';
+$_['text_cm_confirm_base'] = 'Tutarların yeni ana para birimine dönüştürülmesini onaylıyorum.';
+$_['error_cm_base_maintenance'] = 'Ana para birimini değiştirmeden önce bakım modunu etkinleştirip kaydedin.';
+
+$_['text_cm_reference'] = 'Sabit hesaplama referansı';
+$_['error_cm_sale_currency'] = 'Satış para birimi etkin olmalı ve geçerli bir kuru bulunmalıdır. Hesaplama referansı değiştirilemez.';
+
+$_['entry_cm_currency_update_time'] = 'Günlük kur güncelleme saati';
+$_['help_cm_currency_update_time'] = 'Otomatik kur güncellemeleri açıkken sistem bu saatten sonra günlük güncellemeyi yapar.';
+$_['error_cm_currency_update_time'] = 'Geçerli bir saat girin (SS:DD).';

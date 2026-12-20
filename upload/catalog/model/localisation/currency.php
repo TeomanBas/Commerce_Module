@@ -23,9 +23,13 @@ class Currency extends \Opencart\System\Engine\Model {
 	 * $this->model_localisation_currency->editValueByCode($code, $value);
 	 */
 	public function editValueByCode(string $code, float $value): void {
-		$this->db->query("UPDATE `" . DB_PREFIX . "currency` SET `value` = '" . (float)$value . "', `date_modified` = NOW() WHERE `code` = '" . $this->db->escape($code) . "'");
+		if ($value <= 0) {
+			throw new \InvalidArgumentException('Invalid rate.');
+		}
 
+		\Opencart\System\Library\CommerceRates::apply($this->db, [$code => 1 / $value], 'manual', date('Y-m-d'), $this->config->get('config_currency'));
 		$this->cache->delete('currency');
+		$this->cache->delete('product');
 	}
 
 	/**

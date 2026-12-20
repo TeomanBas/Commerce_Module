@@ -28,3 +28,10 @@ $_['entry_rating'] = 'Puan';
 $_['tab_description'] = 'Açıklama';
 $_['tab_attribute'] = 'Teknik Özellikler';
 $_['tab_review'] = 'Değerlendirmeler (%s)';
+
+$_['text_cm_source'] = 'Liste fiyatı (kaynak)';
+$_['text_cm_rate'] = 'Döviz kuru';
+$_['text_cm_converted'] = 'Çevrilen liste fiyatı';
+$_['text_cm_net'] = 'Birim fiyat (KDV hariç)';
+$_['text_cm_tax_total'] = 'Vergi toplamı';
+$_['text_cm_gross'] = 'Birim toplam (KDV dahil)';

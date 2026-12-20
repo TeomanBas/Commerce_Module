@@ -37,12 +37,14 @@
           </fieldset>
           <fieldset>
             <legend>{{ text_tax_rate }}</legend>
+            <p class="form-text">{{ help_cm_basis }}</p>
             <table id="tax-rule" class="table table-bordered table-hover">
               <thead>
                 <tr>
                   <th>{{ entry_rate }}</th>
                   <th>{{ entry_based }}</th>
                   <th>{{ entry_priority }}</th>
+                  <th>{{ entry_cm_basis }}</th>
                   <th></th>
                 </tr>
               </thead>
@@ -72,7 +74,11 @@
                           <option value="store">{{ text_store }}</option>
                         {% endif %}
                       </select></td>
-                    <td><input type="text" name="tax_rule[{{ tax_rule_row }}][priority]" value="{{ tax_rule.priority }}" placeholder="{{ entry_priority }}" class="form-control"/></td>
+                    <td><input type="number" min="0" max="99999" name="tax_rule[{{ tax_rule_row }}][priority]" value="{{ tax_rule.priority }}" placeholder="{{ entry_priority }}" class="form-control"/></td>
+                    <td><select name="tax_rule[{{ tax_rule_row }}][cm_basis]" class="form-select">
+                        <option value="net"{% if tax_rule.cm_basis != 'running' %} selected{% endif %}>{{ text_cm_net }}</option>
+                        <option value="running"{% if tax_rule.cm_basis == 'running' %} selected{% endif %}>{{ text_cm_running }}</option>
+                      </select></td>
                     <td class="text-end"><button type="button" onclick="$('#tax-rule-row-{{ tax_rule_row }}').remove();" data-bs-toggle="tooltip" title="{{ button_remove }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button></td>
                   </tr>
                   {% set tax_rule_row = tax_rule_row + 1 %}
@@ -80,7 +86,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="3"></td>
+                  <td colspan="4"></td>
                   <td class="text-end"><button type="button" id="button-tax-rule" data-bs-toggle="tooltip" title="{{ button_rule_add }}" class="btn btn-primary"><i class="fa-solid fa-plus-circle"></i></button></td>
                 </tr>
               </tfoot>
@@ -107,7 +113,8 @@ $('#button-tax-rule').on('click', function() {
     html += '    <option value="payment">{{ text_payment|escape('js') }}</option>';
     html += '    <option value="store">{{ text_store|escape('js') }}</option>';
     html += '  </select></td>';
-    html += '  <td><input type="text" name="tax_rule[' + tax_rule_row + '][priority]" value="" placeholder="{{ entry_priority|escape('js') }}" class="form-control"/></td>';
+    html += '  <td><input type="number" min="0" max="99999" name="tax_rule[' + tax_rule_row + '][priority]" value="1" placeholder="{{ entry_priority|escape('js') }}" class="form-control"/></td>';
+    html += '  <td><select name="tax_rule[' + tax_rule_row + '][cm_basis]" class="form-select"><option value="net">{{ text_cm_net|escape('js') }}</option><option value="running">{{ text_cm_running|escape('js') }}</option></select></td>';
     html += '  <td class="text-end"><button type="button" onclick="$(\'#tax-rule-row-' + tax_rule_row + '\').remove();" data-bs-toggle="tooltip" title="{{ button_remove|escape('js') }}" class="btn btn-danger"><i class="fa-solid fa-minus-circle"></i></button></td>';
     html += '</tr>';
 

@@ -1,6 +1,8 @@
 <?php
 // Heading
-$_['heading_title'] = 'Lisans sözleşmesi';
+$_['heading_title'] = 'Kurulum';
+
+$_['button_start_installation'] = 'Kurulumu Başlat';
 
 // Text
 $_['text_step_1']   = 'Lütfen yazılım lisans sözleşmesini okuyun';
