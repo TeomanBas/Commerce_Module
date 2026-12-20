@@ -39,7 +39,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		$currency_info = $this->model_localisation_currency->getCurrencyByCode($post_info['code']);
 
-		if (!$currency_info || $post_info['code'] !== $this->config->get('config_currency')) {
+		if (!$currency_info || $post_info['code'] !== ($this->config->get('config_sale_currency') ?: $this->config->get('config_currency'))) {
 			$json['error'] = $this->language->get('error_currency');
 		}
 

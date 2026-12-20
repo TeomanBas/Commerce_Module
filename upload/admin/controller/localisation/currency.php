@@ -46,6 +46,10 @@ class Currency extends \Opencart\System\Engine\Controller {
 		$data['add'] = $this->url->link('localisation/currency.form', 'user_token=' . $this->session->data['user_token'] . $url);
 		$data['delete'] = $this->url->link('localisation/currency.delete', 'user_token=' . $this->session->data['user_token']);
 
+		$data['schedule'] = $this->url->link('localisation/currency.schedule', 'user_token=' . $this->session->data['user_token']);
+		[$data['update_time'], $now] = \Opencart\System\Library\CommerceRates::schedule($this->db);
+		$data['update_timezone'] = $now->getTimezone()->getName();
+		$data['auto_enabled'] = $this->config->get('config_currency_auto');
 		$data['list'] = $this->getList();
 
 		$data['user_token'] = $this->session->data['user_token'];
@@ -144,7 +148,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 				'mode_text'     => $this->language->get('text_cm_' . $result['cm_rate_mode']),
 				'provider'      => $history->row['provider'] ?? '',
 				'rate_date'     => $history->row['rate_date'] ?? '',
-				'title'         => $result['title'] . (($result['code'] == $this->config->get('config_currency')) ? $this->language->get('text_default') : ''),
+				'title'         => $result['title'] . (($result['code'] == $this->config->get('config_currency')) ? $this->language->get('text_cm_reference') : '') . (($result['code'] === ($this->config->get('config_sale_currency') ?: $data['base_currency'])) ? $this->language->get('text_cm_sale') : ''),
 				'date_modified' => date($this->language->get('date_format_short'), strtotime($result['date_modified'])),
 				'edit'          => $this->url->link('localisation/currency.form', 'user_token=' . $this->session->data['user_token'] . '&currency_id=' . $result['currency_id'] . $url)
 			] + $result;
@@ -422,6 +426,10 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_cm_rate');
 		}
 
+		if ($post_info['code'] === ($this->config->get('config_sale_currency') ?: $base) && (!(int)$post_info['status'] || $direct <= 0)) {
+			$json['error']['warning'] = $this->language->get('error_default');
+		}
+
 		$post_info['cm_rate_base'] = $direct;
 		$post_info['value'] = $inverse;
 		$post_info['cm_rate_pending'] = $pending;
@@ -462,6 +470,34 @@ class Currency extends \Opencart\System\Engine\Controller {
 	 *
 	 * @return void
 	 */
+	public function schedule(): void {
+		$this->load->language('localisation/currency');
+		$json = [];
+		$time = $this->request->post['config_currency_update_time'] ?? '';
+
+		if (!$this->user->hasPermission('modify', 'localisation/currency') || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST') {
+			$json['error'] = $this->language->get('error_permission');
+		} elseif (!is_string($time) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $time)) {
+			$json['error'] = $this->language->get('error_cm_schedule');
+		} else {
+			$this->db->query("START TRANSACTION");
+
+			try {
+				\Opencart\System\Library\CommerceRates::assertBase($this->db, $this->config->get('config_currency'));
+				$this->db->query("DELETE FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_currency_update_time'");
+				$this->db->query("INSERT INTO `" . DB_PREFIX . "setting` SET store_id = 0, code = 'config', `key` = 'config_currency_update_time', value = '" . $this->db->escape($time) . "', serialized = 0");
+				$this->db->query("COMMIT");
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$this->db->query("ROLLBACK");
+				$json['error'] = $this->language->get('error_cm_schedule');
+			}
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->setOutput(json_encode($json));
+	}
+
 	public function preview(): void {
 		$this->load->language('localisation/currency');
 		$json = [];
@@ -556,7 +592,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 			$currency_info = $this->model_localisation_currency->getCurrency($currency_id);
 
 			if ($currency_info) {
-				if ($this->config->get('config_currency') == $currency_info['code']) {
+				if (in_array($currency_info['code'], [$this->config->get('config_currency'), $this->config->get('config_sale_currency')], true)) {
 					$json['error'] = $this->language->get('error_default');
 				}
 

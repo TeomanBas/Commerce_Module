@@ -256,15 +256,12 @@
                 <div class="row mb-3">
                   <label for="input-currency" class="col-sm-2 col-form-label">{{ entry_currency }}</label>
                   <div class="col-sm-10">
-                    <select name="config_currency" id="input-currency" class="form-select">
+                    <select name="config_sale_currency" id="input-currency" class="form-select">
                       {% for currency in currencies %}
-                        <option value="{{ currency.code }}"{% if currency.code == config_currency %} selected{% elseif currency.value <= 0 %} disabled{% endif %}>{{ currency.title }} ({{ currency.code }})</option>
+                        <option value="{{ currency.code }}"{% if currency.code == config_sale_currency %} selected{% elseif currency.value <= 0 or not currency.status %} disabled{% endif %}>{{ currency.title }} ({{ currency.code }})</option>
                       {% endfor %}
                     </select>
-                    <div id="cm-base-change" class="alert alert-warning mt-2 d-none">
-                      <div>{{ text_cm_base_change }}</div>
-                      <div class="form-check mt-2"><input class="form-check-input" type="checkbox" value="1" name="cm_confirm_base" id="cm-confirm-base"/><label for="cm-confirm-base" class="form-check-label">{{ text_cm_confirm_base }}</label></div>
-                    </div>
+                    <div class="form-text">{{ text_cm_reference }}: {{ config_currency }}</div>
                     <div class="form-text">{{ help_currency }}</div>
                   </div>
                 </div>
@@ -512,7 +509,7 @@
                         <label class="col-sm-2 col-form-label">{{ entry_tax }}</label>
                         <div class="col-sm-10">
                           <div class="form-check form-switch form-switch-lg">
-                            <input type="hidden" name="config_tax" value="0"/> <input type="checkbox" name="config_tax" value="1" id="input-tax" class="form-check-input"{% if config_tax %} checked{% endif %}/>
+                            <input type="hidden" name="config_tax" value="1"/> <input type="checkbox" id="input-tax" class="form-check-input" checked disabled/>
                           </div>
                         </div>
                       </div>
@@ -1548,12 +1545,6 @@
   </div>
 </div>
 <script type="text/javascript"><!--
-$('#input-currency').on('change', function() {
-    const changing = this.value !== '{{ config_currency|escape('js') }}';
-    $('#cm-base-change').toggleClass('d-none', !changing);
-    if (!changing) $('#cm-confirm-base').prop('checked', false);
-});
-
 $('#input-country').on('change', function() {
     var element = this;
 

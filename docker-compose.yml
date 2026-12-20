@@ -22,7 +22,7 @@ services:
   rates:
     build: *commerce_build
     user: "${DEV_UID}:${DEV_GID}"
-    command: ["sh", "-c", "while true; do if [ -s /var/www/html/config.php ]; then php /var/www/html/system/commerce_cli.php rates; fi; sleep 900; done"]
+    command: ["sh", "-c", "while true; do if [ -s /var/www/html/config.php ]; then php /var/www/html/system/commerce_cli.php rates; fi; sleep 60; done"]
     restart: unless-stopped
     volumes:
       - ./upload:/var/www/html

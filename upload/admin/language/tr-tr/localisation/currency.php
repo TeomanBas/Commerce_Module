@@ -51,3 +51,11 @@ $_['text_cm_automatic'] = 'Otomatik';
 $_['entry_cm_provider'] = 'Kur kaynağı';
 $_['help_cm_provider'] = 'TCMB döviz satış; ECB referans kurudur, banka satış kuru değildir.';
 $_['text_cm_legacy'] = 'Eski alış/efektif türü kayıtlı. Yeniden kaydettiğinizde seçilen kaynak uygulanır.';
+
+$_['text_cm_reference'] = ' (Hesaplama referansı)';
+$_['text_cm_sale'] = ' (Satış para birimi)';
+$_['text_cm_schedule'] = 'Otomatik kur güncelleme';
+$_['entry_cm_schedule'] = 'Günlük güncelleme saati';
+$_['help_cm_schedule'] = 'Otomatik seçili kurlar günde bir kez bu saatten sonra yenilenir. Başarısız olursa son geçerli kur korunur ve yeniden denenir.';
+$_['text_cm_auto_disabled'] = 'Otomatik güncelleme Sistem / Ayarlar bölümünde kapalı.';
+$_['error_cm_schedule'] = 'Geçerli bir saat girin (SS:DD).';

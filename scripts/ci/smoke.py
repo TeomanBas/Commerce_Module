@@ -539,7 +539,7 @@ def check_commerce_cart(client, user_token):
             "Currency source modes missing.")
     data = {"currency_id": currency_id, "code": "USD", "title": "US Dollar",
             "symbol_left": "$", "symbol_right": "", "decimal_place": 2,
-            "value": "10", "cm_rate_mode": "manual", "status": 0}
+            "value": "10", "cm_rate_mode": "manual", "status": 1}
     product_id = 0
     try:
         saved = json.loads(client.request(admin("localisation/currency.save"), data))
@@ -610,38 +610,36 @@ def check_commerce_cart(client, user_token):
                 "Could not set exact EUR test rate.")
         existing_session = Client(client.base)
         existing_session.request("/index.php?route=common/home&language=tr-tr")
-        require(save_settings(config_currency="USD").get("error"), "Unconfirmed base change was accepted.")
-        maintenance = save_settings(config_maintenance="1", config_address="CI test address",
-                                    config_email="ci@example.invalid")
-        require(maintenance.get("success"), "Could not enable maintenance mode: " +
-                ",".join(sorted(maintenance.get("error", {}))))
+        require("input-update-time" in client.request(admin("localisation/currency")), "Rate schedule UI missing.")
+        for time, valid in (("25:00", False), ("17:45", True), ("18:30", True)):
+            result = json.loads(client.request(admin("localisation/currency.schedule"), {"config_currency_update_time": time}))
+            require(bool(result.get("success")) == valid, "Schedule validation failed.")
+            if valid:
+                require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency_update_time' AND value='{time}'") == 1,
+                        "Schedule not persisted.")
+        require(save_settings(config_currency="USD").get("error"), "Reference change was accepted.")
+        require(save_settings(config_sale_currency="ZZZ").get("error"), "Invalid sale currency accepted.")
+        result = save_settings(config_sale_currency="EUR", config_address="CI test address", config_email="ci@example.invalid")
+        require(result.get("success"), "Could not set EUR sale currency: " + str(result.get("error", {})))
         try:
-            for code, price in (("USD", 100), ("EUR", 50), ("TRY", 1000)):
-                result = save_settings(config_currency=code, cm_confirm_base="1")
-                require(result.get("success") and not result.get("error"), "Accounting currency change failed: " + code + " " +
-                        ",".join(sorted(result.get("error", {}))))
-                require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency' AND value='{code}'") == 1
-                        and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE code='{code}' AND cm_rate_base=1 AND value=1 AND status=1") == 1
-                        and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price={price} AND cm_price_amount=100 AND cm_price_currency='USD'") == 1,
-                        "Accounting currency rebase corrupted price or rate: " + code)
-                if code == "EUR":
-                    require(save_settings(config_maintenance="0").get("success"), "Could not open EUR store.")
-                    eur_detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
-                    require("60,00" in eur_detail and "€" in eur_detail and "form-currency" not in eur_detail,
-                            "Existing shopper did not adopt EUR sale currency.")
-                    try:
-                        added = json.loads(existing_session.request("/index.php?route=checkout/cart.add&language=tr-tr",
-                                                                    {"product_id": product_id, "quantity": 2}))
-                        require(added.get("success"), "EUR cart add failed.")
-                        for route in ("checkout/cart.list", "checkout/confirm.confirm"):
-                            eur_cart = existing_session.request("/index.php?route=" + route + "&language=tr-tr")
-                            require("120,00" in eur_cart and "100,00" in eur_cart and "20,00" in eur_cart and "€" in eur_cart,
-                                    "EUR settlement totals missing in " + route)
-                    finally:
-                        scalar(f"DELETE FROM cm_cart WHERE product_id={product_id}; SELECT 1")
-                    require(save_settings(config_maintenance="1").get("success"), "Could not resume maintenance.")
+            added = json.loads(existing_session.request("/index.php?route=checkout/cart.add&language=tr-tr",
+                                                        {"product_id": product_id, "quantity": 2}))
+            require(added.get("success"), "Cart add failed.")
+            for code, gross, tax, net, unit, symbol in (("EUR","120,00","20,00","100,00","60,00","€"), ("USD","240,00","40,00","200,00","120,00","$"), ("TRY","2.400,00","400,00","2.000,00","1.200,00","₺")):
+                result = save_settings(config_sale_currency=code)
+                require(result.get("success"), "Sale currency switch failed: " + code)
+                require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency' AND value='TRY'") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_sale_currency' AND value='{code}'") == 1
+                        and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 AND cm_price_amount=100 AND cm_price_currency='USD' AND cm_price_rate=10") == 1,
+                        "Sale switch changed stored product price or reference.")
+                detail = existing_session.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
+                require(unit in detail and symbol in detail and "form-currency" not in detail, "Product currency did not change: " + code)
+                for route in ("checkout/cart.list", "checkout/confirm.confirm"):
+                    html = existing_session.request("/index.php?route=" + route + "&language=tr-tr")
+                    require(gross in html and net in html and tax in html and symbol in html, "Cart sale currency mismatch: " + code + " " + route)
         finally:
-            require(save_settings(config_maintenance="0").get("success"), "Could not disable maintenance mode.")
+            save_settings(config_sale_currency="TRY")
+            scalar(f"DELETE FROM cm_cart WHERE product_id={product_id}; SELECT 1")
         shop = Client(client.base)
         detail = shop.request(f"/index.php?route=product/product&language=tr-tr&product_id={product_id}")
         require("price-breakdown" in detail and "1 USD" in detail and "100 USD" in detail
@@ -661,14 +659,7 @@ def check_commerce_cart(client, user_token):
             html = shop.request("/index.php?route=" + route + "&language=tr-tr")
             require("400,00" in html and "2.400,00" in html and "2.000,00" in html,
                     "Original quantity VAT totals missing in " + route)
-        require(save_settings(config_maintenance="1").get("success"), "Could not enable maintenance for guard test.")
-        try:
-            blocked = save_settings(config_currency="USD", cm_confirm_base="1")
-            require(blocked.get("error") and not blocked.get("success")
-                    and scalar("SELECT COUNT(*) FROM cm_setting WHERE `key`='config_currency' AND value='TRY'") == 1,
-                    "Base change with a live cart/history was not rejected.")
-        finally:
-            require(save_settings(config_maintenance="0").get("success"), "Could not restore storefront access.")
+        require(save_settings(config_currency="USD", cm_confirm_base="1").get("error"), "Reference change was accepted with live cart.")
         # Save compound and fixed charges through the existing tax-class form.
         tax_page = client.request(admin("localisation/tax_class.form", tax_class_id=9))
         require("cm_basis" in tax_page, "Tax basis selector missing.")

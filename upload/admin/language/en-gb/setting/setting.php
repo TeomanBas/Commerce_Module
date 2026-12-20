@@ -198,7 +198,7 @@ $_['help_icon']                           = 'The icon should be a PNG that is 16
 $_['help_open']                           = 'Fill in your store\'s opening times.';
 $_['help_comment']                        = 'This field is for any special notes you would like to tell the customer i.e. Store does not accept cheques.';
 $_['help_location']                       = 'The different store locations you have that you want displayed on the contact us form.';
-$_['help_currency'] = 'Storefront, cart and settlement currency. Product source amounts are converted to it.';
+$_['help_currency'] = 'Storefront, cart and payment currency. Saved product amounts and currencies are unchanged.';
 $_['help_currency_auto'] = 'Enable scheduled refresh for automatic rate types selected in Currencies.';
 $_['help_product_description_length']     = 'In the list view, short description character limit (categories, special etc)';
 $_['help_pagination']                     = 'Determines how many catalog items are shown per page (products, categories, etc)';
@@ -314,3 +314,6 @@ $_['error_cm_base_activity'] = 'Orders, carts, financial activity, an additional
 $_['text_cm_base_change'] = 'Changing the accounting currency converts catalogue amounts, known rates and built-in fixed amounts. Only available before orders, carts or financial activity. Back up and enable maintenance mode first.';
 $_['text_cm_confirm_base'] = 'I confirm conversion to the new accounting currency.';
 $_['error_cm_base_maintenance'] = 'Enable and save maintenance mode before changing the accounting currency.';
+
+$_['text_cm_reference'] = 'Fixed calculation reference';
+$_['error_cm_sale_currency'] = 'The sale currency must be enabled with a valid rate. The calculation reference cannot be changed.';

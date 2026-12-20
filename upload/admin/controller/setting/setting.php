@@ -138,6 +138,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['currencies'] = $this->model_localisation_currency->getCurrencies();
 
 		$data['config_currency'] = $this->config->get('config_currency');
+		$data['config_sale_currency'] = $this->config->get('config_sale_currency') ?: $data['config_currency'];
 
 		$data['currency_engines'] = [];
 
@@ -679,57 +680,43 @@ class Setting extends \Opencart\System\Engine\Controller {
 		if (!$json) {
 			$this->load->model('setting/setting');
 
-			$old = $this->config->get('config_currency');
-			$new = $this->request->post['config_currency'] ?? $old;
-
-			// The original form does not contain every persisted configuration key.
-			// Preserve hidden/extension-owned values; unchecked optional groups are explicitly empty.
-			$settings = $this->request->post + [
-				'config_location'               => [],
-				'config_customer_group_display' => [],
-				'config_captcha_page'           => [],
-				'config_mail_alert'             => []
-			] + $this->model_setting_setting->getSetting('config');
+			$base = $this->config->get('config_currency');
+			$this->db->query("START TRANSACTION");
 
 			try {
-				if ($old !== $new) {
-					if (!is_string($new) || ($this->request->post['cm_confirm_base'] ?? '') !== '1') {
-						throw new \InvalidArgumentException('Base change requires confirmation.');
-					}
+				$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+				\Opencart\System\Library\CommerceRates::assertBase($this->db, $base);
+				$current = $this->model_setting_setting->getSetting('config');
+				$sale = $this->request->post['config_sale_currency'] ?? ($current['config_sale_currency'] ?? $base);
 
-					if (!$this->config->get('config_maintenance')) {
-						$json['error']['warning'] = $this->language->get('error_cm_base_maintenance');
-						$this->response->addHeader('Content-Type: application/json');
-						$this->response->setOutput(json_encode($json));
-
-						return;
-					}
-
-					\Opencart\System\Library\CommerceBaseCurrency::change($this->db, $old, $new, function() use ($settings): void {
-						$this->model_setting_setting->editSetting('config', $settings);
-					});
-					$this->cache->delete('currency');
-					$this->cache->delete('product');
-				} else {
-					$this->db->query("START TRANSACTION");
-
-					try {
-						\Opencart\System\Library\CommerceRates::assertBase($this->db, $old);
-						$this->model_setting_setting->editSetting('config', $settings);
-						$this->db->query("COMMIT");
-					} catch (\Throwable $e) {
-						$this->db->query("ROLLBACK");
-
-						throw $e;
-					}
+				if (!is_string($sale) || !preg_match('/^[A-Z]{3}$/D', $sale) || (isset($this->request->post['config_currency']) && $this->request->post['config_currency'] !== $base)) {
+					throw new \InvalidArgumentException('Invalid sale currency or attempted reference change.');
 				}
 
+				$currency = $this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE code = '" . $this->db->escape($sale) . "' AND status = 1 AND value > 0");
+
+				if (!$currency->num_rows) {
+					throw new \InvalidArgumentException('Sale currency is unavailable.');
+				}
+
+				$settings = $this->request->post + [
+					'config_location'               => [],
+					'config_customer_group_display' => [],
+					'config_captcha_page'           => [],
+					'config_mail_alert'             => []
+				] + $current;
+				$settings['config_currency'] = $base;
+				$settings['config_sale_currency'] = $sale;
+				$settings['config_tax'] = 1;
+				// The currency list owns the schedule; do not overwrite it from this form.
+				$settings['config_currency_update_time'] = $current['config_currency_update_time'] ?? '18:30';
+				$this->model_setting_setting->editSetting('config', $settings);
+				$this->db->query("COMMIT");
 				$json['success'] = $this->language->get('text_success');
-			} catch (\DomainException $e) {
-				$json['error']['warning'] = $this->language->get('error_cm_base_activity');
 			} catch (\Throwable $e) {
-				$this->log->write('Base currency change failed: ' . get_class($e));
-				$json['error']['warning'] = $this->language->get('error_cm_base_currency');
+				$this->db->query("ROLLBACK");
+				$this->log->write('Sale currency settings failed: ' . get_class($e));
+				$json['error']['warning'] = $this->language->get('error_cm_sale_currency');
 			}
 		}
 

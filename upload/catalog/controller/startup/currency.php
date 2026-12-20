@@ -13,7 +13,8 @@ class Currency extends \Opencart\System\Engine\Controller {
 	 */
 	public function index(): void {
 		// One sale/settlement currency per store; ignore stale customer choices.
-		$code = $this->config->get('config_currency');
+		$code = $this->config->get('config_sale_currency') ?: $this->config->get('config_currency');
+		$this->config->set('config_tax', 1);
 
 		if (($this->session->data['currency'] ?? '') !== $code) {
 			$this->session->data['currency'] = $code;

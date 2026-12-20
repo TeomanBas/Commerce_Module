@@ -345,7 +345,6 @@ class Product extends \Opencart\System\Engine\Controller {
 			if ($data['price']) {
 				$amount = (float)((float)$product_info['special'] ? $product_info['special'] : $product_info['price']);
 				$display = $this->session->data['currency'];
-				$base = $this->config->get('config_currency');
 				$tax = $this->tax->getTax($amount, (int)$product_info['tax_class_id']);
 				$decimal = $this->language->get('decimal_point');
 				$thousand = $this->language->get('thousand_point');
@@ -372,10 +371,10 @@ class Product extends \Opencart\System\Engine\Controller {
 					$data['cm_breakdown']['rates'][] = ['label' => $label, 'amount' => $this->currency->format($rate['amount'], $display)];
 				}
 
-				if (!empty($product_info['cm_price_currency']) && $product_info['cm_price_currency'] !== $base && (float)$product_info['cm_price_rate'] > 0) {
+				if (!empty($product_info['cm_price_currency']) && $product_info['cm_price_currency'] !== $display && (float)$product_info['cm_price_rate'] > 0) {
 					$data['cm_breakdown']['source'] = rtrim(rtrim(number_format((float)$product_info['cm_price_amount'], 4, $decimal, $thousand), '0'), $decimal) . ' ' . $product_info['cm_price_currency'];
-					$data['cm_breakdown']['rate'] = '1 ' . $product_info['cm_price_currency'] . ' = ' . rtrim(rtrim(number_format((float)$product_info['cm_price_rate'], 8, $decimal, $thousand), '0'), $decimal) . ' ' . $base;
-					$data['cm_breakdown']['converted'] = $this->currency->format((float)$product_info['cm_price_amount'] * (float)$product_info['cm_price_rate'], $base);
+					$data['cm_breakdown']['rate'] = '1 ' . $product_info['cm_price_currency'] . ' = ' . rtrim(rtrim(number_format((float)$product_info['cm_price_rate'] * $this->currency->getValue($display), 8, $decimal, $thousand), '0'), $decimal) . ' ' . $display;
+					$data['cm_breakdown']['converted'] = $this->currency->format((float)$product_info['cm_price_amount'] * (float)$product_info['cm_price_rate'], $display);
 				}
 			}
 

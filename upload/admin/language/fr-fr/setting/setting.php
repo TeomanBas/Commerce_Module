@@ -198,7 +198,7 @@ $_['help_icon']                           = 'L\'icône devrait être sous format
 $_['help_open']                           = 'Indiquez les horaires d\'ouverture de votre magasin.';
 $_['help_comment']                        = 'Ce champ est destiné à des notes spéciales que vous souhaitez communiquer au client, par exemple: le magasin n\'accepte pas les chèques.';
 $_['help_location']                       = 'Les différents emplacements de magasins que vous souhaitez afficher sur le formulaire de contact.';
-$_['help_currency'] = 'Devise de la boutique, du panier et du paiement. Les prix sources sont convertis.';
+$_['help_currency'] = 'Devise de la boutique, du panier et du paiement. Les montants et devises enregistrés restent inchangés.';
 $_['help_currency_auto'] = 'Active les mises à jour programmées des taux automatiques sélectionnés dans Devises.';
 $_['help_product_description_length']     = 'Dans la vue liste, limite de caractères pour la description courte (catégories, promotions, etc.)';
 $_['help_pagination']                     = 'Détermine combien d\'articles de catalogue sont affichés par page (produits, catégories, etc.)';
@@ -314,3 +314,6 @@ $_['error_cm_base_activity'] = 'Des commandes, paniers, mouvements financiers, u
 $_['text_cm_base_change'] = 'Le changement de devise comptable convertit les prix, les taux connus et les montants fixes intégrés. Possible uniquement avant les commandes, paniers et mouvements financiers. Sauvegarder et activer le mode maintenance.';
 $_['text_cm_confirm_base'] = 'Je confirme la conversion vers la nouvelle devise comptable.';
 $_['error_cm_base_maintenance'] = 'Activer et enregistrer le mode maintenance avant de changer la devise comptable.';
+
+$_['text_cm_reference'] = 'Référence de calcul fixe';
+$_['error_cm_sale_currency'] = 'La devise de vente doit être active avec un taux valide. La référence de calcul ne peut pas être modifiée.';

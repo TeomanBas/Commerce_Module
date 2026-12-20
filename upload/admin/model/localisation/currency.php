@@ -103,6 +103,11 @@ class Currency extends \Opencart\System\Engine\Model {
 				$data['status'] = $direct > 0 && (bool)$data['status'];
 			}
 
+			$sale = $this->db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_sale_currency'");
+			if (($sale->row['value'] ?? $this->config->get('config_currency')) === $data['code'] && ($direct <= 0 || empty($data['status']))) {
+				throw new \RuntimeException('Sale currency must remain active.');
+			}
+
 			if ($direct <= 0) {
 				$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE currency_id = '" . $currency_id . "' FOR UPDATE");
 				$used = $this->db->query("SELECT product_id FROM `" . DB_PREFIX . "product` WHERE cm_price_currency = '" . $this->db->escape((string)$data['code']) . "' LIMIT 1 FOR UPDATE");

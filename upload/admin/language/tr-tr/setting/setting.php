@@ -192,7 +192,7 @@ $_['help_icon'] = 'Simge 16 x 16 piksel boyutunda PNG olmalıdır.';
 $_['help_open'] = 'Mağazanızın çalışma saatlerini girin.';
 $_['help_comment'] = 'Bu alana müşterilere iletmek istediğiniz özel notları yazabilirsiniz. Örneğin, mağazada çek kabul edilmez.';
 $_['help_location'] = 'İletişim formunda görünmesini istediğiniz diğer mağaza konumları.';
-$_['help_currency'] = 'Mağazanın gösterim, sepet ve ödeme para birimi. Ürün kaynak fiyatları bu birime çevrilir.';
+$_['help_currency'] = 'Mağaza, sepet ve ödeme para birimi. Kayıtlı ürün tutarları ve para birimleri değişmez.';
 $_['help_currency_auto'] = 'Para Birimleri ekranında otomatik seçilen kurların zamanlanmış güncellemelerini etkinleştirir.';
 $_['help_product_description_length'] = 'Liste görünümündeki kısa açıklama karakter sınırı (kategoriler, özel teklifler vb.).';
 $_['help_pagination'] = 'Sayfa başına görüntülenen katalog öğesi sayısını belirler (ürünler, kategoriler vb.).';
@@ -306,3 +306,6 @@ $_['error_cm_base_activity'] = 'Mevcut sipariş, sepet, finansal hareket, ek ma�
 $_['text_cm_base_change'] = 'Ana para birimi değişince katalog tutarları, geçerli kurlar ve yerleşik sabit tutarlar dönüştürülür. Bu işlem yalnızca sipariş, sepet ve finansal hareket yokken yapılabilir. Önce yedek alın ve mağazayı bakım moduna alın.';
 $_['text_cm_confirm_base'] = 'Tutarların yeni ana para birimine dönüştürülmesini onaylıyorum.';
 $_['error_cm_base_maintenance'] = 'Ana para birimini değiştirmeden önce bakım modunu etkinleştirip kaydedin.';
+
+$_['text_cm_reference'] = 'Sabit hesaplama referansı';
+$_['error_cm_sale_currency'] = 'Satış para birimi etkin olmalı ve geçerli bir kuru bulunmalıdır. Hesaplama referansı değiştirilemez.';

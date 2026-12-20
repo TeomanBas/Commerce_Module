@@ -142,7 +142,7 @@ final class CommerceRates {
 	 *
 	 * @return int
 	 */
-	public static function apply(DB $db, array $rates, string $provider, string $date, string $base, bool $transaction = true): int {
+	public static function apply(DB $db, array $rates, string $provider, string $date, string $base, bool $transaction = true, bool $scheduled = false): int {
 		if (!in_array($provider, self::MODES, true) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
 			throw new \RuntimeException('Invalid rate metadata.');
 		}
@@ -184,9 +184,8 @@ final class CommerceRates {
 					}
 				}
 
-				$now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul'));
-				$today = $now->format('Y-m-d');
-				$checked = $provider !== 'manual' && ($date === $today || (int)$now->format('N') >= 6) ? $today : '';
+				[$time, $now] = self::schedule($db);
+				$checked = $provider !== 'manual' && $scheduled && $now->format('H:i') >= $time ? $now->format('Y-m-d') : '';
 				$db->query("UPDATE `" . DB_PREFIX . "currency` SET value = '" . $numeric . "', cm_rate_base = '" . $rate . "', cm_rate_checked = '" . $checked . "', date_modified = NOW() WHERE code = '" . $escaped . "'");
 
 				$history = $db->query("SELECT rate_id FROM `" . DB_PREFIX . "commerce_rate_history` WHERE code = '" . $escaped . "' AND base_code = '" . $db->escape($base) . "' AND provider = '" . $db->escape($provider) . "' AND rate_date = '" . $db->escape($date) . "' AND value = '" . $numeric . "' LIMIT 1");
@@ -226,6 +225,24 @@ final class CommerceRates {
 	 *
 	 * @return int
 	 */
+	public static function schedule(DB $db): array {
+		$settings = $db->query("SELECT `key`, `value` FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` IN ('config_currency_update_time', 'config_timezone')");
+		$config = array_column($settings->rows, 'value', 'key');
+		$time = $config['config_currency_update_time'] ?? '18:30';
+
+		if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $time)) {
+			$time = '18:30';
+		}
+
+		try {
+			$zone = new \DateTimeZone($config['config_timezone'] ?? 'Europe/Istanbul');
+		} catch (\Exception $e) {
+			$zone = new \DateTimeZone('Europe/Istanbul');
+		}
+
+		return [$time, new \DateTimeImmutable('now', $zone)];
+	}
+
 	public static function refreshConfigured(DB $db, string $base, bool $force = false): int {
 		$lock = $db->query("SELECT GET_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))), 0) AS acquired");
 
@@ -234,7 +251,7 @@ final class CommerceRates {
 		}
 
 		try {
-			$now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Istanbul'));
+			[$scheduled_time, $now] = self::schedule($db);
 			$today = $now->format('Y-m-d');
 			$time = $now->format('H:i');
 			$rows = $db->query("SELECT code, cm_rate_mode, cm_rate_checked FROM `" . DB_PREFIX . "currency`");
@@ -243,7 +260,7 @@ final class CommerceRates {
 			foreach ($rows->rows as $row) {
 				$mode = $row['cm_rate_mode'];
 
-				if ($row['code'] !== $base && $mode !== 'manual' && in_array($mode, self::MODES, true) && ($force || ($row['cm_rate_checked'] !== $today && $time >= ($mode === 'ecb' ? '18:30' : '16:00')))) {
+				if ($row['code'] !== $base && $mode !== 'manual' && in_array($mode, self::MODES, true) && ($force || ($row['cm_rate_checked'] !== $today && $time >= $scheduled_time))) {
 					$groups[$mode][] = $row['code'];
 				}
 			}
@@ -260,7 +277,7 @@ final class CommerceRates {
 						throw new \RuntimeException('Selected rate missing from provider.');
 					}
 
-					$count += self::apply($db, $rates, $mode, $batch['date'], $base);
+					$count += self::apply($db, $rates, $mode, $batch['date'], $base, true, true);
 				} catch (\Throwable $e) {
 					$failed = true;
 				}

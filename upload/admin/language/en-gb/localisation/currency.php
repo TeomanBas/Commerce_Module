@@ -61,3 +61,11 @@ $_['text_cm_automatic'] = 'Automatic';
 $_['entry_cm_provider'] = 'Rate source';
 $_['help_cm_provider'] = 'TCMB foreign exchange selling; ECB is a reference rate, not a bank selling rate.';
 $_['text_cm_legacy'] = 'A legacy buy/cash mode is saved. Saving applies the selected source.';
+
+$_['text_cm_reference'] = ' (Calculation reference)';
+$_['text_cm_sale'] = ' (Sale currency)';
+$_['text_cm_schedule'] = 'Automatic exchange rate refresh';
+$_['entry_cm_schedule'] = 'Daily refresh time';
+$_['help_cm_schedule'] = 'Automatic rates refresh once daily after this time. Failed attempts keep the last valid rate and retry.';
+$_['text_cm_auto_disabled'] = 'Automatic refresh is disabled in System / Settings.';
+$_['error_cm_schedule'] = 'Enter a valid time (HH:MM).';

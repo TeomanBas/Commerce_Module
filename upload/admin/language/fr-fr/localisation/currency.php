@@ -61,3 +61,11 @@ $_['text_cm_automatic'] = 'Automatique';
 $_['entry_cm_provider'] = 'Source du taux';
 $_['help_cm_provider'] = 'Vente de devises TCMB ; le taux BCE est un taux de référence, pas un taux de vente.';
 $_['text_cm_legacy'] = 'Un ancien mode est enregistré. Enregistrer applique la source sélectionnée.';
+
+$_['text_cm_reference'] = ' (Référence de calcul)';
+$_['text_cm_sale'] = ' (Devise de vente)';
+$_['text_cm_schedule'] = 'Actualisation automatique des taux';
+$_['entry_cm_schedule'] = 'Heure quotidienne';
+$_['help_cm_schedule'] = 'Les taux automatiques sont actualisés une fois par jour après cette heure. En cas de panne, le dernier taux valide est conservé.';
+$_['text_cm_auto_disabled'] = 'La mise à jour automatique est désactivée dans Système / Paramètres.';
+$_['error_cm_schedule'] = 'Saisissez une heure valide (HH:MM).';
