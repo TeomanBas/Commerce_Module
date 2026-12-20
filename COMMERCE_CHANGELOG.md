@@ -13,6 +13,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 - CM-006A: Değiştirilebilir merkezi ürün adı/kimliği/sürümü ve yerel marka varlıkları; ortak panel, kurulum, mağaza alt bilgi ve update status kimliği; harici kurulum promosyonu kaldırıldı; yasal bildirimler erişilebilir.
 
+- CM-006B: Harici eklenti pazarı, hesap kaydı, reklam ve haber servisleri kapatıldı; yerel eklenti yönetimi ve ZIP kurulum yolu korunur. Eski varsayılan mağaza görselleri ayar ekranı önizlemesinde gösterilmez.
+
 ## v0.0.1 temeli (henüz yayımlanmadı)
 
 - CM-001: Teknik README, AGENTS.md, mimari, geliştirme, yol haritası, test, güvenlik ve bağımsız yama politikaları.
