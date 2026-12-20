@@ -35,7 +35,7 @@ final class CommerceBaseCurrency {
 				$rows = array_column($currencies->rows, null, 'code');
 				$factor = (float)($rows[$new]['cm_rate_base'] ?? 0);
 
-				if ($factor <= 0 || !isset($rows[$old]) || (float)$rows[$old]['cm_rate_base'] !== 1.0) {
+				if ($factor <= 0 || !isset($rows[$old]) || (float)$rows[$old]['value'] !== 1.0) {
 					throw new \InvalidArgumentException('Target currency requires a known rate.');
 				}
 
@@ -60,7 +60,7 @@ final class CommerceBaseCurrency {
 				$rates = [];
 
 				foreach ($rows as $code => $row) {
-					$direct = (float)$row['cm_rate_base'];
+					$direct = (float)$row['cm_rate_base'] ?: ((float)$row['value'] > 0 ? 1 / (float)$row['value'] : 0);
 
 					if ($direct <= 0) {
 						continue;

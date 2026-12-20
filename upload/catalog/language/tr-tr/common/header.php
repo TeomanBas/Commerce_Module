@@ -10,4 +10,3 @@ $_['text_transaction'] = 'İşlemler';
 $_['text_download'] = 'İndirilebilir Dosyalar';
 $_['text_logout'] = 'Çıkış Yap';
 $_['text_checkout'] = 'Ödeme';
-

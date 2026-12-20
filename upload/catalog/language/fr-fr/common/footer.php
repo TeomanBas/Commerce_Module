@@ -16,4 +16,3 @@ $_['text_order']        = 'Historique des commandes';
 $_['text_wishlist']     = 'Liste de souhaits';
 $_['text_newsletter']   = 'Newsletter';
 $_['text_powered']      = 'Propulsé par <a href="https://www.opencart.com">OpenCart</a><br/> %s &copy; %s';
-

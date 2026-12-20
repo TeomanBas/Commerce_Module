@@ -418,7 +418,7 @@ def check_turkey_market():
         require(scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND code='config' "
                        "AND `key`='" + key + "' AND value='" + value + "'") == 1,
                 f"Wrong Turkey market default: {key}")
-    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 "
+    require(scalar("SELECT COUNT(*) FROM cm_currency WHERE code='TRY' AND status=1 AND value=1 AND cm_rate_base=1 "
                    "AND decimal_place=2 AND symbol_right=' ₺'") == 1, "TRY base currency missing.")
     require(scalar("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema=DATABASE() "
                    "AND table_name IN ('cm_product','cm_order_product') AND column_name LIKE 'cm_price_%'") == 6,
@@ -559,6 +559,7 @@ def check_commerce_cart(client, user_token):
         else:
             require(automatic.get("rate", 0) > 0 and scalar("SELECT COUNT(*) FROM cm_commerce_rate_history WHERE code='USD' AND provider='tcmb_fx_sell' AND base_code='TRY'") > 0,
                     "Provider rate was not persisted with its actual source.")
+        print("Automatic provider save: " + ("pending; previous rate retained" if automatic.get("pending") else "verified provider quote stored"))
         saved = json.loads(client.request(admin("localisation/currency.save"), data))
         require(saved.get("success"), "Could not restore manual test quote.")
         eur_id = scalar("SELECT currency_id FROM cm_currency WHERE code='EUR'")
@@ -604,11 +605,15 @@ def check_commerce_cart(client, user_token):
         require(json.loads(client.request(admin("localisation/currency.save"), cross)).get("success"),
                 "Could not set exact EUR test rate.")
         require(save_settings(config_currency="USD").get("error"), "Unconfirmed base change was accepted.")
-        require(save_settings(config_maintenance="1").get("success"), "Could not enable maintenance mode.")
+        maintenance = save_settings(config_maintenance="1", config_address="CI test address",
+                                    config_email="ci@example.invalid")
+        require(maintenance.get("success"), "Could not enable maintenance mode: " +
+                ",".join(sorted(maintenance.get("error", {}))))
         try:
             for code, price in (("USD", 100), ("EUR", 50), ("TRY", 1000)):
                 result = save_settings(config_currency=code, cm_confirm_base="1")
-                require(result.get("success") and not result.get("error"), "Accounting currency change failed: " + code)
+                require(result.get("success") and not result.get("error"), "Accounting currency change failed: " + code + " " +
+                        ",".join(sorted(result.get("error", {}))))
                 require(scalar(f"SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='config_currency' AND value='{code}'") == 1
                         and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE code='{code}' AND cm_rate_base=1 AND value=1 AND status=1") == 1
                         and scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price={price} AND cm_price_amount=100 AND cm_price_currency='USD'") == 1,

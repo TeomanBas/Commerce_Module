@@ -883,10 +883,10 @@ VALUES ('currency', 'Updates currency conversion values.', 'day', 'cron/currency
 -- Dumping data for table `oc_currency`
 --
 
-INSERT INTO `oc_currency` (`title`, `code`, `symbol_left`, `symbol_right`, `decimal_place`, `value`, `status`, `date_modified`)
-VALUES ('Türk Lirası', 'TRY', '', ' ₺', '2', 1.00000000, 1, '2026-12-20 00:00:00'),
-       ('US Dollar', 'USD', '$', '', '2', 0.00000000, 0, '2026-12-20 00:00:00'),
-       ('Euro', 'EUR', '€', '', '2', 0.00000000, 0, '2026-12-20 00:00:00');
+INSERT INTO `oc_currency` (`title`, `code`, `symbol_left`, `symbol_right`, `decimal_place`, `value`, `cm_rate_base`, `status`, `date_modified`)
+VALUES ('Türk Lirası', 'TRY', '', ' ₺', '2', 1.00000000, 1.00000000, 1, '2026-12-20 00:00:00'),
+       ('US Dollar', 'USD', '$', '', '2', 0.00000000, 0.00000000, 0, '2026-12-20 00:00:00'),
+       ('Euro', 'EUR', '€', '', '2', 0.00000000, 0.00000000, 0, '2026-12-20 00:00:00');
 
 -----------------------------------------------------------
 
