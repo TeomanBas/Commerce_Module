@@ -7,6 +7,9 @@ namespace Opencart\System\Library;
  */
 final class InstallLanguage {
 	/**
+	 * @param string $root
+	 * @param array  $enabled
+	 *
 	 * @return list<string>
 	 */
 	public static function available(string $root, array $enabled): array {
