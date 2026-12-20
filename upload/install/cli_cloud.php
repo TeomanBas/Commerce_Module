@@ -275,6 +275,7 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 
 		// set the current years prefix
 		$db->query("UPDATE `" . $db_prefix . "setting` SET `value` = 'INV-" . date('Y') . "-00' WHERE `key` = 'config_invoice_prefix'");
+
 		// Return success message
 		return 'SUCCESS! OpenCart successfully installed on your server' . "\n";
 	}

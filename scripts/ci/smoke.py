@@ -277,8 +277,8 @@ def check_multilingual_seed(default_code):
                    "(SELECT 1 FROM oc_seo_url b WHERE b.language_id=l.language_id "
                    "AND b.store_id=a.store_id AND b.`key`=a.`key` AND b.value=a.value "
                    "AND b.sort_order=a.sort_order)") == 0, "Localized SEO routes missing.")
-    require(scalar("SELECT COUNT(*) FROM oc_seo_url s JOIN oc_language l USING(language_id) "
-                   "WHERE s.`key`='language' AND s.value=l.code AND s.keyword=l.code") == 3,
+    require(scalar("SELECT COUNT(*) FROM oc_seo_url s JOIN oc_language l ON s.value=l.code "
+                   "WHERE s.`key`='language' AND s.keyword=l.code") == 9,
             "SEO language routes do not match their locale.")
     require(scalar("SELECT COUNT(*) FROM oc_country_description WHERE country_id=215 "
                    "AND language_id=2 AND name='Türkiye'") == 1, "Turkish country name missing.")
@@ -309,6 +309,27 @@ def check_language_switch(client, user_token, default_code):
                                 {"code": "en-gb", "redirect": client.base + "index.php?route=common/home"},
                                 "Store locale switch")
     require('lang="en"' in client.request(redirect), "Store selector failed to switch to English.")
+
+    # With SEO enabled, switching away from the current locale must still
+    # generate the target locale's URL and resolve the same product.
+    require(scalar("UPDATE oc_setting SET value='1' WHERE store_id=0 AND code='config' "
+                   "AND `key`='config_seo_url'; SELECT ROW_COUNT()") == 1,
+            "Could not enable SEO for the isolated test.")
+    try:
+        seo_form = FormParser(client.request("/index.php?route=common/home&language=tr-tr"))
+        seo_redirect = client.json_post(seo_form.forms["form-language"],
+                                        {"code": "en-gb", "redirect": client.base +
+                                         "index.php?route=product/product&product_id=43"},
+                                        "SEO store locale switch")
+        require("/en-gb/" in urlsplit(seo_redirect).path,
+                "SEO redirect did not include the target language.")
+        detail = client.request(seo_redirect)
+        require('lang="en"' in detail and "MacBook" in detail, "SEO language redirect failed.")
+        require('lang="tr"' in client.request("/tr-tr/product/macbook"),
+                "Turkish pretty URL did not resolve.")
+    finally:
+        scalar("UPDATE oc_setting SET value='0' WHERE store_id=0 AND code='config' "
+               "AND `key`='config_seo_url'; SELECT 1")
 
     admin = "/admin/index.php?" + urlencode({"route": "common/dashboard", "user_token": user_token})
     switch = "/admin/index.php?" + urlencode({"route": "common/language.save", "user_token": user_token})
@@ -478,7 +499,7 @@ def main():
     require("GNU GENERAL PUBLIC LICENSE" in client.request("/legal/LICENSE.txt"),
             "Public licence copy missing.")
     Path("upload/install.lock").touch(exist_ok=False)
-    print("Clean web install using application DB account OK.")
+    print("Clean installation using application DB account OK.")
     check_store(client)
     home = client.request("/")
     require(f'lang="{default_code[:2]}"' in home, "Default storefront language incorrect.")

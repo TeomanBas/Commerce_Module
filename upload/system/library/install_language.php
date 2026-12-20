@@ -11,6 +11,7 @@ final class InstallLanguage {
 
 	/**
 	 * @param string $code
+	 *
 	 * @return string
 	 */
 	public static function seedPath(string $code): string {
@@ -24,6 +25,7 @@ final class InstallLanguage {
 	/**
 	 * @param string       $root
 	 * @param array<mixed> $enabled
+	 *
 	 * @return list<string>
 	 */
 	public static function available(string $root, array $enabled): array {
@@ -61,6 +63,7 @@ final class InstallLanguage {
 	 * @param string       $root
 	 * @param array<mixed> $enabled
 	 * @param string       $selected
+	 *
 	 * @return list<string>
 	 */
 	public static function statements(string $root, array $enabled, string $selected): array {
@@ -83,6 +86,7 @@ final class InstallLanguage {
 
 	/**
 	 * @param string $path
+	 *
 	 * @return list<string>
 	 */
 	private static function read(string $path): array {
@@ -123,8 +127,9 @@ final class InstallLanguage {
 	 * Check for existing application tables before creating any table.
 	 *
 	 * @param \Opencart\System\Library\DB $db
-	 * @param string $prefix
-	 * @param array<string> $tables
+	 * @param string                      $prefix
+	 * @param array<string>               $tables
+	 *
 	 * @return void
 	 */
 	public static function assertEmpty(DB $db, string $prefix, array $tables): void {
@@ -145,9 +150,10 @@ final class InstallLanguage {
 
 	/**
 	 * @param \Opencart\System\Library\DB $db
-	 * @param string $prefix
-	 * @param list<string> $statements
-	 * @param string $selected
+	 * @param string                      $prefix
+	 * @param list<string>                $statements
+	 * @param string                      $selected
+	 *
 	 * @return void
 	 */
 	public static function apply(DB $db, string $prefix, array $statements, string $selected): void {
@@ -159,6 +165,10 @@ final class InstallLanguage {
 			// Replace only the table prefix at the start, never quoted data.
 			$db->query('INSERT INTO `' . $prefix . substr($sql, strlen('INSERT INTO `oc_')));
 		}
+
+		// Language selector rewrites URLs using the current locale, so every
+		// enabled context needs the SEO keyword for every target locale.
+		$db->query("INSERT INTO `" . $prefix . "seo_url` (`store_id`, `language_id`, `key`, `value`, `keyword`, `sort_order`) SELECT 0, source.`language_id`, 'language', target.`code`, target.`code`, -2 FROM `" . $prefix . "language` source CROSS JOIN `" . $prefix . "language` target WHERE source.`status` = '1' AND target.`status` = '1' AND NOT EXISTS (SELECT 1 FROM `" . $prefix . "seo_url` url WHERE url.`store_id` = '0' AND url.`language_id` = source.`language_id` AND url.`key` = 'language' AND url.`value` = target.`code`)");
 
 		$db->query("UPDATE `" . $prefix . "setting` SET `value` = '" . $db->escape($selected) . "' WHERE `store_id` = '0' AND `code` = 'config' AND `key` IN ('config_language_catalog', 'config_language_admin')");
 	}
