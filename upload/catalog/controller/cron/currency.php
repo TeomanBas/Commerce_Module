@@ -22,13 +22,17 @@ class Currency extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
+		$invalidate = true;
+
 		try {
-			\Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $this->config->get('config_currency'));
+			$invalidate = \Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $this->config->get('config_currency')) > 0;
 		} catch (\Throwable $e) {
 			$this->log->write('Currency refresh failed: ' . get_class($e));
 		} finally {
-			$this->cache->delete('currency');
-			$this->cache->delete('product');
+			if ($invalidate) {
+				$this->cache->delete('currency');
+				$this->cache->delete('product');
+			}
 		}
 	}
 }
