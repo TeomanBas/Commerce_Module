@@ -22,6 +22,11 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['styles'] = $this->document->getStyles();
 		$data['scripts'] = $this->document->getScripts();
 
+		$data['product_name'] = \Opencart\System\Library\Product::name();
+		$data['product_logo'] = \Opencart\System\Library\Product::asset('logo', HTTP_OPENCART);
+		$data['product_icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_OPENCART);
+		$data['home'] = $this->url->link('install/step_1', 'language=' . $this->config->get('language_code'));
+
 		$data['language'] = $this->load->controller('common/language');
 
 		return $this->load->view('common/header', $data);

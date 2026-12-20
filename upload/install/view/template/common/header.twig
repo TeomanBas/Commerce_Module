@@ -2,7 +2,8 @@
 <html lang="{{ lang|e('html_attr') }}">
 <head>
 	<meta charset="UTF-8"/>
-	<title>{{ title }}</title>
+	<title>{{ title }} | {{ product_name|e }}</title>
+	{% if product_icon %}<link rel="icon" href="{{ product_icon|e('html_attr') }}"/>{% endif %}
 	<base href="{{ base }}"/>
 	<link href="view/stylesheet/bootstrap.css" rel="stylesheet" media="screen"/>
 	<link href="view/stylesheet/fontawesome/css/all.css" type="text/css" rel="stylesheet"/>
@@ -14,5 +15,5 @@
 <body>
 <div id="container">
 	<header id="header" class="navbar navbar-expand-lg navbar-light bg-light">
-		<div class="container"><a href="{{ home }}" class="navbar-brand"><img src="view/image/logo.png" alt="OpenCart" title="OpenCart"/></a> {{ language }}</div>
+		<div class="container"><a href="{{ home }}" class="navbar-brand">{% if product_logo %}<img src="{{ product_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" title="{{ product_name|e('html_attr') }}"/>{% else %}<span class="fw-bold">{{ product_name|e }}</span>{% endif %}</a> {{ language }}</div>
 	</header>

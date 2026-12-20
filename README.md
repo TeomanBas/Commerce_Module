@@ -34,6 +34,8 @@ Geliştirme temeli ve yerel Docker ortamı hazırlanmıştır. Yerel kurulum, ma
 
 Orijinal `INSTALL.md`, `UPGRADE.md` ve `CHANGELOG.md` başlangıç referansı olarak korunur. Bunlar Commerce_Module sürüm/yükseltme talimatı olarak değerlendirilmez. Orijinal otomatik güncelleme işlevi kullanılmamalıdır.
 
+Ürün adı, bağımsız sürüm ve marka yapılandırması: [PRODUCT_IDENTITY.md](docs/commerce/PRODUCT_IDENTITY.md).
+
 ## Lisans ve kaynak
 
 OpenCart 4.1.0.4 tabanlıdır. Kaynak lisansı GPL-3.0-or-later. [Lisans metni](LICENSE.md) ve mevcut telif/üçüncü taraf bildirimleri korunur. Kaynak referansı: https://github.com/opencart/opencart/tree/4.1.0.4.

@@ -31,7 +31,7 @@ $_['error_unzip']          = 'Impossible d\'ouvrir le fichier .zip!';
 // Commerce_Module update status
 $_['text_update_product']          = 'Produit';
 $_['text_update_provider']         = 'Source des mises à jour';
-$_['text_update_provider_pending'] = 'Commerce_Module (non configurée)';
+$_['text_update_provider_pending'] = 'Non configurée';
 $_['text_update_service']          = 'Service de mise à jour';
 $_['text_update_pending']          = 'Indisponible';
 $_['text_update_notice']           = 'Les anciennes mises à niveau sont désactivées. Les mises à jour indépendantes seront disponibles après configuration.';

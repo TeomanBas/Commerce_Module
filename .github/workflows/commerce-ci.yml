@@ -34,6 +34,7 @@ jobs:
           bash -n scripts/dev/check.sh
           python3 -m py_compile scripts/ci/smoke.py
           python3 scripts/ci/lint.py
+          php scripts/ci/check-product.php
           php scripts/ci/check-locales.php tr-tr
       - name: Composer lock audit
         run: |

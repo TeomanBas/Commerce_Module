@@ -31,7 +31,7 @@ $_['error_unzip']          = 'Zip file could not be opened!';
 // Commerce_Module update status
 $_['text_update_product']          = 'Product';
 $_['text_update_provider']         = 'Update source';
-$_['text_update_provider_pending'] = 'Commerce_Module (not configured)';
+$_['text_update_provider_pending'] = 'Not configured';
 $_['text_update_service']          = 'Update service';
 $_['text_update_pending']          = 'Not available';
 $_['text_update_notice']           = 'Legacy application upgrades are disabled. Independent updates will be available after configuration.';
