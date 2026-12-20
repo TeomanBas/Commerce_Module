@@ -12,6 +12,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function index(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		if (isset($this->request->get['filter_search'])) {
@@ -523,6 +531,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return \Opencart\System\Engine\Action|null
 	 */
 	public function info(): ?\Opencart\System\Engine\Action {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return null;
+		}
+
 		if (isset($this->request->get['extension_id'])) {
 			$extension_id = (int)$this->request->get['extension_id'];
 		} else {
@@ -698,6 +714,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function extension(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		// Extension
@@ -769,6 +793,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function purchase(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		$json = [];
@@ -859,6 +891,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function download(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		$json = [];
@@ -967,6 +1007,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function addComment(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		$json = [];
@@ -1054,6 +1102,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function comment(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		if (isset($this->request->get['extension_id'])) {
@@ -1136,6 +1192,14 @@ class Marketplace extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function reply(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/marketplace');
 
 		if (isset($this->request->get['extension_id'])) {

@@ -6,6 +6,8 @@ CM-001 yalnızca dokümantasyon değişiklikleri içerir. `upload/`, veritabanı
 
 CM-006A: `system/config/product.php` ve `system/library/product.php` bağımsız kimlik sözleşmesi; admin ve install ortak controller/Twig, mağaza header/footer, admin update status ve installer step_4/promotion ile ilgili görsel/yerel dil dosyaları. Varsayılan eski mağaza logo/ikon gösterimi değiştirilir, özel mağaza ayarları ve DB verisi korunur; promosyon için dış HTTP isteği yok. Orijinal VERSION/route/extension sözleşmeleri ve yasal kaynak atıfları korunur. PHP ürün sözleşmesi ve CI smoke; gerçek sonuç PR'da. Geri dönüş: ilgili PR revert (DB migration yok).
 
+CM-006B: `system/library/external_services.php`, admin `marketplace/{marketplace,api,promotion,installer}.php`, `startup/notification.php` ve `common/column_left.php`: eski harici servisler sabit yerel politika ile devre dışı; eski marketplace/hesap route'ları yetkili isteklerde 403 JSON, promosyon ve haber isteği yapılmaz. Yerel ZIP yükleme, eklenti listesi, izinler ve mevcut bildirim verileri korunur. Ayar ve mağaza form controller'larında eski demo logo/ikon önizlemesi yerine yerel varsayılan kullanılır, mevcut kayıt değerleri ve özel resimler korunur. Eklentiyle çözülemez çünkü güvenlik sınırı core route'larındadır. Doğrulama: izole smoke GET/POST route retleri, dosya ve DB durumları, yerel yönetim ekranları; gerçek sonuç PR'da. Geri dönüş: ilgili PR revert yalnızca güvenlik incelemesi sonrası; harici servisler kendiliğinden etkinleştirilmemeli. Migration yok.
+
 Her çekirdek değişikliği için kayıt:
 - Görev / PR / commit / sürüm.
 - Etkilenen dosya, route, event, veri sözleşmesi.

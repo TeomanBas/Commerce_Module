@@ -164,7 +164,9 @@ class Installer extends \Opencart\System\Engine\Controller {
 		$results = $this->model_setting_extension->getInstalls($filter_data);
 
 		foreach ($results as $result) {
-			if ($result['extension_id']) {
+			if ($result['extension_id'] && \Opencart\System\Library\ExternalServices::disabled()) {
+				$link = '';
+			} elseif ($result['extension_id']) {
 				$link = $this->url->link('marketplace/marketplace.info', 'user_token=' . $this->session->data['user_token'] . '&extension_id=' . $result['extension_id']);
 			} elseif ($result['link']) {
 				$link = $result['link'];

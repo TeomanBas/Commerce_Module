@@ -1,5 +1,5 @@
 <?php
-namespace Opencart\Admin\Controller\Common;
+namespace Opencart\Admin\Controller\Startup;
 /**
  * Class Notification
  *
@@ -12,6 +12,10 @@ class Notification extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function index(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			return;
+		}
+
 		if (empty($this->request->cookie['notification'])) {
 			$curl = curl_init();
 

@@ -27,4 +27,4 @@ Sürüm numaraları plan hedefleridir; bir sürüm yalnızca kabul testleri tama
 - v0.5.0: Kurulum ve yükseltme
 - v1.0.0: Kararlı sürüm
 
-CM-001 tamamlandı; CM-002 hazırlık ve çalışma doğrulaması aşamasındadır. Sonraki görevler plan olarak listelenmiştir. İlgili Issue'lar görevler başladıkça açılır. Güvenlik ve testler her aşamada yürütülür, son aşamaya bırakılmaz.
+CM-001–004 temel kurulum, CI ve eski güncelleme yolunun kapatılması kapsamındadır. CM-005 yerleşik çok dilli kurulum ve CM-006B harici servis izolasyonu ayrı PR'larda doğrulanır; CM-006A merkezi ürün kimliği develop'dadır. CM-007 ve sonraki görevler, önceki PR'ların kabulü ve testlerinden sonra başlar. Eski bir kurulumun veri yerelleştirme migration'ı ve bağımsız güncelleme paketi ayrı işlerdir. İlgili Issue'lar görevler başladıkça açılır. Güvenlik ve testler her aşamada yürütülür, son aşamaya bırakılmaz.

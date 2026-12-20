@@ -206,6 +206,54 @@ def check_admin_updater(client, user_token):
 
     require(updater_snapshot() == snapshot, "Updater refusal changed tracked files, config, download list or DB counts.")
     print("Read-only update status and privileged GET/POST updater refusals OK; snapshots unchanged.")
+    check_external_services(client, user_token)
+
+
+def check_external_services(client, user_token):
+    def path(route, **params):
+        return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
+
+    guest = Client(client.base)
+    for route in ("marketplace/marketplace", "marketplace/api"):
+        page = FormParser(guest.request("/admin/index.php?" + urlencode({"route": route})))
+        require("form-login" in page.forms, "Unauthenticated legacy service did not require login.")
+
+    snapshot = updater_snapshot()
+    settings = scalar("SELECT COUNT(*) FROM oc_setting WHERE code='opencart'")
+    downloads = scalar("SELECT COUNT(*) FROM oc_extension_install")
+    routes = (
+        "marketplace/marketplace", "marketplace/marketplace.info",
+        "marketplace/marketplace.extension", "marketplace/marketplace.purchase",
+        "marketplace/marketplace.download", "marketplace/marketplace.addcomment",
+        "marketplace/marketplace.comment", "marketplace/marketplace.reply",
+        "marketplace/api", "marketplace/api.save",
+    )
+    for route in routes:
+        for form in (None, {"opencart_username": "ci-not-an-account", "opencart_secret": "ci-not-a-secret"}):
+            try:
+                result = json.loads(client.request(path(route), form=form, expected=403))
+            except (Failure, ValueError):
+                raise Failure(f"Legacy service {route} did not return a 403 JSON refusal.") from None
+            require(result.get("code") == "external_service_disabled" and result.get("error"),
+                    f"Unexpected legacy service response: {route}.")
+
+    require(updater_snapshot() == snapshot, "Legacy service refusal changed tracked state.")
+    require(scalar("SELECT COUNT(*) FROM oc_setting WHERE code='opencart'") == settings
+            and scalar("SELECT COUNT(*) FROM oc_extension_install") == downloads,
+            "Legacy service refusal changed account settings or installed extensions.")
+    dashboard = client.request(path("common/dashboard"))
+    require("route=marketplace/marketplace" not in dashboard and "route=marketplace/api" not in dashboard,
+            "Legacy marketplace remains in the dashboard menu.")
+    require("button-upload" in FormParser(client.request(path("marketplace/installer"))).ids,
+            "Local ZIP installer page missing.")
+    extensions = client.request(path("marketplace/extension", type="module"))
+    require("input-type" in FormParser(extensions).ids and 'id="recommended"' not in extensions,
+            "Local extension manager missing or remote promotion still displayed.")
+    settings_page = client.request(path("setting/setting"))
+    require(not re.search(r'<img[^>]+src="[^"]*opencart-logo[^"]*"', settings_page, re.I)
+            and not re.search(r'<img[^>]+src="[^"]*opencart[^"]*\\.ico[^"]*"', settings_page, re.I),
+            "Legacy demo image is still shown in store settings.")
+    print("External service routes denied; local ZIP installer, extensions, and branding previews OK.")
 
 
 def check_store(client):

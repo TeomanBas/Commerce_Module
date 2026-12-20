@@ -14,6 +14,10 @@ class Promotion extends \Opencart\System\Engine\Controller {
 	 * @return string
 	 */
 	public function index(): string {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			return '';
+		}
+
 		$this->load->language('marketplace/promotion');
 
 		if (isset($this->request->get['type'])) {
