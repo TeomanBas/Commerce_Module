@@ -35,17 +35,22 @@ jobs:
           python3 -m py_compile scripts/ci/smoke.py
           python3 scripts/ci/lint.py
           php scripts/ci/check-product.php
+          php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit
         run: |
           composer validate --no-check-publish --no-interaction
           composer audit --locked --no-interaction
 
   smoke:
-    name: Docker clean install and login
+    name: Docker clean install (${{ matrix.mode }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [web-tr, web-en, cli, cloud]
     env:
-      COMPOSE_PROJECT_NAME: commerce_module_ci_${{ github.run_id }}_${{ github.run_attempt }}
+      COMPOSE_PROJECT_NAME: commerce_module_ci_${{ github.run_id }}_${{ github.run_attempt }}_${{ strategy.job-index }}
       DEV_HTTP_PORT: '8085'
     steps:
       - uses: actions/checkout@v6
@@ -61,12 +66,12 @@ jobs:
           docker compose up -d --wait --wait-timeout 180
           bash scripts/dev/check.sh
       - name: Test installer, store, admin, and access rules
-        run: python3 scripts/ci/smoke.py
+        run: python3 scripts/ci/smoke.py --mode ${{ matrix.mode }}
       - name: Verify persistence
         run: |
           docker compose down
           docker compose up -d --wait --wait-timeout 180
-          python3 scripts/ci/smoke.py --verify-existing
+          python3 scripts/ci/smoke.py --verify-existing --mode ${{ matrix.mode }}
       - name: Service status
         if: always()
         run: docker compose ps

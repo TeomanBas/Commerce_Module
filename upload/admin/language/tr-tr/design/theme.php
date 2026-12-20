@@ -1,0 +1,21 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Tema Düzenleyici';
+$_['text_success'] = 'Başarılı: Temalar güncellendi!';
+$_['text_add'] = 'Tema Ekle';
+$_['text_edit'] = 'Temayı Düzenle';
+$_['text_default'] = 'Varsayılan';
+$_['text_extension'] = 'Eklentiler';
+$_['text_code'] = 'Şablon Kod Düzenleyici';
+$_['text_twig'] = 'Tema düzenleyici Twig şablon dilini kullanır. <a href="https://twig.symfony.com/doc/" target="_blank" class="alert-link">Twig sözdizimi hakkında buradan bilgi alabilirsiniz</a>.';
+$_['column_store'] = 'Mağaza';
+$_['column_route'] = 'Route';
+$_['column_status'] = 'Durum';
+$_['column_date_added'] = 'Eklenme Tarihi';
+$_['column_action'] = 'İşlem';
+$_['entry_store'] = 'Mağaza';
+$_['entry_route'] = 'Şablon Seç';
+$_['entry_code'] = 'Kod';
+$_['entry_status'] = 'Durum';
+$_['error_permission'] = 'Uyarı: Tema düzenleyicisini kullanma yetkiniz yok!';
+$_['error_file'] = 'Uyarı: Şablon dosyası mevcut değil!';

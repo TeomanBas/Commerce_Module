@@ -18,22 +18,16 @@ class Install extends \Opencart\System\Engine\Controller {
 		// URL
 		$this->registry->set('url', new \Opencart\System\Library\Url(HTTP_SERVER));
 
-		// Language
-		if (isset($this->request->get['language']) && $this->request->get['language'] != $this->config->get('language_code')) {
-			$language_data = [];
+		// Language: use the same ready-locale list as the selector and seed loader.
+		$available = \Opencart\System\Library\InstallLanguage::available(DIR_OPENCART, $this->config->get('install_languages'));
+		$default = $this->config->get('language_code');
 
-			$languages = glob(DIR_LANGUAGE . '*', GLOB_ONLYDIR);
-
-			if ($languages) {
-				foreach ($languages as $language) {
-					$language_data[] = basename($language);
-				}
-			}
-
-			if (in_array($this->request->get['language'], $language_data)) {
-				$this->config->set('language_code', $this->request->get['language']);
-			}
+		if (!in_array($default, $available, true)) {
+			throw new \RuntimeException('The default installation locale is not available.');
 		}
+
+		$requested = $this->request->get['language'] ?? $default;
+		$this->config->set('language_code', is_string($requested) && in_array($requested, $available, true) ? $requested : $default);
 
 		$language = new \Opencart\System\Library\Language($this->config->get('language_code'));
 		$language->addPath(DIR_LANGUAGE);

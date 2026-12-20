@@ -30,6 +30,11 @@
 
 namespace Install;
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit();
+}
+
 ini_set('display_errors', 1);
 
 error_reporting(E_ALL);
@@ -65,6 +70,7 @@ require_once(DIR_SYSTEM . 'library/request.php');
 require_once(DIR_SYSTEM . 'library/response.php');
 require_once(DIR_SYSTEM . 'library/db.php');
 require_once(DIR_SYSTEM . 'library/db/mysqli.php');
+require_once(DIR_SYSTEM . 'library/install_language.php');
 
 // Helper
 require_once(DIR_SYSTEM . 'helper/db_schema.php');
@@ -138,7 +144,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		// Options
 		$option = [
 			'username'    => 'admin',
-			'language'    => 'en-gb',
+			'language'    => \Opencart\System\Library\InstallLanguage::DEFAULT_CODE,
 			'db_driver'   => 'mysqli',
 			'db_hostname' => 'localhost',
 			'db_password' => '',
@@ -194,6 +200,11 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 
 		if (count($missing)) {
 			return 'ERROR: Following inputs were missing or invalid: ' . implode(', ', $missing) . "\n";
+		}
+
+		// Clean installation must not overwrite previous configuration.
+		if (is_file(DIR_OPENCART . 'install.lock') || (is_file(DIR_OPENCART . 'config.php') && filesize(DIR_OPENCART . 'config.php')) || (is_file(DIR_OPENCART . 'admin/config.php') && filesize(DIR_OPENCART . 'admin/config.php'))) {
+			return 'ERROR: Existing installation detected. Clean installation refused.' . "\n";
 		}
 
 		// Pre-installation check
@@ -256,13 +267,6 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 			$error .= 'ERROR: E-Mail Address does not appear to be valid!' . "\n";
 		}
 
-		// Make sure there is a SQL file to load sample data
-		$file = DIR_APPLICATION . 'opencart-' . basename($option['language']) . '.sql';
-
-		if (!is_file($file)) {
-			$error .= 'ERROR: Install language not available!' . "\n";
-		}
-
 		// If not cloud then we validate the password
 		if ($option['db_password']) {
 			if (!oc_validate_length(html_entity_decode($option['password'], ENT_QUOTES, 'UTF-8'), 5, 20)) {
@@ -272,10 +276,6 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 
 		if ($error) {
 			return $error;
-		}
-
-		if (!is_file($file)) {
-			return 'ERROR: Could not load SQL file: ' . $file;
 		}
 
 		$db_driver = html_entity_decode($option['db_driver'], ENT_QUOTES, 'UTF-8');
@@ -291,6 +291,12 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		$db_ssl_ca = html_entity_decode($option['db_ssl_ca'], ENT_QUOTES, 'UTF-8');
 
 		try {
+			$statements = \Opencart\System\Library\InstallLanguage::statements(DIR_OPENCART, \Opencart\System\Library\InstallLanguage::ENABLED, $option['language']);
+		} catch (\RuntimeException $e) {
+			return 'ERROR: Installation locale or seed unavailable.' . "\n";
+		}
+
+		try {
 			// Database
 			$db = new \Opencart\System\Library\DB($db_driver, $db_hostname, $db_username, $db_password, $db_database, $db_port, $db_ssl_key, $db_ssl_cert, $db_ssl_ca);
 		} catch (\Exception $e) {
@@ -300,13 +306,13 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		// Set up Database structure
 		$tables = oc_db_schema();
 
+		try {
+			\Opencart\System\Library\InstallLanguage::assertEmpty($db, $db_prefix, array_column($tables, 'name'));
+		} catch (\RuntimeException $e) {
+			return 'ERROR: Existing application tables or invalid database prefix. Clean installation refused.' . "\n";
+		}
+
 		foreach ($tables as $table) {
-			$table_query = $db->query("SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '" . $db_database . "' AND TABLE_NAME = '" . $db_prefix . $table['name'] . "'");
-
-			if ($table_query->num_rows) {
-				$db->query("DROP TABLE `" . $db_prefix . $table['name'] . "`");
-			}
-
 			$sql = "CREATE TABLE `" . $db_prefix . $table['name'] . "` (" . "\n";
 
 			foreach ($table['field'] as $field) {
@@ -341,56 +347,31 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 			$db->query($sql);
 		}
 
-		// Setup database data
-		$lines = file($file, FILE_IGNORE_NEW_LINES);
+		// Shared multilingual data
+		\Opencart\System\Library\InstallLanguage::apply($db, $db_prefix, $statements, $option['language']);
 
-		if ($lines) {
-			$sql = '';
+		$db->query("SET CHARACTER SET utf8mb4");
 
-			$start = false;
+		$db->query("SET @@session.sql_mode = ''");
 
-			foreach ($lines as $line) {
-				if (substr($line, 0, 12) == 'INSERT INTO ') {
-					$sql = '';
+		$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
+		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($option['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
 
-					$start = true;
-				}
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");
 
-				if ($start) {
-					$sql .= $line;
-				}
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_encryption'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_encryption', `value` = '" . $db->escape(oc_token(1024)) . "'");
 
-				if (substr($line, -2) == ');') {
-					$db->query(str_replace("INSERT INTO `oc_", "INSERT INTO `" . $db_prefix, $sql));
+		$db->query("INSERT INTO `" . $db_prefix . "api` SET `username` = 'Default', `key` = '" . $db->escape(oc_token(256)) . "', `status` = 1, `date_added` = NOW(), `date_modified` = NOW()");
 
-					$start = false;
-				}
-			}
+		$last_id = $db->getLastId();
 
-			$db->query("SET CHARACTER SET utf8mb4");
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_api_id'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_api_id', `value` = '" . (int)$last_id . "'");
 
-			$db->query("SET @@session.sql_mode = ''");
-
-			$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
-			$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($option['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_encryption'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_encryption', `value` = '" . $db->escape(oc_token(1024)) . "'");
-
-			$db->query("INSERT INTO `" . $db_prefix . "api` SET `username` = 'Default', `key` = '" . $db->escape(oc_token(256)) . "', `status` = 1, `date_added` = NOW(), `date_modified` = NOW()");
-
-			$last_id = $db->getLastId();
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_api_id'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_api_id', `value` = '" . (int)$last_id . "'");
-
-			// Set the current years prefix
-			$db->query("UPDATE `" . $db_prefix . "setting` SET `value` = 'INV-" . date('Y') . "-00' WHERE `key` = 'config_invoice_prefix'");
-		}
-
+		// Set the current years prefix
+		$db->query("UPDATE `" . $db_prefix . "setting` SET `value` = 'INV-" . date('Y') . "-00' WHERE `key` = 'config_invoice_prefix'");
 		// Write config files
 		$output = '<?php' . "\n";
 
@@ -530,6 +511,8 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		$option = implode(' ', [
 			'--username',
 			'admin',
+			'--language',
+			\Opencart\System\Library\InstallLanguage::DEFAULT_CODE,
 			'--email',
 			'email@example.com',
 			'--password',

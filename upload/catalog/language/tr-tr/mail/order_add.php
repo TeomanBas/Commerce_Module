@@ -1,0 +1,36 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['text_subject'] = '%s - Sipariş %s';
+$_['text_greeting'] = '%s ürünlerine gösterdiğiniz ilgi için teşekkür ederiz. Siparişiniz alındı ve ödeme onaylandıktan sonra işleme konacaktır.';
+$_['text_link'] = 'Siparişinizi görüntülemek için aşağıdaki bağlantıya tıklayın:';
+$_['text_order_detail'] = 'Sipariş Bilgileri';
+$_['text_instruction'] = 'Talimatlar';
+$_['text_order_id'] = 'Sipariş No:';
+$_['text_date_added'] = 'Eklenme Tarihi:';
+$_['text_order_status'] = 'Sipariş Durumu:';
+$_['text_payment_method'] = 'Ödeme Yöntemi:';
+$_['text_shipping_method'] = 'Kargo Yöntemi:';
+$_['text_email'] = 'E-posta:';
+$_['text_telephone'] = 'Telefon:';
+$_['text_ip'] = 'IP Adresi:';
+$_['text_payment_address'] = 'Fatura Adresi';
+$_['text_shipping_address'] = 'Teslimat Adresi';
+$_['text_products'] = 'Ürünler';
+$_['text_product'] = 'Ürün';
+$_['text_model'] = 'Model';
+$_['text_quantity'] = 'Adet';
+$_['text_price'] = 'Fiyat';
+$_['text_order_total'] = 'Sipariş Toplamları';
+$_['text_total'] = 'Toplam';
+$_['text_subscription'] = 'Abonelik';
+$_['text_subscription_trial'] = '%s, her %d %s için, toplam %d ödeme; ardından ';
+$_['text_subscription_duration'] = '%s, her %d %s için, toplam %d ödeme';
+$_['text_subscription_cancel'] = '%s, iptal edilene kadar her %d %s';
+$_['text_day'] = 'gün';
+$_['text_week'] = 'hafta';
+$_['text_semi_month'] = 'yarım ay';
+$_['text_month'] = 'ay';
+$_['text_year'] = 'yıl';
+$_['text_download'] = 'Ödemeniz onaylandıktan sonra indirilebilir ürünlerinize aşağıdaki bağlantıdan erişebilirsiniz:';
+$_['text_comment'] = 'Siparişinizle ilgili notlar:';
+$_['text_footer'] = 'Sorularınız varsa bu e-postayı yanıtlayabilirsiniz.';

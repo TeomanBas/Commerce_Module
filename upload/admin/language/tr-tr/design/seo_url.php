@@ -1,0 +1,32 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'SEO URL';
+$_['text_success'] = 'Başarılı: SEO URL adresleri güncellendi!';
+$_['text_list'] = 'SEO URL Listesi';
+$_['text_add'] = 'SEO URL Ekle';
+$_['text_edit'] = 'SEO URL Düzenle';
+$_['text_filter'] = 'Filtrele';
+$_['text_default'] = 'Varsayılan';
+$_['column_key'] = 'Anahtar';
+$_['column_value'] = 'Değer';
+$_['column_keyword'] = 'Anahtar Kelime';
+$_['column_sort_order'] = 'Sıralama';
+$_['column_store'] = 'Mağaza';
+$_['column_language'] = 'Dil';
+$_['column_action'] = 'İşlem';
+$_['entry_store'] = 'Mağaza';
+$_['entry_language'] = 'Dil';
+$_['entry_key'] = 'Anahtar';
+$_['entry_value'] = 'Değer';
+$_['entry_keyword'] = 'Anahtar Kelime';
+$_['entry_sort_order'] = 'Sıralama';
+$_['help_keyword'] = 'Yalnızca a-z ve 0-9 karakterlerini kullanın. Boşluk için - veya _, kategoriler için / kullanın.';
+$_['help_sort_order'] = 'URL adresindeki anahtar kelimelerin sıralaması.';
+$_['error_permission'] = 'Uyarı: SEO URL adreslerini değiştirme yetkiniz yok!';
+$_['error_exists'] = 'Uyarı: Mağaza, dil, anahtar, değer ve anahtar kelime birleşimi zaten mevcut!';
+$_['error_key'] = 'Anahtar 1 ile 64 karakter arasında olmalıdır!';
+$_['error_value'] = 'Değer 1 ile 255 karakter arasında olmalıdır!';
+$_['error_value_exists'] = 'Değer zaten kullanılıyor!';
+$_['error_keyword'] = 'Anahtar kelime 1 ile 64 karakter arasında olmalıdır!';
+$_['error_keyword_exists'] = 'Anahtar kelime zaten kullanılıyor!';
+$_['error_keyword_character'] = 'Anahtar kelime yalnızca a-z, 0-9, - ve _ karakterlerini içerebilir!';

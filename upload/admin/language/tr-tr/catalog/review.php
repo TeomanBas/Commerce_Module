@@ -1,0 +1,31 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Değerlendirmeler';
+$_['text_success'] = 'Başarılı: Değerlendirmeler güncellendi!';
+$_['text_next'] = 'Başarılı: %s ile %s arasındaki ürün puanları güncellendi (toplam %s)!';
+$_['text_list'] = 'Değerlendirme Listesi';
+$_['text_add'] = 'Değerlendirme Ekle';
+$_['text_edit'] = 'Değerlendirmeyi Düzenle';
+$_['text_filter'] = 'Filtrele';
+$_['column_product'] = 'Ürün';
+$_['column_author'] = 'Yazar';
+$_['column_rating'] = 'Puan';
+$_['column_status'] = 'Durum';
+$_['column_date_added'] = 'Eklenme Tarihi';
+$_['column_action'] = 'İşlem';
+$_['entry_product'] = 'Ürün';
+$_['entry_author'] = 'Yazar';
+$_['entry_rating'] = 'Puan';
+$_['entry_status'] = 'Durum';
+$_['entry_text'] = 'Metin';
+$_['entry_date_added'] = 'Eklenme Tarihi';
+$_['entry_date_from'] = 'Başlangıç Tarihi';
+$_['entry_date_to'] = 'Bitiş Tarihi';
+$_['help_product'] = '(Otomatik Tamamlama)';
+$_['button_rating'] = 'Ürün Puanlarını Eşitle';
+$_['error_warning'] = 'Uyarı: Lütfen formdaki hataları dikkatle kontrol edin!';
+$_['error_permission'] = 'Uyarı: Değerlendirmeleri değiştirme yetkiniz yok!';
+$_['error_product'] = 'Ürün zorunludur!';
+$_['error_author'] = 'Yazar adı 3 ile 64 karakter arasında olmalıdır!';
+$_['error_text'] = 'Değerlendirme metni en az 1 karakter olmalıdır!';
+$_['error_rating'] = 'Değerlendirme puanı zorunludur!';

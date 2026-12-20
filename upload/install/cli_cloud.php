@@ -13,6 +13,11 @@
 
 namespace Install;
 
+if (PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit();
+}
+
 ini_set('display_errors', 1);
 
 error_reporting(E_ALL);
@@ -36,6 +41,7 @@ require_once(DIR_SYSTEM . 'library/request.php');
 require_once(DIR_SYSTEM . 'library/response.php');
 require_once(DIR_SYSTEM . 'library/db.php');
 require_once(DIR_SYSTEM . 'library/db/mysqli.php');
+require_once(DIR_SYSTEM . 'library/install_language.php');
 
 // Helper
 require_once(DIR_SYSTEM . 'helper/db_schema.php');
@@ -112,7 +118,7 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 	 */
 	public function install(array $argv): string {
 		// Options
-		$option = [];
+		$option = ['language' => \Opencart\System\Library\InstallLanguage::DEFAULT_CODE];
 
 		// Turn args into an array
 		for ($i = 0; $i < count($argv); $i++) {
@@ -173,13 +179,6 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 			return $output;
 		}
 
-		// Make sure there is a SQL file to load sample data
-		$file = DIR_OPENCART . 'install/opencart-en-gb.sql';
-
-		if (!is_file($file)) {
-			return 'ERROR: Could not load SQL file: ' . $file;
-		}
-
 		$db_driver   = getenv('DB_DRIVER', true);
 		$db_hostname = getenv('DB_HOSTNAME', true);
 		$db_username = getenv('DB_USERNAME', true);
@@ -193,6 +192,12 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 		$db_ssl_ca   = getenv('DB_SSL_CA', true);
 
 		try {
+			$statements = \Opencart\System\Library\InstallLanguage::statements(DIR_OPENCART, \Opencart\System\Library\InstallLanguage::ENABLED, $option['language']);
+		} catch (\RuntimeException $e) {
+			return 'ERROR: Installation locale or seed unavailable.' . "\n";
+		}
+
+		try {
 			// Database
 			$db = new \Opencart\System\Library\DB($db_driver, $db_hostname, $db_username, $db_password, $db_database, $db_port, $db_ssl_key, $db_ssl_cert, $db_ssl_ca);
 		} catch (\Exception $e) {
@@ -202,13 +207,13 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 		// Set up Database structure
 		$tables = oc_db_schema();
 
+		try {
+			\Opencart\System\Library\InstallLanguage::assertEmpty($db, $db_prefix, array_column($tables, 'name'));
+		} catch (\RuntimeException $e) {
+			return 'ERROR: Existing application tables or invalid database prefix. Clean installation refused.' . "\n";
+		}
+
 		foreach ($tables as $table) {
-			$table_query = $db->query("SELECT * FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '" . $db_database . "' AND TABLE_NAME = '" . $db_prefix . $table['name'] . "'");
-
-			if ($table_query->num_rows) {
-				$db->query("DROP TABLE `" . $db_prefix . $table['name'] . "`");
-			}
-
 			$sql = "CREATE TABLE `" . $db_prefix . $table['name'] . "` (" . "\n";
 
 			foreach ($table['field'] as $field) {
@@ -243,57 +248,33 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 			$db->query($sql);
 		}
 
-		// Setup database data
-		$lines = file($file, FILE_IGNORE_NEW_LINES);
+		// Shared multilingual data
+		\Opencart\System\Library\InstallLanguage::apply($db, $db_prefix, $statements, $option['language']);
 
-		if ($lines) {
-			$sql = '';
+		$db->query("SET CHARACTER SET utf8mb4");
 
-			$start = false;
+		$db->query("SET @@session.sql_mode = ''");
 
-			foreach ($lines as $line) {
-				if (substr($line, 0, 12) == 'INSERT INTO ') {
-					$sql = '';
+		$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
 
-					$start = true;
-				}
+		// If cloud we do not need to hash the password as we will be passing the password hash
+		$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape($option['password']) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
 
-				if ($start) {
-					$sql .= $line;
-				}
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");
 
-				if (substr($line, -2) == ');') {
-					$db->query(str_replace("INSERT INTO `oc_", "INSERT INTO `" . $db_prefix, $sql));
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_encryption'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_encryption', `value` = '" . $db->escape(oc_token(1024)) . "'");
 
-					$start = false;
-				}
-			}
+		$db->query("INSERT INTO `" . $db_prefix . "api` SET `username` = 'Default', `key` = '" . $db->escape(oc_token(256)) . "', `status` = 1, `date_added` = NOW(), `date_modified` = NOW()");
 
-			$db->query("SET CHARACTER SET utf8");
+		$last_id = $db->getLastId();
 
-			$db->query("SET @@session.sql_mode = ''");
+		$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_api_id'");
+		$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_api_id', `value` = '" . (int)$last_id . "'");
 
-			$db->query("DELETE FROM `" . $db_prefix . "user` WHERE `user_id` = '1'");
-
-			// If cloud we do not need to hash the password as we will be passing the password hash
-			$db->query("INSERT INTO `" . $db_prefix . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($option['username']) . "', `password` = '" . $db->escape($option['password']) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($option['email']) . "', `status` = '1', `date_added` = NOW()");
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_email'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($option['email']) . "'");
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_encryption'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_encryption', `value` = '" . $db->escape(oc_token(1024)) . "'");
-
-			$db->query("INSERT INTO `" . $db_prefix . "api` SET `username` = 'Default', `key` = '" . $db->escape(oc_token(256)) . "', `status` = 1, `date_added` = NOW(), `date_modified` = NOW()");
-
-			$last_id = $db->getLastId();
-
-			$db->query("DELETE FROM `" . $db_prefix . "setting` WHERE `key` = 'config_api_id'");
-			$db->query("INSERT INTO `" . $db_prefix . "setting` SET `code` = 'config', `key` = 'config_api_id', `value` = '" . (int)$last_id . "'");
-
-			// set the current years prefix
-			$db->query("UPDATE `" . $db_prefix . "setting` SET `value` = 'INV-" . date('Y') . "-00' WHERE `key` = 'config_invoice_prefix'");
-		}
+		// set the current years prefix
+		$db->query("UPDATE `" . $db_prefix . "setting` SET `value` = 'INV-" . date('Y') . "-00' WHERE `key` = 'config_invoice_prefix'");
 
 		// Return success message
 		return 'SUCCESS! OpenCart successfully installed on your server' . "\n";
@@ -308,6 +289,8 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 		$option = implode(' ', [
 			'--username',
 			'admin',
+			'--language',
+			\Opencart\System\Library\InstallLanguage::DEFAULT_CODE,
 			'--email',
 			'email@example.com',
 			'--password',
@@ -316,7 +299,7 @@ class CliCloud extends \Opencart\System\Engine\Controller {
 
 		$output  = 'Usage:' . "\n";
 		$output .= '======' . "\n\n";
-		$output .= 'php cli_install.php install ' . $option . "\n\n";
+		$output .= 'php cli_cloud.php install ' . $option . "\n\n";
 
 		return $output;
 	}

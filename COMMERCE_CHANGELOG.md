@@ -9,6 +9,9 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.
 - CM-003A: Twig 3.31.1 ve Symfony Filesystem 6.4.50 güvenlik güncellemesi; Composer audit ve izole Docker kurulum/giriş/kalıcılık testi başarılı.
 - CM-004: Orijinal uygulama updater'a ait sürüm sorgusu, indirme ve kurulum kapatılır; salt okunur sistem güncelleme ekranı, installer route izin listesi ve doğrudan erişim regresyon testleri eklenir.
+- CM-005A: Yerleşik Türkçe dil paketi hazırlığının ilk dil dosyaları (kurulumun ve mağaza çekirdeğinin tüm PHP dil dosyaları, ortak admin ve sistem güncellemeleri); kurulum için hazır yerel dil izin listesi, seed ön kontrolü ve dil anahtarı/placeholder CI doğrulaması. Türkçe henüz etkin değildir.
+- CM-005B: Kalan 199 doğal PHP dil dosyası çevrildi; toplam 311 kaynak dosyasının Türkçe karşılığı tamamlandı. CI eksik PHP dosyasını artık hata kabul eder. 
+- CM-005C: Türkçe varsayılanı, ortak İngilizce temel verisi ve ayrı Türkçe/Fransızca başlangıç kayıtları; web ve her iki CLI yolunda aynı veri yükleyici, seçilen dil ayarları ve var olan uygulama tablolarına temiz kurulum engeli. Üç dil tek kurulumda hazır.
 - Ürün kimliği ve bağımsız GitHub Release güncelleme hedefleri netleştirildi.
 
 - CM-006A: Değiştirilebilir merkezi ürün adı/kimliği/sürümü ve yerel marka varlıkları; ortak panel, kurulum, mağaza alt bilgi ve update status kimliği; harici kurulum promosyonu kaldırıldı; yasal bildirimler erişilebilir.
