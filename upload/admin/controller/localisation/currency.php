@@ -536,7 +536,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 				$this->load->model('localisation/currency');
 				$json = ['rate' => $rate, 'date' => $batch['date'], 'base' => $base,
-					'cross_rates' => $this->crossRates($code, $rate, $this->model_localisation_currency->getCurrencies())];
+					'cross_rates'  => $this->crossRates($code, $rate, $this->model_localisation_currency->getCurrencies())];
 			} catch (\Throwable $e) {
 				$json['error'] = $this->language->get('text_cm_pending');
 			}
@@ -561,8 +561,8 @@ class Currency extends \Opencart\System\Engine\Controller {
 	 * Use the same stored reciprocal multiplier as storefront currency formatting.
 	 * The selected provider supplies the source rate; each target keeps its own configured rate.
 	 *
-	 * @param string                             $code
-	 * @param float                              $direct
+	 * @param string                              $code
+	 * @param float                               $direct
 	 * @param array<string, array<string, mixed>> $currencies
 	 *
 	 * @return array<string, string>
@@ -572,7 +572,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 
 		foreach ($currencies as $target => $currency) {
 			$inverse = (float)$currency['value'];
-			$rates[$target] = $this->formatRate($direct > 0 && $inverse > 0 ? ($target === $code ? 1.0 : $direct * $inverse) : 0);
+			$rates[$target] = $this->formatRate($direct > 0 ? ($target === $code ? 1.0 : ($inverse > 0 ? $direct * $inverse : 0)) : 0);
 		}
 
 		return $rates;
