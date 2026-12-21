@@ -77,7 +77,9 @@ class Weight extends \Opencart\System\Engine\Model {
 		return $method_data;
 	}
 
-	/** Return estimated volume weight in the store weight unit; fail closed when units or measurements are missing. */
+	/**
+	 * Return estimated volume weight in the store weight unit; fail closed when units or measurements are missing.
+	 */
 	private function getVolumetricWeight(float $divisor): ?float {
 		$language_id = (int)$this->config->get('config_language_id');
 		$cm = $this->db->query("SELECT lc.length_class_id, lc.value FROM `" . DB_PREFIX . "length_class` lc JOIN `" . DB_PREFIX . "length_class_description` lcd ON lc.length_class_id = lcd.length_class_id WHERE lcd.language_id = '" . $language_id . "' AND LOWER(lcd.unit) = 'cm'");
