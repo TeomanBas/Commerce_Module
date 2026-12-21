@@ -15,7 +15,14 @@ if (DB_PREFIX !== 'cm_') {
 	throw new RuntimeException('Expected isolated CI prefix.');
 }
 
+$lock = $db->query("SELECT GET_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), 'cm_'))), 30) AS acquired");
+if (!(int)$lock->row['acquired']) {
+	throw new RuntimeException('Could not isolate rate fixture.');
+}
+
 $ids = [];
+$settings = $db->query("SELECT `key`, value FROM cm_setting WHERE store_id=0 AND `key` IN ('config_currency_auto','config_currency_update_time')");
+$original = array_column($settings->rows, 'value', 'key');
 try {
 	$db->query("INSERT INTO cm_product SET model='CM_CI_FIXED', price=1000, cm_price_currency='TRY', cm_price_amount=1000");
 	$ids[] = $db->getLastId();
@@ -53,11 +60,60 @@ try {
 	if ((float)$foreign->row['price'] !== 5500.0) {
 		throw new RuntimeException('Invalid rate changed price.');
 	}
-	echo "Database price projection, fixed price and rate rejection OK.\n";
+	// Deterministic provider fixture: one unavailable quote must not starve a valid one.
+	CommerceRates::apply($db, ['EUR' => 60.0], 'manual', date('Y-m-d'), 'TRY');
+	$db->query("UPDATE cm_currency SET cm_rate_mode='tcmb_fx_sell', cm_rate_checked='' WHERE code IN ('USD','EUR')");
+	$db->query("UPDATE cm_setting SET value='0' WHERE store_id=0 AND `key`='config_currency_auto'");
+	$fetch = static function (string $provider, string $base): array {
+		throw new LogicException('Disabled automatic refresh contacted provider.');
+	};
+	if (CommerceRates::refreshConfigured($db, 'TRY', false, $fetch) !== 0) {
+		throw new RuntimeException('Master rate switch ignored.');
+	}
+	$db->query("UPDATE cm_setting SET value='1' WHERE store_id=0 AND `key`='config_currency_auto'");
+	$db->query("UPDATE cm_setting SET value='00:00' WHERE store_id=0 AND `key`='config_currency_update_time'");
+	$fixture = static fn (string $provider, string $base): array => ['date' => date('Y-m-d'), 'rates' => ['USD' => 56.0]];
+	$failed = false;
+	try {
+		CommerceRates::refreshConfigured($db, 'TRY', true, $fixture);
+	} catch (RuntimeException $e) {
+		$failed = true;
+	}
+	$usd = $db->query("SELECT cm_rate_base, cm_rate_checked FROM cm_currency WHERE code='USD'");
+	$eur = $db->query("SELECT cm_rate_base, cm_rate_checked FROM cm_currency WHERE code='EUR'");
+	$foreign = $db->query("SELECT price FROM cm_product WHERE product_id=" . (int)$ids[1]);
+	if (!$failed || (float)$usd->row['cm_rate_base'] !== 56.0 || !$usd->row['cm_rate_checked'] || (float)$eur->row['cm_rate_base'] !== 60.0 || $eur->row['cm_rate_checked'] || (float)$foreign->row['price'] !== 5600.0) {
+		throw new RuntimeException('Partial provider refresh did not preserve unavailable rate and update available rate.');
+	}
+	// A malformed quote must not roll back a valid quote for another currency.
+	$fixture = static fn (string $provider, string $base): array => ['date' => date('Y-m-d'), 'rates' => ['USD' => 0.0, 'EUR' => 61.0]];
+	$failed = false;
+	try {
+		CommerceRates::refreshConfigured($db, 'TRY', true, $fixture);
+	} catch (RuntimeException $e) {
+		$failed = true;
+	}
+	$usd = $db->query("SELECT cm_rate_base FROM cm_currency WHERE code='USD'");
+	$eur = $db->query("SELECT cm_rate_base FROM cm_currency WHERE code='EUR'");
+	if (!$failed || (float)$usd->row['cm_rate_base'] !== 56.0 || (float)$eur->row['cm_rate_base'] !== 61.0) {
+		throw new RuntimeException('Invalid quote blocked unrelated valid quote.');
+	}
+
+	// A valid quote already refreshed today is not requested again by the scheduler.
+	$db->query("UPDATE cm_currency SET cm_rate_mode='manual' WHERE code='EUR'");
+	if (CommerceRates::refreshConfigured($db, 'TRY', false, $fetch) !== 0) {
+		throw new RuntimeException('Daily successful rate was refreshed again.');
+	}
+
+	echo "Database price projection, fixed price, rate rejection, partial refresh and master switch OK.\n";
 } finally {
 	foreach ($ids as $id) {
 		$db->query("DELETE FROM cm_product WHERE product_id=" . (int)$id);
 	}
-	$db->query("UPDATE cm_currency SET value=0, status=0, cm_rate_base=0, cm_rate_mode='manual', cm_rate_checked='' WHERE code='USD'");
-	$db->query("DELETE FROM cm_commerce_rate_history WHERE code='USD'");
+	$db->query("UPDATE cm_currency SET value=0, status=0, cm_rate_base=0, cm_rate_mode='manual', cm_rate_checked='' WHERE code IN ('USD','EUR')");
+	$db->query("DELETE FROM cm_commerce_rate_history WHERE code IN ('USD','EUR')");
+	foreach ($original as $key => $value) {
+		$db->query("UPDATE cm_setting SET value='" . $db->escape($value) . "' WHERE store_id=0 AND `key`='" . $db->escape($key) . "'");
+	}
+	$db->query("SELECT RELEASE_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), 'cm_'))))");
 }

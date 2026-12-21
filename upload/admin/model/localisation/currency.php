@@ -174,7 +174,55 @@ class Currency extends \Opencart\System\Engine\Model {
 	 * $this->model_localisation_currency->deleteCurrency($currency_id);
 	 */
 	public function deleteCurrency(int $currency_id): void {
-		$this->db->query("DELETE FROM `" . DB_PREFIX . "currency` WHERE `currency_id` = '" . (int)$currency_id . "'");
+		$this->deleteCurrencies([$currency_id]);
+	}
+
+	/**
+	 * Validate and delete a selection atomically using the same lock order as price/rate edits.
+	 *
+	 * @param array<int, int> $currency_ids
+	 *
+	 * @return void
+	 */
+	public function deleteCurrencies(array $currency_ids): void {
+		$this->db->query("START TRANSACTION");
+
+		try {
+			$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+			$base = $this->config->get('config_currency');
+			\Opencart\System\Library\CommerceRates::assertBase($this->db, $base);
+			$sale = $this->db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_sale_currency' FOR UPDATE");
+
+			foreach ($currency_ids as $currency_id) {
+				$currency = $this->getCurrency($currency_id);
+
+				if (!$currency) {
+					continue;
+				}
+
+				$code = $this->db->escape($currency['code']);
+
+				if ($currency['code'] === $base || $currency['code'] === ($sale->row['value'] ?? $base)) {
+					throw new \RuntimeException('Currency is used by the store.');
+				}
+
+				$product = $this->db->query("SELECT product_id FROM `" . DB_PREFIX . "product` WHERE cm_price_currency = '" . $code . "' LIMIT 1 FOR UPDATE");
+				$order = $this->db->query("SELECT order_id FROM `" . DB_PREFIX . "order` WHERE currency_id = '" . (int)$currency_id . "' LIMIT 1");
+				$store = $this->db->query("SELECT setting_id FROM `" . DB_PREFIX . "setting` WHERE `key` IN ('config_currency', 'config_sale_currency') AND value = '" . $code . "' LIMIT 1");
+
+				if ($product->num_rows || $order->num_rows || $store->num_rows) {
+					throw new \RuntimeException('Currency is still in use.');
+				}
+
+				$this->db->query("DELETE FROM `" . DB_PREFIX . "currency` WHERE currency_id = '" . (int)$currency_id . "'");
+			}
+
+			$this->db->query("COMMIT");
+		} catch (\Throwable $e) {
+			$this->db->query("ROLLBACK");
+
+			throw $e;
+		}
 
 		$this->cache->delete('currency');
 	}

@@ -592,6 +592,17 @@ def check_commerce_cart(client, user_token):
         require(scalar(f"SELECT COUNT(*) FROM cm_product WHERE product_id={product_id} AND price=1000 "
                        "AND cm_price_currency='USD' AND cm_price_amount=100 AND cm_price_rate=10") == 1,
                 "USD source was not projected to base currency.")
+        unused = json.loads(client.request(admin("localisation/currency.save"),
+                            dict(data, currency_id=0, code="XTS", title="CI test currency", value="0", status=0)))
+        require(unused.get("success") and unused.get("currency_id"), "Unused currency fixture not created.")
+        unused_id = int(unused["currency_id"])
+        denied = json.loads(client.request(admin("localisation/currency.delete"),
+                            [("selected[]", unused_id), ("selected[]", currency_id)]))
+        require(denied.get("error") and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE currency_id IN ({unused_id},{currency_id})") == 2,
+                "Currency deletion did not protect a source-priced product or partial selection.")
+        removed = json.loads(client.request(admin("localisation/currency.delete"), {"selected[]": unused_id}))
+        require(removed.get("success") and scalar(f"SELECT COUNT(*) FROM cm_currency WHERE currency_id={unused_id}") == 0,
+                "Unused currency could not be deleted.")
         # The settings form must support USD and EUR as actual accounting currencies,
         # not merely change how a numeric amount is labelled.
         def save_settings(**overrides):

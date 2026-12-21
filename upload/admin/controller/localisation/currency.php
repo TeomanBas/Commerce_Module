@@ -602,7 +602,7 @@ class Currency extends \Opencart\System\Engine\Controller {
 				$json['success'] = $this->language->get('text_success');
 			} catch (\Throwable $e) {
 				$this->log->write('Currency refresh failed: ' . get_class($e));
-				$json['error'] = $this->language->get('error_cm_rate');
+				$json['error'] = $this->language->get('error_cm_partial_refresh');
 			} finally {
 				$this->cache->delete('currency');
 				$this->cache->delete('product');
@@ -671,11 +671,12 @@ class Currency extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			foreach ($selected as $currency_id) {
-				$this->model_localisation_currency->deleteCurrency($currency_id);
+			try {
+				$this->model_localisation_currency->deleteCurrencies(array_values(array_map('intval', $selected)));
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$json['error'] = $this->language->get('error_cm_rate');
 			}
-
-			$json['success'] = $this->language->get('text_success');
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

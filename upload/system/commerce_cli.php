@@ -98,13 +98,18 @@ try {
 			exit;
 		}
 
+		$invalidate = true;
+
 		try {
 			$count = CommerceRates::refreshConfigured($db, $config['config_currency']);
+			$invalidate = $count > 0;
 		} finally {
-			// Clear only local file-cache keys, not sessions or other storage.
-			foreach (glob(DIR_STORAGE . 'cache/cache.{currency,product}.*', GLOB_BRACE) ?: [] as $file) {
-				if (is_file($file)) {
-					unlink($file);
+			// A failed refresh may have committed other valid currencies. Idle checks do not discard caches.
+			if ($invalidate) {
+				foreach (glob(DIR_STORAGE . 'cache/cache.{currency,product}.*', GLOB_BRACE) ?: [] as $file) {
+					if (is_file($file)) {
+						unlink($file);
+					}
 				}
 			}
 		}
