@@ -3,7 +3,9 @@ namespace Opencart\System\Library;
 
 /** Strict weight tariff parser shared by administration and checkout. */
 final class CommerceShipping {
-	/** @return array<int, array{limit: float, cost: float}>|null */
+	/**
+	 * @return array<int, array{limit: float, cost: float}>|null
+	 */
 	public static function rates(string $raw): ?array {
 		if (trim($raw) === '' || strlen($raw) > 16384) {
 			return null;
@@ -29,6 +31,17 @@ final class CommerceShipping {
 		}
 
 		return $rates;
+	}
+
+	/** Dimensions in centimetres, result in kilograms for the selected divisor. */
+	public static function volumetricWeight(float $length, float $width, float $height, int $quantity, float $divisor): ?float {
+		if ($length <= 0 || $width <= 0 || $height <= 0 || $quantity < 1 || $divisor < 1 || $divisor > 100000) {
+			return null;
+		}
+
+		$result = $length * $width * $height * $quantity / $divisor;
+
+		return is_finite($result) && $result > 0 ? $result : null;
 	}
 
 	public static function quote(string $raw, float $weight): ?float {

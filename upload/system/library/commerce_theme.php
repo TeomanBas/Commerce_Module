@@ -3,7 +3,9 @@ namespace Opencart\System\Library;
 
 /** Resolve release-owned profiles, never arbitrary request paths. */
 final class CommerceTheme {
-	/** @return array<string, array{stylesheet: string}> */
+	/**
+	 * @return array<string, array{stylesheet: string}>
+	 */
 	public static function profiles(): array {
 		return require DIR_CONFIG . 'commerce_themes.php';
 	}

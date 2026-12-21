@@ -58,11 +58,13 @@ final class ExtensionPackage {
 
 		return null;
 	}
+
 	/**
 	 * Validate the complete archive before extraction. Structural checks do
 	 * not sandbox or authenticate trusted PHP extensions.
 	 *
 	 * @param \ZipArchive $zip
+	 *
 	 * @return bool
 	 */
 	public static function validate(\ZipArchive $zip): bool {
@@ -140,5 +142,4 @@ final class ExtensionPackage {
 
 		return $manifest && $manifest['size'] > 0 && $manifest['size'] <= 65536;
 	}
-
 }

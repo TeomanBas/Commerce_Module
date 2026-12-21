@@ -21,3 +21,6 @@ $_['help_rate']        = 'Example: 5:10.00,7:12.00 Weight:Cost,Weight:Cost, etc.
 $_['error_permission'] = 'Warning: You do not have permission to modify weight based shipping!';
 
 $_['error_rate'] = 'Invalid shipping tariff. Enter increasing weight limits and non-negative prices. Example: 5:10.00,7:12.00.';
+$_['entry_volume_divisor'] = 'Volumetric divisor';
+$_['help_volume_divisor'] = '0: disabled. Enter your carrier contract divisor in cm³/kg. Products with missing dimensions receive no quote. The greater of actual and total volumetric weight is used.';
+$_['error_volume_divisor'] = 'The volumetric divisor must be an integer between 0 and 100000.';

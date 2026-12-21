@@ -16,13 +16,16 @@ Bu PR tek geliştirme dalıdır; `develop` üzerine doğrudan yazılmaz. Bu belg
 | CM-030–031 | Mevcut eklenti yolları korunuyor; 61 eklentinin işlev testi ve SDK tamamlanmadı. |
 | CM-032 | Kur regresyonu uzlaştırıldı; sipariş snapshot, ödeme mutabakatı ve eşzamanlılık testi açık. |
 | CM-033–035 | Stok rezervasyonu, ürün toplu import ve ödeme adaptörü/mock tamamlanmadı. |
-| CM-036 | Mevcut ağırlık tarifesi doğrulaması; ücretsiz 0 fiyat korunur, geçersiz/karşılanmayan ağırlıkta teklif yok. Desi, kargo API ve takip açık. |
+| CM-036 | Mevcut ağırlık tarifesi doğrulaması; ücretsiz 0 fiyat korunur, geçersiz/karşılanmayan ağırlıkta teklif yok. İsteğe bağlı desi böleni eklendi, toplam hacim ağırlığı ve gerçek ağırlığın büyüğü kullanılır; taşıyıcıya özgü paketleme, API ve takip açık. |
 | CM-037–038 | Kısmi iade/fatura ve kampanya/B2B işleri açık. |
 | CM-039–042 | Tema görünüm profili eklendi; özgün admin, filtre tercihleri ve görsel editör açık. |
 | CM-043–045 | Mevcut installer/CI korunuyor; demo ve tam mobil/erişilebilirlik kabulü açık. |
 
 ## Tema profili
 Eklentiler > Eklentiler > Temalar > Temel tema düzenleme: Klasik veya Modern. Mevcut tema şablonları, ödeme akışları ve dil sistemi aynı kalır. Modern yeni bir CSS profili, bağımsız tema motoru değildir. Bilinmeyen profil klasik görünür. Ayarlar DB'de `theme_basic_profile`, dosya listesi `upload/system/config/commerce_themes.php`.
+
+## Kargo desi ayarı
+Mevcut ağırlığa göre kargo eklentisinde desi böleni 0 (kapalı) veya sözleşmeye göre belirlenen tam sayı. Örneğin 30×20×10 cm ölçüsünde iki ürün ve 3000 böleni: 4 kg hacim ağırlığı; gerçek ağırlık daha yüksekse gerçek ağırlık kullanılır. Tarifeler mağaza ağırlık birimine göre, fiyatlar mağaza para birimiyle girilir. Kargo firması paketleme/yuvarlama kuralları ayrıca entegre edilmelidir.
 
 ## Offline taşınabilirlik aracı
 Bakım penceresinde uygulama yazmalarını durdurun, ayrı yöntemle tutarlı DB dump alın; yalnız özel erişimli dizine çalıştırın:

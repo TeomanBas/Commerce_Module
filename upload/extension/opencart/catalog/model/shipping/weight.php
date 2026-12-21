@@ -26,6 +26,17 @@ class Weight extends \Opencart\System\Engine\Model {
 		$geo_zones = $this->model_localisation_geo_zone->getGeoZones();
 
 		$weight = $this->cart->getWeight();
+		$divisor = (float)$this->config->get('shipping_weight_volume_divisor');
+
+		if ($divisor > 0) {
+			$volume = $this->getVolumetricWeight($divisor);
+
+			if ($volume === null) {
+				return [];
+			}
+
+			$weight = max($weight, $volume);
+		}
 
 		foreach ($geo_zones as $result) {
 			if ($this->config->get('shipping_weight_' . $result['geo_zone_id'] . '_status')) {
@@ -64,5 +75,48 @@ class Weight extends \Opencart\System\Engine\Model {
 		}
 
 		return $method_data;
+	}
+
+	/** Return estimated volume weight in the store weight unit; fail closed when units or measurements are missing. */
+	private function getVolumetricWeight(float $divisor): ?float {
+		$language_id = (int)$this->config->get('config_language_id');
+		$cm = $this->db->query("SELECT lc.length_class_id, lc.value FROM `" . DB_PREFIX . "length_class` lc JOIN `" . DB_PREFIX . "length_class_description` lcd ON lc.length_class_id = lcd.length_class_id WHERE lcd.language_id = '" . $language_id . "' AND LOWER(lcd.unit) = 'cm'");
+		$kg = $this->db->query("SELECT wc.weight_class_id, wc.value FROM `" . DB_PREFIX . "weight_class` wc JOIN `" . DB_PREFIX . "weight_class_description` wcd ON wc.weight_class_id = wcd.weight_class_id WHERE wcd.language_id = '" . $language_id . "' AND LOWER(wcd.unit) = 'kg'");
+		$store = $this->db->query("SELECT value FROM `" . DB_PREFIX . "weight_class` WHERE weight_class_id = '" . (int)$this->config->get('config_weight_class_id') . "'");
+
+		if ($cm->num_rows !== 1 || $kg->num_rows !== 1 || !$store->num_rows || (float)$cm->row['value'] <= 0 || (float)$kg->row['value'] <= 0 || (float)$store->row['value'] <= 0) {
+			return null;
+		}
+
+		$classes = [];
+
+		foreach ($this->db->query("SELECT length_class_id, value FROM `" . DB_PREFIX . "length_class`")->rows as $class) {
+			$classes[(int)$class['length_class_id']] = (float)$class['value'];
+		}
+
+		$total = 0.0;
+
+		foreach ($this->cart->getProducts() as $product) {
+			if (!$product['shipping']) {
+				continue;
+			}
+
+			$value = $classes[(int)$product['length_class_id']] ?? 0.0;
+
+			if ($value <= 0) {
+				return null;
+			}
+
+			$scale = (float)$cm->row['value'] / $value;
+			$volume = \Opencart\System\Library\CommerceShipping::volumetricWeight((float)$product['length'] * $scale, (float)$product['width'] * $scale, (float)$product['height'] * $scale, (int)$product['quantity'], $divisor);
+
+			if ($volume === null) {
+				return null;
+			}
+
+			$total += $volume;
+		}
+
+		return $total * ((float)$store->row['value'] / (float)$kg->row['value']);
 	}
 }

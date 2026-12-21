@@ -306,6 +306,11 @@ class Installer extends \Opencart\System\Engine\Controller {
 
 			if (!\Opencart\System\Library\ExtensionPackage::validate($zip)) {
 				$zip->close();
+
+				if (is_file($temp_file)) {
+					unlink($temp_file);
+				}
+
 				$json['error'] = $this->language->get('error_install');
 				$this->response->addHeader('Content-Type: application/json');
 				$this->response->setOutput(json_encode($json));
@@ -612,6 +617,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 					$zip->close();
 					$this->response->addHeader('Content-Type: application/json');
 					$this->response->setOutput(json_encode(['error' => $this->language->get('error_install')]));
+
 					return;
 				}
 

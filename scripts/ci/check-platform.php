@@ -25,6 +25,8 @@ check(CommerceShipping::quote('5:0,10:25.50', 11.0) === null, 'Uncovered weight'
 foreach (['5:-1', '5:5,4:4', '5:5,5:4', 'bad:1', '5:5,', ''] as $invalid) {
 	check(CommerceShipping::quote($invalid, 1.0) === null, 'Invalid tariff accepted: ' . $invalid);
 }
+check(CommerceShipping::volumetricWeight(30.0, 20.0, 10.0, 2, 3000.0) === 4.0, 'Volume quantity');
+check(CommerceShipping::volumetricWeight(0.0, 20.0, 10.0, 1, 3000.0) === null, 'Missing dimensions');
 $fixtures = [
 	['admin/controller/test.php', true],
 	['../unsafe.php', false],

@@ -91,7 +91,7 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$this->load->model('setting/setting');
 
 			$this->model_setting_setting->editSetting('theme_basic', [
-				'theme_basic_status' => !empty($this->request->post['theme_basic_status']) ? 1 : 0,
+				'theme_basic_status'  => !empty($this->request->post['theme_basic_status']) ? 1 : 0,
 				'theme_basic_profile' => $profile
 			], $store_id);
 
