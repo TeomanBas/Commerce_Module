@@ -37,6 +37,12 @@ final class CommerceShipping {
 
 	/**
 	 * Dimensions in centimetres, result in kilograms for the selected divisor.
+	 *
+	 * @param float $length
+	 * @param float $width
+	 * @param float $height
+	 * @param int   $quantity
+	 * @param float $divisor
 	 */
 	public static function volumetricWeight(float $length, float $width, float $height, int $quantity, float $divisor): ?float {
 		if ($length <= 0 || $width <= 0 || $height <= 0 || $quantity < 1 || $divisor < 1 || $divisor > 100000) {

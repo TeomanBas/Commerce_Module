@@ -79,6 +79,8 @@ class Weight extends \Opencart\System\Engine\Model {
 
 	/**
 	 * Return estimated volume weight in the store weight unit; fail closed when units or measurements are missing.
+	 *
+	 * @param float $divisor
 	 */
 	private function getVolumetricWeight(float $divisor): ?float {
 		$language_id = (int)$this->config->get('config_language_id');
