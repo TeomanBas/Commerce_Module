@@ -79,3 +79,5 @@ $_['text_cm_preview_rates'] = 'Unsaved provider quote preview';
 $_['help_cm_cross_rates'] = 'Each target uses its own saved rate. The sale currency is highlighted; unavailable rates show —. A preview does not change selling prices until saved.';
 
 $_['help_cm_sale_rate'] = 'The automatic quote is the value of one unit in the selected sale currency. An unsaved quote is a preview only.';
+
+$_['error_cm_partial_refresh'] = 'Some rates could not be refreshed. Valid quotes are updated; failed quotes retain their last valid rate.';

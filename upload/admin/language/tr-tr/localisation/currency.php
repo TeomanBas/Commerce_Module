@@ -69,3 +69,5 @@ $_['text_cm_preview_rates'] = 'Kaydedilmemiş kaynak kuru önizlemesi';
 $_['help_cm_cross_rates'] = 'Her karşı para biriminin kayıtlı kuru kullanılır. Mağaza para birimi vurgulanır; geçerli kur yoksa — gösterilir. Önizleme kaydedilene kadar satış fiyatını değiştirmez.';
 
 $_['help_cm_sale_rate'] = 'Otomatik kur, 1 birimin seçili mağaza satış para birimindeki karşılığıdır. Kaydetmeden önceki değer yalnızca önizlemedir.';
+
+$_['error_cm_partial_refresh'] = 'Bazı kurlar yenilenemedi. Geçerli kurlar güncellenir; başarısız olanlarda son geçerli kur korunur.';
