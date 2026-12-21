@@ -58,4 +58,87 @@ final class ExtensionPackage {
 
 		return null;
 	}
+	/**
+	 * Validate the complete archive before extraction. Structural checks do
+	 * not sandbox or authenticate trusted PHP extensions.
+	 *
+	 * @param \ZipArchive $zip
+	 * @return bool
+	 */
+	public static function validate(\ZipArchive $zip): bool {
+		if ($zip->numFiles < 1 || $zip->numFiles > 10000) {
+			return false;
+		}
+
+		$seen = [];
+		$total = 0;
+
+		for ($i = 0; $i < $zip->numFiles; $i++) {
+			$stat = $zip->statIndex($i);
+
+			if (!$stat || !isset($stat['name'], $stat['size'])) {
+				return false;
+			}
+
+			$name = $stat['name'];
+			$path = rtrim($name, '/');
+			$key = strtolower($path);
+
+			if (!$path || strlen($path) > 512 || !preg_match('~^[a-zA-Z0-9_-][a-zA-Z0-9_. /-]*$~D', $path)
+				|| isset($seen[$key]) || $stat['size'] < 0 || $stat['size'] > 32 * 1024 * 1024) {
+				return false;
+			}
+
+			foreach (explode('/', $path) as $part) {
+				if ($part === '' || $part === '.' || $part === '..' || str_starts_with($part, '.') || str_ends_with($part, '.') || str_ends_with($part, ' ')) {
+					return false;
+				}
+			}
+
+			$opsys = $attributes = 0;
+
+			if ($zip->getExternalAttributesIndex($i, $opsys, $attributes) && $opsys === \ZipArchive::OPSYS_UNIX) {
+				$type = ($attributes >> 16) & 0170000;
+
+				if ($type && !in_array($type, [0100000, 0040000], true)) {
+					return false;
+				}
+			}
+
+			$is_directory = str_ends_with($name, '/');
+
+			if (str_starts_with($key, 'image/') && !$is_directory
+				&& (!preg_match('/\.(png|jpe?g|gif|webp|ico|avif|bmp)$/D', $key) || preg_match('/\.(php[0-9]*|phtml|phar|cgi|pl|shtml)(\.|$)/i', $key))) {
+				return false;
+			}
+
+			if (str_starts_with($key, 'system/storage/') && $key !== 'system/storage/vendor' && !str_starts_with($key, 'system/storage/vendor/')) {
+				return false;
+			}
+
+			$seen[$key] = $is_directory;
+			$total += $stat['size'];
+
+			if ($total > 256 * 1024 * 1024) {
+				return false;
+			}
+		}
+
+		foreach ($seen as $path => $is_directory) {
+			$parent = dirname($path);
+
+			while ($parent !== '.') {
+				if (isset($seen[$parent]) && !$seen[$parent]) {
+					return false;
+				}
+
+				$parent = dirname($parent);
+			}
+		}
+
+		$manifest = $zip->statName('install.json');
+
+		return $manifest && $manifest['size'] > 0 && $manifest['size'] <= 65536;
+	}
+
 }

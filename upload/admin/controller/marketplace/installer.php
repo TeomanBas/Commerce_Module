@@ -304,6 +304,15 @@ class Installer extends \Opencart\System\Engine\Controller {
 				return;
 			}
 
+			if (!\Opencart\System\Library\ExtensionPackage::validate($zip)) {
+				$zip->close();
+				$json['error'] = $this->language->get('error_install');
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+
+				return;
+			}
+
 			$zip->close();
 
 			// 2. Validate the filename.
@@ -312,7 +321,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 			}
 
 			// 3. Reserved core package identifiers cannot be uploaded.
-			if ($code === 'opencart' || $code === 'commerce-core') {
+			if (in_array($code, ['opencart', 'commerce-core', 'ocmod'], true)) {
 				$json['error'] = $this->language->get('error_file_type');
 			}
 
@@ -456,6 +465,15 @@ class Installer extends \Opencart\System\Engine\Controller {
 			$zip = new \ZipArchive();
 
 			if ($zip->open($file, \ZipArchive::RDONLY) === true) {
+				if (!\Opencart\System\Library\ExtensionPackage::validate($zip)) {
+					$zip->close();
+					$json['error'] = $this->language->get('error_install');
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode($json));
+
+					return;
+				}
+
 				$total = $zip->numFiles;
 				$limit = 200;
 
@@ -590,6 +608,13 @@ class Installer extends \Opencart\System\Engine\Controller {
 			$zip = new \ZipArchive();
 
 			if ($zip->open($file, \ZipArchive::RDONLY) === true) {
+				if (!\Opencart\System\Library\ExtensionPackage::validate($zip)) {
+					$zip->close();
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode(['error' => $this->language->get('error_install')]));
+					return;
+				}
+
 				// Modification
 				$this->load->model('setting/modification');
 

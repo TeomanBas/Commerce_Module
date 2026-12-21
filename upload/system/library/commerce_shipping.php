@@ -1,0 +1,47 @@
+<?php
+namespace Opencart\System\Library;
+
+/** Strict weight tariff parser shared by administration and checkout. */
+final class CommerceShipping {
+	/** @return array<int, array{limit: float, cost: float}>|null */
+	public static function rates(string $raw): ?array {
+		if (trim($raw) === '' || strlen($raw) > 16384) {
+			return null;
+		}
+
+		$rates = [];
+		$previous = -1.0;
+
+		foreach (explode(',', $raw) as $row) {
+			if (!preg_match('/^\s*(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)\s*$/D', $row, $match)) {
+				return null;
+			}
+
+			$limit = (float)$match[1];
+			$cost = (float)$match[2];
+
+			if (!is_finite($limit) || !is_finite($cost) || $limit <= $previous) {
+				return null;
+			}
+
+			$rates[] = ['limit' => $limit, 'cost' => $cost];
+			$previous = $limit;
+		}
+
+		return $rates;
+	}
+
+	public static function quote(string $raw, float $weight): ?float {
+		if (!is_finite($weight) || $weight < 0) {
+			return null;
+		}
+
+		foreach (self::rates($raw) ?? [] as $rate) {
+			if ($weight <= $rate['limit']) {
+				return $rate['cost'];
+			}
+		}
+
+		return null;
+	}
+}

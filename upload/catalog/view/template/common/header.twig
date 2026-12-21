@@ -16,6 +16,9 @@
   <link href="{{ bootstrap }}" type="text/css" rel="stylesheet" media="screen"/>
   <link href="{{ icons }}" rel="stylesheet" type="text/css"/>
   <link href="{{ stylesheet }}" type="text/css" rel="stylesheet"/>
+  {% if commerce_theme_stylesheet %}
+    <link href="{{ commerce_theme_stylesheet|e('html_attr') }}" rel="stylesheet" type="text/css"/>
+  {% endif %}
   <script src="catalog/view/javascript/common.js" type="text/javascript"></script>
   {% if icon %}
     <link rel="icon" href="{{ icon|e('html_attr') }}">

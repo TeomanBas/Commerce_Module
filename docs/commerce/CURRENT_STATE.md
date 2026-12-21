@@ -62,3 +62,7 @@ PHP MVC-L, Twig, MySQL/MariaDB, event/loader, Composer lock + bundled vendor, Bo
 
 ## Sonraki denetim
 Kaynak koduna değişiklikten önce her hedef için ilgili dosyalar, route izinleri, şema, fixture ve negatif testler seçilir. Üretime çıkış öncesi F01–F09 kapatılır veya kanıtlı risk kabulü yapılır (güvenlik/lisans/finans engelleri istisnasız çözülür).
+
+## Baz çizgisinden sonraki PR #24
+
+Bu denetim sabit develop commitine aittir; sonrasında uygulanan ve açık kalan maddeler [uygulama kaydında](PHASE_01_05_IMPLEMENTATION.md) izlenir.

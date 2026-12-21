@@ -19,3 +19,5 @@ $_['help_rate']        = 'Exemple: 5:10.00,7:12.00 Weight:Cost,Weight:Cost, etc.
 
 // Erreur
 $_['error_permission'] = 'Attention: Vous n\'avez pas la permission de modifier les tarifs d\'expéditon par Poids de Matériaux!';
+
+$_['error_rate'] = 'Tarif de livraison invalide. Saisissez des limites de poids croissantes et des prix positifs ou nuls. Exemple : 5:10.00,7:12.00.';

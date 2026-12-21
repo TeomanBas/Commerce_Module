@@ -38,3 +38,7 @@ CM-007–010 revision: product Data price uses one amount and one currency, exis
 - Existing currency/settings controllers and rate service: automatic provider preview/safe pending persistence, transactional pre-sales base conversion, base-aware rate history, current-base write check. No new menus or shipping methods.
 - Existing product detail and admin product form: avoid duplicated percentage labels and compact attribute-language selection with existing field names.
 - Admin/installer headers and settings templates: responsive release PNG wordmarks, left mobile menu, no legacy theme screenshot; remove redundant visible legal navigation while retaining distributed notices and direct legal page. See COMMERCE_CORE.md.
+
+## PR #24 — Aşama 1–5 kısmi uygulama
+
+PR #23'ün 14 dosyası uzlaştırıldı; GPL kopyaları korundu. Composer Twig 3.32.1 güncellemesi. Yeni commerce_theme, commerce_shipping ve config/commerce_themes; catalog header ve temel tema eklentisi; mevcut marketplace installer ZIP yapısı koruması ve ağırlık tarife doğrulaması. Offline bundle ve CI testleri. Ayrıntılar PHASE_01_05_IMPLEMENTATION.md.

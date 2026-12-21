@@ -1,0 +1,14 @@
+/* Commerce modern profile. Overrides presentation only; native checkout remains intact. */
+:root {
+  --cm-primary: #245d78;
+  --cm-text: #163040;
+  --cm-border: #d8e3e9;
+}
+body { color: var(--cm-text); background: #f7fafb; }
+#top { background-color: #eaf2f6; border-color: var(--cm-border); }
+#menu { background: var(--cm-primary); border: 0; border-radius: .65rem; }
+.btn-primary { --bs-btn-bg: #245d78; --bs-btn-border-color: #245d78; --bs-btn-hover-bg: #193e51; --bs-btn-hover-border-color: #193e51; background-image: none; }
+.product-thumb { background: white; border: 1px solid var(--cm-border); border-radius: .75rem; overflow: hidden; box-shadow: 0 2px 8px #1630400b; }
+.product-thumb .description { padding: 1rem; }
+a { color: #245d78; }
+a:focus-visible, button:focus-visible { outline: 3px solid #245d78; outline-offset: 3px; }

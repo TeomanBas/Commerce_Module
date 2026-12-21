@@ -111,3 +111,7 @@ Tarih: 2026-12-21. [Baz çizgisi](CURRENT_STATE.md), [özellikler](FEATURE_MATRI
 3. Ürün/fiyat/kur/vergiler için fixture, permission negatif testi ve ilgili e2e/CI. Gerçek servis yoksa mock/sandbox ve kalan engel belgelenir.
 4. Değişen paketlerin ABI, UI, dil ve izin kontrolü; erişilebilirlik; özet ve geri alma.
 5. PR base develop, head SHA test sonucu; merge sonrası develop SHA karşılaştırması ve yeşil CI. Otomatik merge/deploy yok.
+
+## Uygulama PR #24
+
+CM-012–045 ilerleme ve kalan kabul koşulları [Aşama 1–5 uygulama kaydında](PHASE_01_05_IMPLEMENTATION.md). Görevler bu tabloda otomatik kapatılmaz.

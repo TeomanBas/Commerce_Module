@@ -37,22 +37,9 @@ class Weight extends \Opencart\System\Engine\Model {
 			}
 
 			if ($status) {
-				$cost = '';
+				$cost = \Opencart\System\Library\CommerceShipping::quote((string)$this->config->get('shipping_weight_' . $result['geo_zone_id'] . '_rate'), $weight);
 
-				$rates = explode(',', $this->config->get('shipping_weight_' . $result['geo_zone_id'] . '_rate'));
-
-				foreach ($rates as $rate) {
-					$data = explode(':', $rate);
-
-					if ($data[0] >= $weight) {
-						if (isset($data[1])) {
-							$cost = $data[1];
-						}
-						break;
-					}
-				}
-
-				if ((string)$cost != '') {
+				if ($cost !== null) {
 					$quote_data['weight_' . $result['geo_zone_id']] = [
 						'code'         => 'weight.weight_' . $result['geo_zone_id'],
 						'name'         => $result['name'] . ' (' . $this->language->get('text_weight') . ' ' . $this->weight->format($weight, $this->config->get('config_weight_class_id')) . ')',

@@ -80,6 +80,20 @@ class Weight extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
+			$this->load->model('localisation/geo_zone');
+
+			foreach ($this->model_localisation_geo_zone->getGeoZones() as $zone) {
+				$key = 'shipping_weight_' . $zone['geo_zone_id'];
+				$rate = $this->request->post[$key . '_rate'] ?? '';
+
+				if (!is_string($rate) || ((!empty($this->request->post[$key . '_status']) || trim($rate) !== '') && \Opencart\System\Library\CommerceShipping::rates($rate) === null)) {
+					$json['error'] = $this->language->get('error_rate');
+					break;
+				}
+			}
+		}
+
+		if (!$json) {
 			// Setting
 			$this->load->model('setting/setting');
 

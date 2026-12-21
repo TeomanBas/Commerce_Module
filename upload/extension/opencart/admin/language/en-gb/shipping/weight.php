@@ -19,3 +19,5 @@ $_['help_rate']        = 'Example: 5:10.00,7:12.00 Weight:Cost,Weight:Cost, etc.
 
 // Error
 $_['error_permission'] = 'Warning: You do not have permission to modify weight based shipping!';
+
+$_['error_rate'] = 'Invalid shipping tariff. Enter increasing weight limits and non-negative prices. Example: 5:10.00,7:12.00.';

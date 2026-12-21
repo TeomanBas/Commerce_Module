@@ -11,3 +11,5 @@ $_['entry_status'] = 'Durum';
 $_['entry_sort_order'] = 'Sıralama';
 $_['help_rate'] = 'Örnek: 5:10.00,7:12.00 Ağırlık:Ücret,Ağırlık:Ücret vb.';
 $_['error_permission'] = 'Uyarı: Ağırlığa göre gönderimi düzenleme yetkiniz yok!';
+
+$_['error_rate'] = 'Kargo tarifesi geçersiz. Artan ağırlık sınırları ve negatif olmayan fiyatlar girin. Örnek: 5:10.00,7:12.00.';
