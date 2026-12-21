@@ -1,30 +1,20 @@
 # Yol haritası
 
-Sürüm numaraları plan hedefleridir; bir sürüm yalnızca kabul testleri tamamlandıktan sonra yayımlanır.
+Güncel plan: [MASTER_ROADMAP.md](MASTER_ROADMAP.md) — 8 aşama, CM-012–063 (52 görev). [Mevcut durum](CURRENT_STATE.md) ve [rakip analizi](COMPETITOR_ANALYSIS.md) ile birlikte okunmalıdır.
 
-| Görev | Hedef |
+## Tarihsel görevler — kimlikler korunur
+
+| ID | Gerçekleşen kapsam / durum |
 |---|---|
-| CM-001 | Teknik proje temeli, AGENTS.md ve dokümantasyon |
-| CM-002 | Yerel Docker/WSL2 ortamı ve ilk temiz kurulum |
-| CM-003 | CI, lint, temel smoke ve test altyapısı |
-| CM-004 | Orijinal güncelleme bağlantılarının ve download/install route'larının devre dışı bırakılması |
-| CM-005 | Yerleşik Türkçe: install, admin, catalog, yerleşik eklenti dilleri ve SQL verisi |
-| CM-006 | Merkezi ürün kimliği, görünür marka/logo/metinler, ürün tanıtım ve README içerikleri, sürüm bilgisi ve lisans ekranı |
-| CM-007 | Yönetim paneli, menü ve sunucu tarafı yetkilendirme |
-| CM-008 | Mağaza teması, responsive arayüz ve tema sözleşmesi |
-| CM-009 | Eklenti, event, API ve entegrasyon sözleşmeleri |
-| CM-010 | Kurulum paketi, bağımsız migration ve Commerce_Module GitHub Releases tabanlı panel güncelleme sistemi |
-| CM-011 | Güvenlik, performans, yedek/geri yükleme ve regresyon |
-| CM-012 | İlk kararlı sürüm paketi ve yayın kontrolü |
+| CM-001 | Teknik proje temeli ve bağımsız geliştirme ADR |
+| CM-002 / 002A | Docker/WSL kurulum, DB varsayılanı |
+| CM-003 / 003A | CI, smoke, seçili dependency yamaları |
+| CM-004 | Upstream updater izolasyonu |
+| CM-005A–C | Yerleşik Türkçe ve çok dilli kurulum |
+| CM-006A–C | Ürün kimliği, yerel paket isimleri, harici servis izolasyonu, TR profili |
+| CM-007–010 | PR #22: source currency pricing, tax, rates, rol ve staged release doğrulaması; eski planlardaki tam admin/tema/eklenti/updater hedefleri bitmiş sayılmaz |
+| CM-011 | PR #23: kur güvenilirliği, silme ve CI; feature dalına merged, develop'a aktarım eksik (CM-012/F01) |
 
-## Sürüm hedefleri
-- v0.0.1: Proje temeli
-- v0.0.2: Tekrarlanabilir çalışma/test ortamı
-- v0.1.0: Bağımsız sistem kimliği ve yerelleştirme
-- v0.2.0: Yönetim paneli
-- v0.3.0: Mağaza arayüzü
-- v0.4.0: Modüller ve entegrasyonlar
-- v0.5.0: Kurulum ve yükseltme
-- v1.0.0: Kararlı sürüm
+Eski ROADMAP CM-007–012 başlıkları plan niteliğindeydi ve PR iş kapsamıyla çakışıyordu. Yeni CM-012 artık baz çizgisi/regresyon uzlaştırması; eski “ilk kararlı sürüm” hedefi CM-063. Eski görevler yeniden numaralandırılmaz. Sürüm ve görev ID ayrı: v0.1.x platform temeli, v0.2.x tema/eklenti platformu, v0.3.x–0.x ticaret/UI/entegrasyon artımları, v1.0.0 kabul kapıları (hedef, yayın garantisi değil). Marketplace ayrı pilot ve yayın kapısı.
 
-CM-001–004 temel kurulum, CI ve eski güncelleme yolunun kapatılması kapsamındadır. CM-005 yerleşik çok dilli kurulum ve CM-006B harici servis izolasyonu ayrı PR'larda doğrulanır; CM-006A merkezi ürün kimliği develop'dadır. CM-007 ve sonraki görevler, önceki PR'ların kabulü ve testlerinden sonra başlar. Eski bir kurulumun veri yerelleştirme migration'ı ve bağımsız güncelleme paketi ayrı işlerdir. İlgili Issue'lar görevler başladıkça açılır. Güvenlik ve testler her aşamada yürütülür, son aşamaya bırakılmaz.
+Önce CM-012 kapsamında güncel develop CI ve yanlış hedefe birleşen PR #23 düzeltmeleri ayrı uygulama PR'ında çözülmeli; bu dokümantasyon PR'ı kodu değiştirmez.

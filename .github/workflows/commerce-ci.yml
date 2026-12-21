@@ -27,6 +27,7 @@ jobs:
         with:
           php-version: '8.3'
           tools: composer:v2
+          extensions: zip
           coverage: none
       - name: Syntax checks
         run: |
@@ -37,6 +38,8 @@ jobs:
           python3 scripts/ci/lint.py
           php scripts/ci/check-product.php
           php scripts/ci/check-commerce.php
+          php scripts/ci/check-platform.php
+          python3 scripts/ci/check-portable-backup.py
           php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit
         run: |

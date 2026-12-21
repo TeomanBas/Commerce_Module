@@ -79,3 +79,5 @@ $_['text_cm_preview_rates'] = 'Aperçu du taux non enregistré';
 $_['help_cm_cross_rates'] = 'Chaque devise cible utilise son propre taux enregistré. La devise de vente est mise en évidence ; — signifie indisponible. Un aperçu ne modifie pas les prix avant enregistrement.';
 
 $_['help_cm_sale_rate'] = 'Le taux automatique indique la valeur pour une unité dans la devise de vente sélectionnée. Un taux non enregistré est un aperçu.';
+
+$_['error_cm_partial_refresh'] = 'Certains taux sont indisponibles. Les taux valides sont actualisés ; les autres conservent leur dernière valeur valide.';

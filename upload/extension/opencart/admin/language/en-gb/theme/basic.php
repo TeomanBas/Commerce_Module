@@ -12,3 +12,8 @@ $_['entry_status']     = 'Status';
 
 // Error
 $_['error_permission'] = 'Warning: You do not have permission to modify the default store theme!';
+$_['entry_profile'] = 'Appearance profile';
+$_['text_profile_classic'] = 'Classic';
+$_['text_profile_modern'] = 'Modern';
+$_['help_profile'] = 'Changes the storefront appearance without changing products, orders or prices.';
+$_['error_profile'] = 'Invalid appearance profile.';

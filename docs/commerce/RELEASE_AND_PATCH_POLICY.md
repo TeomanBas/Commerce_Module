@@ -35,3 +35,7 @@ composer check-platform-reqs --no-interaction
 `composer.json` değiştirilmedi; `composer.lock` ve izlenen vendor dosyaları birlikte üretildi. Başka paket sürümü değişmedi. 25 bildirimi raporlayan önceki audit, yamalı bağımlılıklarda 0 bildirim raporladı. PHP 8.3 Docker ortamında temiz kurulum, mağaza ve admin giriş/paneli, korumalı HTTP yolları ve Compose yeniden oluşturulduktan sonra veri kalıcılığı doğrulandı. Smoke betiği CM-003 görev dalından `2c58535ce4c75c1fa16502f304339377ca8b0586` referansıyla geçici olarak çalıştırıldı. Var olan canlı kurulum yükseltmesi ve bütün eklenti/tema senaryoları bu test kapsamına dahil değildir. Veri şeması ve uygulama çekirdeği değişmedi. Gerekirse yama commit'i `22c92ccf7acaf754b7bf4a1f92da8886a7e870e1` ayrı bir geri dönüş PR'ında revert edilebilir; bu işlem bilinen açıkları yeniden getireceğinden yalnızca güvenli alternatif sürümle birlikte değerlendirilmelidir.
 
 CM-010 foundation: signed operator-staged release manifests are verified in admin. Remote download and installation stay disabled; see [Commerce core](COMMERCE_CORE.md).
+
+### PR #24 bağımlılık yaması
+
+Twig 3.31.1 → 3.32.1, upstream Twig commit 8e37d923b298a6a82023b741ec49db46bf443689. Composer ile üretilen lock/vendor diff kullanıldı; geçici hazırlık CI işi 50885511546, job 157067965135. Symfony/Twig güvenlik duyuruları ve Composer audit kontrolü; son PR CI ayrıca gereklidir. Vendor elle düzenlenmedi.

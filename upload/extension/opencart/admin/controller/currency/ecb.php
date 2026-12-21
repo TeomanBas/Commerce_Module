@@ -84,13 +84,17 @@ class ECB extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
+		$invalidate = true;
+
 		try {
-			\Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $default);
+			$invalidate = \Opencart\System\Library\CommerceRates::refreshConfigured($this->db, $default) > 0;
 		} catch (\Throwable $e) {
 			$this->log->write('Currency refresh failed: ' . get_class($e));
 		} finally {
-			$this->cache->delete('currency');
-			$this->cache->delete('product');
+			if ($invalidate) {
+				$this->cache->delete('currency');
+				$this->cache->delete('product');
+			}
 		}
 	}
 }

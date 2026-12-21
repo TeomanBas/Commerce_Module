@@ -245,13 +245,14 @@ final class CommerceRates {
 	 * Refresh currencies set to an automatic mode. Manual currencies are untouched.
 	 * A daily successful check is persisted; unavailable data is retried.
 	 *
-	 * @param DB     $db
-	 * @param string $base
-	 * @param bool   $force
+	 * @param DB                                                                              $db
+	 * @param string                                                                          $base
+	 * @param bool                                                                            $force
+	 * @param callable(string, string): array{date: string, rates: array<string, float>}|null $fetch
 	 *
 	 * @return int
 	 */
-	public static function refreshConfigured(DB $db, string $base, bool $force = false): int {
+	public static function refreshConfigured(DB $db, string $base, bool $force = false, ?callable $fetch = null): int {
 		$lock = $db->query("SELECT GET_LOCK(CONCAT('cm-rates:', MD5(CONCAT(DATABASE(), '" . $db->escape(DB_PREFIX) . "'))), 0) AS acquired");
 
 		if (!(int)$lock->row['acquired']) {
@@ -259,6 +260,13 @@ final class CommerceRates {
 		}
 
 		try {
+			// Every scheduled entry point, including legacy extension hooks, obeys the master switch.
+			$enabled = $db->query("SELECT value FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` = 'config_currency_auto'");
+
+			if (!$force && empty($enabled->row['value'])) {
+				return 0;
+			}
+
 			[$scheduled_time, $now] = self::schedule($db);
 			$today = $now->format('Y-m-d');
 			$time = $now->format('H:i');
@@ -278,14 +286,30 @@ final class CommerceRates {
 
 			foreach ($groups as $mode => $codes) {
 				try {
-					$batch = self::fetch($mode, $base);
+					$batch = $fetch ? $fetch($mode, $base) : self::fetch($mode, $base);
 					$rates = array_intersect_key($batch['rates'], array_flip($codes));
 
 					if (count($rates) !== count($codes)) {
-						throw new \RuntimeException('Selected rate missing from provider.');
+						$failed = true;
 					}
 
-					$count += self::apply($db, $rates, $mode, $batch['date'], $base, true, true);
+					if (!$rates) {
+						continue;
+					}
+
+					// Commit available quotes together. If an individual quote or projection fails,
+					// retry independently after rollback so unrelated currencies can still refresh.
+					try {
+						$count += self::apply($db, $rates, $mode, $batch['date'], $base, true, true);
+					} catch (\Throwable $e) {
+						foreach ($rates as $code => $rate) {
+							try {
+								$count += self::apply($db, [$code => $rate], $mode, $batch['date'], $base, true, true);
+							} catch (\Throwable $e) {
+								$failed = true;
+							}
+						}
+					}
 				} catch (\Throwable $e) {
 					$failed = true;
 				}

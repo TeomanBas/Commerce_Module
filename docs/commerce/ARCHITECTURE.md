@@ -28,3 +28,11 @@ Uygulama PHP MVC-L, Twig, MySQL/MariaDB, route/loader ve event mekanizmalarını
 OpenCart 4.1.0.4 / `3b0597ec91cae3de040a63fee3834a6d910372ea`. İhtiyaç duyulan dış düzeltmeler elle seçilir, uyarlanır ve test edilir; otomatik bir upstream entegrasyonu oluşturulmaz.
 
 Bkz. [ADR-001](decisions/0001-independent-development.md).
+
+## Güncel hedef mimari ve sınırlar (2026-12-21)
+
+- [Current state](CURRENT_STATE.md): sabit develop commit, gerçek ağacın ve P0 bulguların kanıtları.
+- [Platform contracts](PLATFORM_CONTRACTS.md): config/data, theme, extension, portability, update, commerce/adapter ve admin sözleşmeleri; taslak ADR, geçerli uygulama API'si değildir.
+- [Master roadmap](MASTER_ROADMAP.md): bağımlılık ve kabul kriterleri.
+- Yapılandırma için tek mantıksal yönetici önerilir; release varsayılanı, instance secret, DB ayarları ve medya ayrı tutulur. Tema yalnız sunum; fiyat hesaplama ve sipariş/stock core'da. Marketplace merkezi katalog servisi bağımsız mağazayı çalışma anında kendine bağlamaz.
+- Mevcut upload/MVC-L/Twig/loader/event uyumluluğu korunur. Fiziksel klasör taşıma, yeni public root, API değişikliği ve migration ancak ayrı teknik karar ve test ile.

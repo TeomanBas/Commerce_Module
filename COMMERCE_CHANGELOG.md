@@ -37,3 +37,5 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Preview automatic rates immediately and fetch again on save, preserving last verified values when unavailable.
 - Enable confirmed initial accounting-currency conversion in existing settings, with maintenance/financial-activity guards and base-aware historical rates.
 - Compact product attribute translations, correct duplicate tax percentage labels, use responsive release brand images, remove legacy theme preview and redundant legal navigation; retain legal files.
+
+- PR #24: Önceki kur düzeltmeleri uzlaştırıldı, Twig güvenlik güncellemesi, lisans kopyaları, mevcut tema seçicisinde yeni profil, sıkı arşiv ve ağırlık tarife kontrolleri, offline yedek bundle doğrulaması. Aşama 1–5 henüz kabul edilmedi.

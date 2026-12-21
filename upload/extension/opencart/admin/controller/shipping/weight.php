@@ -55,6 +55,7 @@ class Weight extends \Opencart\System\Engine\Controller {
 
 		$data['tax_classes'] = $this->model_localisation_tax_class->getTaxClasses();
 
+		$data['shipping_weight_volume_divisor'] = $this->config->get('shipping_weight_volume_divisor') ?? 0;
 		$data['shipping_weight_status'] = $this->config->get('shipping_weight_status');
 		$data['shipping_weight_sort_order'] = $this->config->get('shipping_weight_sort_order');
 
@@ -77,6 +78,26 @@ class Weight extends \Opencart\System\Engine\Controller {
 
 		if (!$this->user->hasPermission('modify', 'extension/opencart/shipping/weight')) {
 			$json['error'] = $this->language->get('error_permission');
+		}
+
+		$divisor = $this->request->post['shipping_weight_volume_divisor'] ?? '0';
+
+		if (!$json && (!is_string($divisor) || !preg_match('/^\d{1,6}$/D', $divisor) || (int)$divisor > 100000)) {
+			$json['error'] = $this->language->get('error_volume_divisor');
+		}
+
+		if (!$json) {
+			$this->load->model('localisation/geo_zone');
+
+			foreach ($this->model_localisation_geo_zone->getGeoZones() as $zone) {
+				$key = 'shipping_weight_' . $zone['geo_zone_id'];
+				$rate = $this->request->post[$key . '_rate'] ?? '';
+
+				if (!is_string($rate) || ((!empty($this->request->post[$key . '_status']) || trim($rate) !== '') && \Opencart\System\Library\CommerceShipping::rates($rate) === null)) {
+					$json['error'] = $this->language->get('error_rate');
+					break;
+				}
+			}
 		}
 
 		if (!$json) {

@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'opencart/opencart',
-        'pretty_version' => 'dev-fix/cm-003a-dependency-security',
-        'version' => 'dev-fix/cm-003a-dependency-security',
-        'reference' => 'd61cda9c9897a1e8e5596188c81716b5a1ec07c4',
+        'pretty_version' => 'dev-c56250d1f4061046134b54c3142b7148cc81d9a1',
+        'version' => 'dev-c56250d1f4061046134b54c3142b7148cc81d9a1',
+        'reference' => 'c56250d1f4061046134b54c3142b7148cc81d9a1',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../../../../',
         'aliases' => array(),
@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'opencart/opencart' => array(
-            'pretty_version' => 'dev-fix/cm-003a-dependency-security',
-            'version' => 'dev-fix/cm-003a-dependency-security',
-            'reference' => 'd61cda9c9897a1e8e5596188c81716b5a1ec07c4',
+            'pretty_version' => 'dev-c56250d1f4061046134b54c3142b7148cc81d9a1',
+            'version' => 'dev-c56250d1f4061046134b54c3142b7148cc81d9a1',
+            'reference' => 'c56250d1f4061046134b54c3142b7148cc81d9a1',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../../../../',
             'aliases' => array(),
@@ -110,9 +110,9 @@
             'dev_requirement' => false,
         ),
         'twig/twig' => array(
-            'pretty_version' => 'v3.31.1',
-            'version' => '3.31.1.0',
-            'reference' => '6f6ec372231b53d1d564567a78beb8844cafa132',
+            'pretty_version' => 'v3.32.1',
+            'version' => '3.32.1.0',
+            'reference' => '8e37d923b298a6a82023b741ec49db46bf443689',
             'type' => 'library',
             'install_path' => __DIR__ . '/../twig/twig',
             'aliases' => array(),

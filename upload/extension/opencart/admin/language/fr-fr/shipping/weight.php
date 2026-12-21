@@ -19,3 +19,8 @@ $_['help_rate']        = 'Exemple: 5:10.00,7:12.00 Weight:Cost,Weight:Cost, etc.
 
 // Erreur
 $_['error_permission'] = 'Attention: Vous n\'avez pas la permission de modifier les tarifs d\'expéditon par Poids de Matériaux!';
+
+$_['error_rate'] = 'Tarif de livraison invalide. Saisissez des limites de poids croissantes et des prix positifs ou nuls. Exemple : 5:10.00,7:12.00.';
+$_['entry_volume_divisor'] = 'Diviseur volumétrique';
+$_['help_volume_divisor'] = '0 : désactivé. Saisissez le diviseur contractuel en cm³/kg. Sans dimensions, aucun devis. Le poids le plus élevé entre réel et volumétrique total est utilisé.';
+$_['error_volume_divisor'] = 'Le diviseur doit être un entier entre 0 et 100000.';
