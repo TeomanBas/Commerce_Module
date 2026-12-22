@@ -28,8 +28,10 @@
   {% for script in scripts %}
     <script type="text/javascript" src="{{ script.href }}"></script>
   {% endfor %}
+  <link href="view/stylesheet/workspace.css" rel="stylesheet"/>
+  <script defer src="view/javascript/workspace.js"></script>
 </head>
-<body>
+<body data-operator="{{ cm_operator|default('') }}">
 <div id="alert"></div>
 <div id="container">
   <header id="header" class="navbar navbar-expand navbar-light bg-light">

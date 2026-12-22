@@ -153,21 +153,57 @@ final class InstallLanguage {
 	 * @param string                      $prefix
 	 * @param list<string>                $statements
 	 * @param string                      $selected
+	 * @param string                      $catalog
 	 *
 	 * @return void
 	 */
-	public static function apply(DB $db, string $prefix, array $statements, string $selected): void {
+	public static function apply(DB $db, string $prefix, array $statements, string $selected, string $catalog = 'empty'): void {
 		if (!preg_match('/^[a-z0-9_]*$/D', $prefix)) {
 			throw new \RuntimeException('Invalid database prefix.');
 		}
 
 		foreach ($statements as $sql) {
+			if ($catalog !== 'legacy' && preg_match('/^INSERT INTO `oc_(?:(?:product|category|manufacturer|banner|filter|option|attribute)(?:_[a-z_]+)?|review|module|layout_module)`/', $sql)) {
+				continue;
+			}
+
 			// Replace only the table prefix at the start, never quoted data.
 			$db->query('INSERT INTO `' . $prefix . substr($sql, strlen('INSERT INTO `oc_')));
 		}
 
 		// Demo goods are never assigned a commercial tax class automatically.
 		$db->query("UPDATE `" . $prefix . "product` SET `tax_class_id` = '0'");
+
+		if ($catalog !== 'legacy') {
+			$db->query("DELETE FROM `" . $prefix . "seo_url` WHERE `key` IN ('product_id', 'category_id', 'manufacturer_id')");
+		}
+
+		if ($catalog === 'studio') {
+			$db->query("DELETE FROM `" . $prefix . "setting` WHERE `store_id` = 0 AND `key` = 'theme_basic_profile'");
+			$db->query("INSERT INTO `" . $prefix . "setting` SET `store_id` = 0, `code` = 'theme_basic', `key` = 'theme_basic_profile', `value` = 'modern', `serialized` = 0");
+			$languages = $db->query("SELECT language_id, code FROM `" . $prefix . "language`")->rows;
+			$samples = [
+				['apple_cinema_30', 8400, 'Panorama ekran', 'Panorama display', 'Écran Panorama'],
+				['ipod_classic_1', 1250, 'Ritim müzik çalar', 'Rhythm player', 'Baladeur Rythme'],
+				['imac_1', 28000, 'Atlas masaüstü', 'Atlas desktop', 'Ordinateur Atlas'],
+				['canon_eos_5d_1', 16400, 'Odak fotoğraf makinesi', 'Focus camera', 'Appareil photo Focus']
+			];
+
+			foreach ($samples as $index => $sample) {
+				$db->query("INSERT INTO `" . $prefix . "product` SET model='STUDIO-" . $index . "', quantity=12, minimum=1, subtract=1, shipping=1, status=1, image='catalog/demo/" . $sample[0] . ".jpg', price=" . $sample[1] . ", cm_price_currency='TRY', cm_price_amount=" . $sample[1] . ", cm_price_rate=1, date_available=CURDATE(), date_added=NOW(), date_modified=NOW()");
+				$id = (int)$db->getLastId();
+				$db->query("INSERT INTO `" . $prefix . "product_to_store` SET product_id=" . $id . ", store_id=0");
+
+				foreach ($languages as $language) {
+					$name = $db->escape($sample[match ($language['code']) {
+						'tr-tr' => 2,
+						'fr-fr' => 4,
+						default => 3
+					}]);
+					$db->query("INSERT INTO `" . $prefix . "product_description` SET product_id=" . $id . ", language_id=" . (int)$language['language_id'] . ", name='" . $name . "', description='" . $name . "', meta_title='" . $name . "', tag='', meta_description='', meta_keyword=''");
+				}
+			}
+		}
 
 		// Language selector rewrites URLs using the current locale, so every
 		// enabled context needs the SEO keyword for every target locale.

@@ -57,6 +57,12 @@
                     <div class="cm-preview rounded mt-2 p-2 text-white" aria-hidden="true" style="background-color:{{ (profile.appearance.accent ?: '#245d78')|e('html_attr') }}">{{ profile.name|e }}</div>
                     <div class="form-text">{{ help_preview }}</div>
                   </div>
+                  {% if profile.id == 'modern' %}
+                    <div class="cm-editor mt-4" data-locale="{{ cm_lang|e('html_attr') }}">
+                      <input type="hidden" name="theme_basic_layout" value="{{ cm_layout|e('html_attr') }}"/>
+                    </div>
+                    <script defer src="view/javascript/layout-editor.js"></script>
+                  {% endif %}
                 </section>
               {% endfor %}
             </div>

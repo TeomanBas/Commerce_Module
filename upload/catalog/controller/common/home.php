@@ -23,6 +23,23 @@ class Home extends \Opencart\System\Engine\Controller {
 			$this->document->setKeywords($description[$language_id]['meta_keyword']);
 		}
 
+		if ($this->config->get('theme_basic_profile') === 'modern') {
+			$data['cm_blocks'] = array_unique(array_intersect(explode(',', (string)$this->config->get('theme_basic_layout')), ['focus', 'top', 'bottom'])) ?: ['focus', 'top', 'bottom'];
+			$data['cm_lang'] = substr((string)$this->config->get('config_language'), 0, 2);
+			$data['cm_store'] = $this->config->get('config_name');
+			$data['cm_picks'] = [];
+			$this->load->model('catalog/product');
+			$this->load->model('tool/image');
+
+			foreach ($this->model_catalog_product->getProducts(['sort' => 'p.date_added', 'order' => 'DESC', 'start' => 0, 'limit' => 4]) as $item) {
+				$data['cm_picks'][] = [
+					'name'  => $item['name'],
+					'image' => $this->model_tool_image->resize(html_entity_decode($item['image'] ?: 'placeholder.png', ENT_QUOTES, 'UTF-8'), 700, 560),
+					'href'  => $this->url->link('product/product', 'language=' . $this->config->get('config_language') . '&product_id=' . (int)$item['product_id'])
+				];
+			}
+		}
+
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['column_right'] = $this->load->controller('common/column_right');
 		$data['content_top'] = $this->load->controller('common/content_top');

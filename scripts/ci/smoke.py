@@ -858,6 +858,7 @@ def cli_install(env, client, password, mode, invalid=False):
                     "--db_database", env["DB_DATABASE"], "--db_port", "3306"]
         if invalid:
             command += ["--language", "../en-gb"]
+    command += ["--catalog", "legacy"]
     result = subprocess.run(command, capture_output=True, text=True, timeout=120)
     return result.returncode == 0 and "SUCCESS!" in result.stdout
 
@@ -956,7 +957,7 @@ def main():
     else:
         install_save = "/install/index.php?route=install/step_3.save" + (
             "&language=en-gb" if args.mode == "web-en" else "")
-        install_form = {"db_driver": "mysqli", "db_hostname": "db",
+        install_form = {"catalog": "legacy", "db_driver": "mysqli", "db_hostname": "db",
                         "db_username": env["DB_USERNAME"], "db_password": env["DB_PASSWORD"],
                         "db_database": env["DB_DATABASE"], "db_port": "3306", "db_prefix": "cm_",
                         "db_ssl_key": "", "db_ssl_cert": "", "db_ssl_ca": "",

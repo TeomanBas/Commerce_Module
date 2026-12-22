@@ -1,4 +1,5 @@
 {{ header }}
+{% if cm_product_schema %}<script type="application/ld+json">{{ cm_product_schema|raw }}</script>{% endif %}
 <div id="product-info" class="container">
   <ul class="breadcrumb">
     {% for breadcrumb in breadcrumbs %}

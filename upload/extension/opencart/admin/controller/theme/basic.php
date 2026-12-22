@@ -54,6 +54,8 @@ class Basic extends \Opencart\System\Engine\Controller {
 
 		$data['theme_basic_profile'] = \Opencart\System\Library\CommerceTheme::selected($setting_info['theme_basic_profile'] ?? '');
 		$data['profiles'] = [];
+		$data['cm_layout'] = $setting_info['theme_basic_layout'] ?? 'focus,top,bottom';
+		$data['cm_lang'] = substr((string)$this->config->get('config_language'), 0, 2);
 		$options = $setting_info['theme_basic_options'] ?? [];
 
 		foreach (\Opencart\System\Library\CommerceTheme::profiles() as $id => $profile) {
@@ -111,6 +113,16 @@ class Basic extends \Opencart\System\Engine\Controller {
 			}
 		}
 
+		$layout = $this->request->post['theme_basic_layout'] ?? null;
+
+		if ($layout !== null) {
+			$blocks = is_string($layout) ? explode(',', $layout) : [];
+
+			if (!$blocks || count($blocks) > 3 || count(array_unique($blocks)) !== count($blocks) || array_diff($blocks, ['focus', 'top', 'bottom'])) {
+				$json['error'] = $this->language->get('error_options');
+			}
+		}
+
 		if (!$json) {
 			$this->load->model('setting/setting');
 			$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
@@ -123,6 +135,10 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$settings['theme_basic_status'] = !empty($this->request->post['theme_basic_status']) ? 1 : 0;
 			$settings['theme_basic_profile'] = $profile;
 			$settings['theme_basic_options'] = $saved;
+
+			if ($layout !== null) {
+				$settings['theme_basic_layout'] = $layout;
+			}
 
 			$this->db->query("START TRANSACTION");
 
