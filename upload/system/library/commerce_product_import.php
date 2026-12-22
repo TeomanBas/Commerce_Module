@@ -11,17 +11,18 @@ final class CommerceProductImport {
 		if ($bytes === false || strlen($bytes) > 2 * 1024 * 1024 || str_contains($bytes, "\0")) {
 			throw new \InvalidArgumentException('Invalid CSV file.');
 		}
-		$stream = fopen('php://temp', 'w+b');
+		$stream = fopen('php://temp', 'w+');
 		fwrite($stream, $bytes);
 		rewind($stream);
 		$rows = [];
+
 		try {
 			if (fgetcsv($stream, 0, ',', '"', '') !== ['product_id', 'expected_quantity', 'quantity']) {
 				throw new \InvalidArgumentException('CSV header must be product_id,expected_quantity,quantity.');
 			}
 			$line = 1;
 			while (($row = fgetcsv($stream, 0, ',', '"', '')) !== false) {
-				++$line;
+				$line++;
 				if (count($row) !== 3 || count($rows) >= 5000) {
 					throw new \InvalidArgumentException('Invalid CSV shape at row ' . $line . '.');
 				}
@@ -43,11 +44,12 @@ final class CommerceProductImport {
 			throw new \InvalidArgumentException('CSV is empty.');
 		}
 		ksort($rows, SORT_NUMERIC);
+
 		return ['sha256' => hash('sha256', $bytes), 'rows' => $rows];
 	}
 
 	public static function process(DB $db, string $prefix, array $batch, bool $apply = false): array {
-		return CommerceInventory::transaction($db, $prefix, static function () use ($db, $prefix, $batch, $apply): array {
+		return CommerceInventory::transaction($db, $prefix, static function() use ($db, $prefix, $batch, $apply): array {
 			$changes = [];
 			$errors = [];
 			foreach ($batch['rows'] as $id => $row) {
@@ -71,6 +73,7 @@ final class CommerceProductImport {
 					$db->query("UPDATE `" . $prefix . "product` SET quantity=" . $change['to'] . ", date_modified=NOW() WHERE product_id=" . $change['product_id']);
 				}
 			}
+
 			return ['sha256' => $batch['sha256'], 'applied' => $apply && !$errors, 'changes' => $changes, 'errors' => $errors];
 		});
 	}

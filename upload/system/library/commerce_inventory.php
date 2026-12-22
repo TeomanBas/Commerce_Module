@@ -16,12 +16,15 @@ final class CommerceInventory {
 
 		try {
 			$db->query("START TRANSACTION");
+
 			try {
 				$result = $operation();
 				$db->query("COMMIT");
+
 				return $result;
 			} catch (\Throwable $error) {
 				$db->query("ROLLBACK");
+
 				throw $error;
 			}
 		} finally {
@@ -35,7 +38,9 @@ final class CommerceInventory {
 		}
 	}
 
-	/** Build a deterministic aggregate for duplicates, variants and options. */
+	/**
+	 * Build a deterministic aggregate for duplicates, variants and options.
+	 */
 	private static function targets(DB $db, string $prefix, int $orderId): array {
 		$targets = ['product' => [], 'option' => []];
 		$lines = $db->query("SELECT order_product_id, product_id, master_id, quantity FROM `" . $prefix . "order_product` WHERE order_id=" . $orderId);
@@ -60,6 +65,7 @@ final class CommerceInventory {
 			ksort($rows, SORT_NUMERIC);
 		}
 		unset($rows);
+
 		return $targets;
 	}
 
@@ -70,7 +76,7 @@ final class CommerceInventory {
 		}
 		$journal = "`" . $prefix . "commerce_stock_movement`";
 		$history = $db->query("SELECT movement_id, kind, target_id, quantity, released FROM " . $journal . " WHERE order_id=" . $orderId . " ORDER BY kind, target_id, movement_id FOR UPDATE");
-		$active = array_filter($history->rows, static fn(array $r): bool => !(int)$r['released']);
+		$active = array_filter($history->rows, static fn (array $r): bool => !(int)$r['released']);
 		if (($consume && $active) || (!$consume && $history->num_rows && !$active)) {
 			return; // replay of an already committed move
 		}

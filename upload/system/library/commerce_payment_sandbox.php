@@ -31,6 +31,7 @@ final class CommercePaymentSandbox {
 			if ($this->events[$id] !== $digest) {
 				throw new \RuntimeException('Event ID collision.');
 			}
+
 			return $this->state();
 		}
 		$amount = $data['amount'];
@@ -57,6 +58,7 @@ final class CommercePaymentSandbox {
 				throw new \RuntimeException('Unsupported sandbox event.');
 		}
 		$this->events[$id] = $digest;
+
 		return $this->state();
 	}
 

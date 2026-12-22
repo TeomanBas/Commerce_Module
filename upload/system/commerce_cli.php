@@ -130,6 +130,7 @@ try {
 		echo "Validated rates updated: " . $count . "\n";
 	} elseif (in_array(($argv[1] ?? ''), ['products-preview', 'products-apply'], true)) {
 		$apply = $argv[1] === 'products-apply';
+
 		try {
 			$batch = \Opencart\System\Library\CommerceProductImport::read($argv[2] ?? '');
 		} catch (InvalidArgumentException $error) {

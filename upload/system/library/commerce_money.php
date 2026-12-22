@@ -8,6 +8,7 @@ final class CommerceMoney {
 			throw new \InvalidArgumentException('Invalid decimal amount.');
 		}
 		$fraction = $match[2] ?? '';
+
 		return [ltrim($match[1] . $fraction, '0') ?: '0', strlen($fraction)];
 	}
 
@@ -21,12 +22,12 @@ final class CommerceMoney {
 			throw new \InvalidArgumentException('Invalid zero exchange rate.');
 		}
 		$digits = array_fill(0, strlen($a) + strlen($b), 0);
-		for ($i = strlen($a) - 1; $i >= 0; --$i) {
-			for ($j = strlen($b) - 1; $j >= 0; --$j) {
+		for ($i = strlen($a) - 1; $i >= 0; $i--) {
+			for ($j = strlen($b) - 1; $j >= 0; $j--) {
 				$digits[$i + $j + 1] += (int)$a[$i] * (int)$b[$j];
 			}
 		}
-		for ($i = count($digits) - 1; $i > 0; --$i) {
+		for ($i = count($digits) - 1; $i > 0; $i--) {
 			$digits[$i - 1] += intdiv($digits[$i], 10);
 			$digits[$i] %= 10;
 		}
@@ -45,6 +46,7 @@ final class CommerceMoney {
 		if (strlen($value) > strlen($max) || (strlen($value) === strlen($max) && strcmp($value, $max) > 0) || ($round && $value === $max)) {
 			throw new \OverflowException('Minor amount exceeds supported range.');
 		}
+
 		return (int)$value + (int)$round;
 	}
 }

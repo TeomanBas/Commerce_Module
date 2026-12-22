@@ -43,6 +43,7 @@ final class CommerceFulfillmentSandbox {
 				$total += $record['quantity'];
 			}
 		}
+
 		return $total;
 	}
 
@@ -54,6 +55,7 @@ final class CommerceFulfillmentSandbox {
 			if ($records[$id]['line'] !== $line || $records[$id]['quantity'] !== $quantity) {
 				throw new \RuntimeException('Fulfillment event collision.');
 			}
+
 			return;
 		}
 		if ($quantity > $limit - $this->sum($records, $line)) {

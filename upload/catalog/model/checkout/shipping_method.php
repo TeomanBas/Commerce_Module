@@ -49,7 +49,10 @@ class ShippingMethod extends \Opencart\System\Engine\Model {
 
 		return $method_data;
 	}
-	/** Resolve a current, server-generated quote rather than trusting stale session cost. */
+
+	/**
+	 * Resolve a current, server-generated quote rather than trusting stale session cost.
+	 */
 	public function getSelectedQuote(array $address, string $code): array {
 		$parts = explode('.', $code);
 		if (count($parts) !== 2 || !$parts[0] || !$parts[1]) {
@@ -60,7 +63,7 @@ class ShippingMethod extends \Opencart\System\Engine\Model {
 		if (($quote['code'] ?? '') !== $code || !isset($quote['name'], $quote['cost'], $quote['tax_class_id']) || !is_numeric($quote['cost']) || !is_finite((float)$quote['cost']) || (float)$quote['cost'] < 0 || filter_var($quote['tax_class_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
 			return [];
 		}
+
 		return $quote;
 	}
-
 }

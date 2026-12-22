@@ -8012,7 +8012,7 @@ function oc_db_schema() {
 	];
 
 	$tables[] = [
-		'name' => 'commerce_stock_movement',
+		'name'  => 'commerce_stock_movement',
 		'field' => [
 			['name' => 'movement_id', 'type' => 'int(11)', 'auto_increment' => true],
 			['name' => 'order_id', 'type' => 'int(11)', 'not_null' => true],
@@ -8024,14 +8024,14 @@ function oc_db_schema() {
 			['name' => 'date_released', 'type' => 'datetime']
 		],
 		'primary' => ['movement_id'],
-		'index' => [['name' => 'order_id', 'key' => ['order_id']]],
-		'engine' => 'InnoDB',
+		'index'   => [['name' => 'order_id', 'key' => ['order_id']]],
+		'engine'  => 'InnoDB',
 		'charset' => 'utf8mb4',
 		'collate' => 'utf8mb4_unicode_ci'
 	];
 
 	$tables[] = [
-		'name' => 'commerce_order_snapshot',
+		'name'  => 'commerce_order_snapshot',
 		'field' => [
 			['name' => 'order_id', 'type' => 'int(11)', 'not_null' => true],
 			['name' => 'currency', 'type' => 'varchar(3)', 'not_null' => true],
@@ -8041,7 +8041,7 @@ function oc_db_schema() {
 			['name' => 'date_added', 'type' => 'datetime', 'not_null' => true]
 		],
 		'primary' => ['order_id'],
-		'engine' => 'InnoDB',
+		'engine'  => 'InnoDB',
 		'charset' => 'utf8mb4',
 		'collate' => 'utf8mb4_unicode_ci'
 	];
