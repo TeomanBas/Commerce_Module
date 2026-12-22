@@ -99,6 +99,10 @@ $('#product').on('click', 'thead a, .pagination a', function(e) {
 $('#button-filter').on('click', function() {
     var url = '';
 
+    if (this.dataset.sort && this.dataset.order) {
+        url += '&sort=' + encodeURIComponent(this.dataset.sort) + '&order=' + encodeURIComponent(this.dataset.order);
+    }
+
     var filter_name = $('#input-name').val();
 
     if (filter_name) {

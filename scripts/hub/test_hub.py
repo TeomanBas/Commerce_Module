@@ -33,6 +33,20 @@ class Checks(unittest.TestCase):
             bridge.ingest(self.db, self.snapshot)
         self.assertEqual(self.db.execute("SELECT count(*) FROM product").fetchone()[0], 1)
 
+    def test_marketing(self):
+        self.snapshot["descriptions"] = [dict(product_id=2, locale="tr-tr", name="Deneme", image="",
+            meta_title="Deneme", meta_description="", description_length=10)]
+        bridge.ingest(self.db, self.snapshot)
+        self.assertEqual(self.db.execute(bridge.QUERIES["seo"]).fetchone()["score"], 60)
+        self.assertEqual(self.db.execute(bridge.QUERIES["feed"]).fetchone()["source_currency"], "EUR")
+        bridge.preference(self.db, "a"*64, "email", "allow", "b"*64)
+        bridge.preference(self.db, "a"*64, "email", "withdraw", "c"*64)
+        rows = self.db.execute(bridge.QUERIES["consents"]).fetchall()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["decision"], "withdraw")
+        with self.assertRaises(ValueError):
+            bridge.preference(self.db, "person@example.test", "email", "allow", "d"*64)
+
     def test_reconcile(self):
         out = io.StringIO()
         csv = "sku,quantity,currency,amount\nX,6,EUR,10\n"
@@ -63,6 +77,43 @@ class Checks(unittest.TestCase):
         headers = conn.return_value.request.call_args.args[3]
         self.assertEqual(len(headers["X-CM-Signature"]), 64)
         self.assertEqual(headers["Idempotency-Key"], "stock")
+
+    def test_theme_exchange(self):
+        import rollout
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            trust = root / "trust"
+            trust.mkdir()
+            live = root / "themes"
+            live.mkdir(mode=0o700)
+            key, pub, archive, sig = [root/"key", trust/"studio.pem", root/"pack.zip", root/"sig"]
+            def ssl(*args):
+                subprocess.run(["openssl", *args], capture_output=True, check=True)
+            ssl("genrsa", "-out", key, "2048")
+            ssl("rsa", "-in", key, "-pubout", "-out", pub)
+            def release(v):
+                m = dict(id="spring", name="Spring", version=v, templates=["common/home"],
+                         core_api=1, schema_version=1, stylesheet="")
+                with zipfile.ZipFile(archive, "w") as z:
+                    z.writestr("theme.json", json.dumps(m))
+                    z.writestr("templates/common/home.twig", v)
+                ssl("dgst", "-sha256", "-sign", key, "-out", sig, archive)
+                digest = registry.submit(self.db, trust, "studio", "free", archive, sig)
+                registry.approve(self.db, trust, digest)
+                return digest
+            old = release("1.0.0")
+            registry.theme["install"](live, *registry.theme["inspect"](archive.read_bytes()))
+            new = release("1.1.0")
+            page = live/"spring/templates/common/home.twig"
+            page.write_text("custom")
+            with self.assertRaises(ValueError):
+                rollout.replace(self.db, trust, "local", old, new, live)
+            self.assertEqual(page.read_text(), "custom")
+            page.write_text("1.0.0")
+            rollout.replace(self.db, trust, "local", old, new, live)
+            self.assertEqual(page.read_text(), "1.1.0")
+            rollout.replace(self.db, trust, "local", new, old, live, rollback=True)
+            self.assertEqual(page.read_text(), "1.0.0")
 
     def test_packages(self):
         with tempfile.TemporaryDirectory() as tmp:

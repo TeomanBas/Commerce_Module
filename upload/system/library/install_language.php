@@ -190,7 +190,7 @@ final class InstallLanguage {
 			];
 
 			foreach ($samples as $index => $sample) {
-				$db->query("INSERT INTO `" . $prefix . "product` SET model='STUDIO-" . $index . "', quantity=12, minimum=1, subtract=1, shipping=1, status=1, image='catalog/demo/" . $sample[0] . ".jpg', price=" . $sample[1] . ", cm_price_currency='TRY', cm_price_amount=" . $sample[1] . ", cm_price_rate=1, date_available=CURDATE(), date_added=NOW(), date_modified=NOW()");
+				$db->query("INSERT INTO `" . $prefix . "product` SET model='STUDIO-" . $index . "', quantity=12, minimum=1, subtract=1, shipping=1, status=1, image='catalog/demo/" . $sample[0] . ".jpg', price=" . $sample[1] . ", cm_price_currency='TRY', cm_price_amount=" . $sample[1] . ", cm_price_rate=1, date_available=CURDATE(), date_added=DATE_SUB(NOW(), INTERVAL " . (3 - $index) . " MINUTE), date_modified=NOW()");
 				$id = (int)$db->getLastId();
 				$db->query("INSERT INTO `" . $prefix . "product_to_store` SET product_id=" . $id . ", store_id=0");
 

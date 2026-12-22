@@ -306,6 +306,114 @@
           }
         }
       }
+    },
+    "/feed": {
+      "get": {
+        "summary": "Source prices by locale, not checkout quotes",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/seo": {
+      "get": {
+        "summary": "Metadata completeness by locale",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/stock": {
+      "get": {
+        "summary": "Lowest stock first",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/consents": {
+      "get": {
+        "summary": "Last recorded decision per reference and channel",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
     }
   }
 }

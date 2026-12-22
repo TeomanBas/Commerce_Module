@@ -17,6 +17,10 @@ def connect(path):
     db.row_factory = sqlite3.Row
     db.executescript("""
     CREATE TABLE IF NOT EXISTS product(id INTEGER PRIMARY KEY,sku TEXT,quantity INTEGER,currency TEXT,amount TEXT);
+    CREATE TABLE IF NOT EXISTS listing(product_id INTEGER,locale TEXT,name TEXT,image TEXT,
+        score INTEGER,missing TEXT,PRIMARY KEY(product_id,locale));
+    CREATE TABLE IF NOT EXISTS consent(subject TEXT,channel TEXT,decision TEXT,recorded INTEGER,
+        evidence TEXT UNIQUE);
     CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,currency TEXT,minor INTEGER,created TEXT,status INTEGER);
     CREATE TABLE IF NOT EXISTS event(id TEXT PRIMARY KEY,body TEXT,state TEXT,attempt INTEGER,due INTEGER);
     CREATE TABLE IF NOT EXISTS package(code TEXT,version TEXT,owner TEXT,kind TEXT,access TEXT,
@@ -32,6 +36,13 @@ def ingest(db, data):
         for p in data["products"]:
             db.execute("INSERT INTO product VALUES(?,?,?,?,?)",
                        (int(p["product_id"]), p["sku"], int(p["quantity"]), p["currency"], p["amount"]))
+        db.execute("DELETE FROM listing")
+        for d in data.get("descriptions", []):
+            checks = {"name": d["name"], "image": d["image"], "title": d["meta_title"],
+                      "summary": d["meta_description"], "description": int(d["description_length"] or 0)}
+            missing = [field for field, value in checks.items() if not value or not str(value).strip()]
+            db.execute("INSERT INTO listing VALUES(?,?,?,?,?,?)", (int(d["product_id"]), d["locale"],
+                       d["name"], d["image"], 100 - 20*len(missing), ",".join(missing)))
         seen = set()
         for o in data["orders"]:
             key = int(o["order_id"])
@@ -72,8 +83,9 @@ def reconcile(db, source, output):
 def enqueue(db, key, data):
     if not re.fullmatch("[A-Za-z0-9_.-]{1,80}", key) or not isinstance(data, dict):
         raise ValueError("Invalid key")
-    if set(data) != {"type", "order_id"} or type(data["order_id"]) is not int or data["type"] not in (
-            "channel.order", "channel.cancel", "document.issue", "document.cancel", "document.refund"):
+    if (set(data) != {"type", "order_id"} or type(data["order_id"]) is not int
+            or not 0 < data["order_id"] < 2**63 or data["type"] not in (
+            "channel.order", "channel.cancel", "document.issue", "document.cancel", "document.refund")):
         raise ValueError("Invalid event")
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -129,7 +141,21 @@ def work(db, send=deliver, now=None):
     return state
 
 
+def preference(db, subject, channel, decision, evidence):
+    if (not re.fullmatch("[0-9a-f]{64}", subject) or channel not in ("email", "sms")
+            or decision not in ("allow", "withdraw") or not re.fullmatch("[0-9a-f]{64}", evidence)):
+        raise ValueError("Invalid consent reference")
+    with db:
+        db.execute("INSERT INTO consent VALUES(?,?,?,?,?)", (subject, channel, decision, int(time.time()), evidence))
+
+
 QUERIES = {
+    "feed": """SELECT l.product_id,l.locale,l.name,l.image,p.sku,p.quantity,p.currency AS source_currency,
+        p.amount AS source_amount FROM listing l JOIN product p ON p.id=l.product_id ORDER BY l.product_id,l.locale""",
+    "seo": "SELECT product_id,locale,score,missing FROM listing ORDER BY score,product_id,locale",
+    "stock": "SELECT id,sku,quantity FROM product ORDER BY quantity,id",
+    "consents": """SELECT subject,channel,decision,recorded FROM consent WHERE rowid IN
+        (SELECT MAX(rowid) FROM consent GROUP BY subject,channel) ORDER BY subject,channel""",
     "products": "SELECT * FROM product ORDER BY id",
     "orders": "SELECT * FROM orders ORDER BY id",
     "events": "SELECT id,state,attempt,due FROM event ORDER BY rowid",

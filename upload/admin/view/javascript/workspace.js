@@ -32,10 +32,17 @@
   const key='cm:products:v1:'+location.pathname+':'+user;
   let prefs={};
   try{prefs=JSON.parse(localStorage.getItem(key))||{}}catch{}
+  if(!prefs || typeof prefs!=='object' || Array.isArray(prefs))prefs={};
   if(!Array.isArray(prefs.hidden))prefs.hidden=[];
   const tools=el('div'),columns=el('details'),message=el('span');
   tools.className='cm-tools';message.setAttribute('role','status');tools.append(columns);target.before(tools);
   function save(){try{localStorage.setItem(key,JSON.stringify(prefs));message.textContent=t[6]}catch{message.textContent=t[8]}}
+  function sortChoice(){
+    const current=target.querySelector('thead a.asc,thead a.desc');
+    if(!current)return null;
+    const sort=new URL(current.href).searchParams.get('sort');
+    return {sort,order:current.classList.contains('asc')?'ASC':'DESC'};
+  }
   function apply(){
     for(const row of target.querySelectorAll('#form-product tr')){
       if(row.cells.length===7)for(const i of [1,3,4,5])row.cells[i].classList.toggle('cm-off',prefs.hidden.includes(i));
@@ -55,8 +62,19 @@
   }
   const fields=Array.from(form.elements).filter(f=>/^filter_[a-z_]+$/.test(f.name));
   function button(text,fn){const b=el('button',text);b.type='button';b.className='btn btn-light';b.onclick=fn;tools.append(b);return b}
-  button(t[3],()=>{prefs.filters=Object.fromEntries(fields.map(f=>[f.name,f.value]));save();load.disabled=false});
-  const load=button(t[4],()=>{for(const f of fields)f.value=prefs.filters[f.name]??'';document.querySelector('#button-filter')?.click()});
+  button(t[3],()=>{prefs.sort=sortChoice();prefs.filters=Object.fromEntries(fields.map(f=>[f.name,f.value]));save();load.disabled=false});
+  const load=button(t[4],()=>{
+    for(const f of fields)f.value=prefs.filters[f.name]??'';
+    const submit=document.querySelector('#button-filter');
+    if(!submit)return;
+    if(prefs.sort && ['pd.name','p.model','p.price','p.quantity'].includes(prefs.sort.sort) && ['ASC','DESC'].includes(prefs.sort.order)){
+      submit.dataset.sort=prefs.sort.sort;
+      submit.dataset.order=prefs.sort.order;
+    }
+    submit.click();
+    delete submit.dataset.sort;
+    delete submit.dataset.order;
+  });
   load.disabled=!prefs.filters;
   button(t[5],()=>{prefs={hidden:[]};load.disabled=true;save();draw()});
   tools.append(message);draw();new MutationObserver(draw).observe(target,{childList:true});

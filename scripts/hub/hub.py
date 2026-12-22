@@ -97,13 +97,16 @@ class Handler(BaseHTTPRequestHandler):
 def run(db, trust, cmd, args):
     if cmd == "serve":
         accounts = json.loads(os.environ["CM_ACCOUNTS"])
-        tokens = set()
+        tokens, identities = set(), set()
         for account in accounts:
             registry.identifier(account["id"])
             token = account["token"]
             if not isinstance(account["scopes"], list) or len(token) < 32 or not token.isascii() or token in tokens:
                 raise ValueError("Use unique strong tokens and explicit scope lists")
+            if account["id"] in identities:
+                raise ValueError("Duplicate account")
             tokens.add(token)
+            identities.add(account["id"])
         with HTTPServer(("127.0.0.1", 8787), Handler) as server:
             server.db, server.trust, server.accounts = db, trust, accounts
             server.serve_forever()
@@ -112,6 +115,8 @@ def run(db, trust, cmd, args):
     elif cmd == "reconcile":
         changes = bridge.reconcile(db, sys.stdin, sys.stdout)
         print(json.dumps({"price_review_product_ids": changes}), file=sys.stderr)
+    elif cmd == "consent":
+        bridge.preference(db, *args)
     elif cmd == "worker":
         print(bridge.work(db))
     elif cmd == "submit":
@@ -122,6 +127,9 @@ def run(db, trust, cmd, args):
             print(json.dumps(dict(row)))
     elif cmd == "approve":
         registry.approve(db, trust, *args)
+    elif cmd in ("theme-update", "theme-rollback"):
+        import rollout
+        print(rollout.replace(db, trust, *args, rollback=cmd == "theme-rollback"))
     elif cmd == "stage":
         client, digest, current, folder = args
         row = registry.download(db, trust, digest, client, current)
@@ -142,7 +150,7 @@ def run(db, trust, cmd, args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices="serve ingest reconcile worker submit review approve stage revoke grant deny retry".split())
+    parser.add_argument("command", choices="serve ingest reconcile consent worker submit review approve stage theme-update theme-rollback revoke grant deny retry".split())
     parser.add_argument("args", nargs="*")
     options = parser.parse_args()
     os.umask(0o077)
