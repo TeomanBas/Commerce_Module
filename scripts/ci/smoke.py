@@ -326,7 +326,37 @@ def check_external_services(client, user_token):
                   "upload/admin/view/javascript/ckeditor/plugins/opencart/images/icon.png"):
         require(not Path(asset).exists(), "Legacy bundled branding asset remains.")
     print("External service routes denied; local installer, previews, media and editor branding OK.")
+    check_theme_profiles(client, user_token)
     check_native_package(client, user_token)
+
+
+def check_theme_profiles(client, user_token):
+    def path(action=""):
+        return "/admin/index.php?" + urlencode({
+            "route": "extension/opencart/theme/basic" + action, "user_token": user_token, "store_id": 0
+        })
+
+    page = client.request(path())
+    require("input-profile" in page and 'value="modern"' in page, "Theme profile manager unavailable.")
+    storefront = Client(client.base)
+    initial = storefront.request("/")
+    require('data-cm-theme="classic"' in initial, "Incorrect initial theme.")
+    form = {"theme_basic_status": "1", "theme_basic_profile": "modern",
+            "theme_basic_options[modern][accent]": "#135790",
+            "theme_basic_options[modern][density]": "compact"}
+    result = json.loads(client.request(path(".save"), form=form))
+    require(result.get("success") and not result.get("error"), "Modern theme activation failed.")
+    modern = storefront.request("/")
+    require('data-cm-theme="modern"' in modern and 'data-cm-template="modern-home"' in modern
+            and "#135790" in modern, "Modern Twig template or customization did not render.")
+    invalid = dict(form, **{"theme_basic_options[modern][accent]": "red;display:none"})
+    result = json.loads(client.request(path(".save"), form=invalid))
+    require(result.get("error") and not result.get("success"), "Invalid accent accepted.")
+    require("#135790" in storefront.request("/"), "Invalid request changed live settings.")
+    classic = json.loads(client.request(path(".save"), form={"theme_basic_status": "1", "theme_basic_profile": "classic"}))
+    require(classic.get("success") and 'data-cm-theme="classic"' in storefront.request("/"), "Classic restoration failed.")
+    require("#135790" in client.request(path()), "Theme customization lost on switch.")
+    print("Independent theme rendering, safe customization, invalid save and switch-back passed.")
 
 
 def check_native_package(client, user_token):

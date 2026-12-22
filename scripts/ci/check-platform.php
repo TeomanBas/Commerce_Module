@@ -23,6 +23,13 @@ check(CommerceTheme::selected('../evil') === 'classic', 'Invalid profile');
 check(CommerceTheme::selected(['modern']) === 'classic', 'Non-string profile');
 check(CommerceTheme::stylesheet('modern') === 'catalog/view/theme/modern/assets/theme.css', 'Modern asset is not available');
 check(CommerceTheme::stylesheet('classic') === '', 'Classic profile changes default');
+check(str_contains(CommerceTheme::template('modern', 'common/home'), 'modern-home'), 'Modern template missing');
+check(CommerceTheme::template('classic', 'common/home') !== CommerceTheme::template('modern', 'common/home'), 'Independent template paths');
+check(CommerceTheme::template('modern', 'checkout/checkout') === '', 'Checkout template override accepted');
+check(CommerceTheme::template('modern', '../secret') === '', 'Invalid route accepted');
+check(CommerceTheme::appearance(['accent' => '#ABCDEF', 'density' => 'compact']) === ['accent' => '#abcdef', 'density' => 'compact'], 'Appearance normalization');
+check(!CommerceTheme::validAppearance(['accent' => 'red;display:none', 'density' => 'normal']), 'CSS injection accepted');
+check(!CommerceTheme::validAppearance(['accent' => '', 'density' => 'unknown']), 'Invalid density accepted');
 check(CommerceShipping::quote('5:0,10:25.50', 5.0) === 0.0, 'Free shipping');
 check(CommerceShipping::quote('5:0,10:25.50', 5.1) === 25.5, 'Second bracket');
 check(CommerceShipping::quote('5:0,10:25.50', 11.0) === null, 'Uncovered weight');
@@ -54,6 +61,35 @@ foreach ($fixtures as [$entry, $valid]) {
 		unlink($file);
 	}
 }
+$manifest = ['schema_version' => 1, 'core_api' => 1, 'id' => 'fixture', 'version' => '1.0.0', 'min_php' => '8.1', 'dependencies' => [], 'migrations' => []];
+
+foreach ([
+	[$manifest, 'fixture', 'admin/controller/test.php', true],
+	[$manifest, 'different', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['core_api' => 2]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['dependencies' => ['other']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['migrations' => ['migration.php']]), 'fixture', 'admin/controller/test.php', false],
+	[$manifest, 'fixture', 'image/catalog/shared.png', false],
+	[$manifest, 'fixture', 'modifications/test.cm.xml', false]
+] as [$contract, $code, $entry, $expected]) {
+	$file = tempnam(sys_get_temp_dir(), 'cm-contract-');
+	check($file !== false, 'Cannot create extension fixture');
+
+	try {
+		$zip = new ZipArchive();
+		check($zip->open($file, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true, 'Cannot create extension fixture');
+		$zip->addFromString('install.json', '{}');
+		$zip->addFromString('extension.json', json_encode($contract, JSON_THROW_ON_ERROR));
+		$zip->addFromString($entry, 'fixture');
+		$zip->close();
+		check($zip->open($file, ZipArchive::RDONLY) === true, 'Cannot open extension fixture');
+		check(ExtensionPackage::validate($zip, $code) === $expected, 'Unexpected extension manifest result');
+		$zip->close();
+	} finally {
+		unlink($file);
+	}
+}
+
 $settings = CommerceSettings::resolve([
 	['key' => 'config_currency', 'value' => 'TRY', 'serialized' => 0],
 	['key' => 'config_sale_currency', 'value' => 'USD', 'serialized' => 0],

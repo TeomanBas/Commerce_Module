@@ -31,13 +31,52 @@
             <label for="input-profile" class="col-sm-2 col-form-label">{{ entry_profile }}</label>
             <div class="col-sm-10">
               <select name="theme_basic_profile" id="input-profile" class="form-select">
-                <option value="classic"{% if theme_basic_profile == 'classic' %} selected{% endif %}>{{ text_profile_classic }}</option>
-                <option value="modern"{% if theme_basic_profile == 'modern' %} selected{% endif %}>{{ text_profile_modern }}</option>
+                {% for profile in profiles %}
+                  <option value="{{ profile.id|e('html_attr') }}"{% if theme_basic_profile == profile.id %} selected{% endif %}>{{ profile.name|e }} · {{ profile.version|e }}</option>
+                {% endfor %}
               </select>
               <div class="form-text">{{ help_profile }}</div>
             </div>
           </div>
+          <div class="row mb-3">
+            <div class="col-sm-2 col-form-label">{{ entry_appearance }}</div>
+            <div class="col-sm-10">
+              {% for profile in profiles %}
+                <section class="border rounded p-3 mb-3 cm-theme-options" data-profile="{{ profile.id|e('html_attr') }}"{% if profile.id != theme_basic_profile %} hidden{% endif %}>
+                  <h5>{{ profile.name|e }}</h5>
+                  <label class="form-label" for="accent-{{ profile.id|e('html_attr') }}">{{ entry_accent }}</label>
+                  <input type="text" class="form-control cm-accent" id="accent-{{ profile.id|e('html_attr') }}" name="theme_basic_options[{{ profile.id|e('html_attr') }}][accent]" value="{{ profile.appearance.accent|e('html_attr') }}" placeholder="#245d78" pattern="#[0-9A-Fa-f]{6}" maxlength="7"/>
+                  <div class="form-text">{{ help_accent }}</div>
+                  <label class="form-label mt-3" for="density-{{ profile.id|e('html_attr') }}">{{ entry_density }}</label>
+                  <select class="form-select" id="density-{{ profile.id|e('html_attr') }}" name="theme_basic_options[{{ profile.id|e('html_attr') }}][density]">
+                    <option value="normal"{% if profile.appearance.density == 'normal' %} selected{% endif %}>{{ text_density_normal }}</option>
+                    <option value="compact"{% if profile.appearance.density == 'compact' %} selected{% endif %}>{{ text_density_compact }}</option>
+                  </select>
+                  <div class="mt-3 border rounded p-3">
+                    <span class="form-label">{{ text_preview }}</span>
+                    <div class="cm-preview rounded mt-2 p-2 text-white" aria-hidden="true" style="background-color:{{ (profile.appearance.accent ?: '#245d78')|e('html_attr') }}">{{ profile.name|e }}</div>
+                    <div class="form-text">{{ help_preview }}</div>
+                  </div>
+                </section>
+              {% endfor %}
+            </div>
+          </div>
         </form>
+        <script>
+        (function () {
+          const profile = document.getElementById('input-profile');
+          const panels = document.querySelectorAll('.cm-theme-options');
+          profile.addEventListener('change', function () {
+            panels.forEach(panel => { panel.hidden = panel.dataset.profile !== profile.value; });
+          });
+          panels.forEach(panel => {
+            const input = panel.querySelector('.cm-accent');
+            input.addEventListener('input', function () {
+              panel.querySelector('.cm-preview').style.backgroundColor = /^#[0-9a-fA-F]{6}$/.test(input.value) ? input.value : '#245d78';
+            });
+          });
+        })();
+        </script>
       </div>
     </div>
   </div>

@@ -43,6 +43,9 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['icons'] = 'catalog/view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
 		$data['commerce_theme_stylesheet'] = \Opencart\System\Library\CommerceTheme::stylesheet($this->config->get('theme_basic_profile'));
+		$data['commerce_theme_id'] = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$options = $this->config->get('theme_basic_options');
+		$data['commerce_theme_appearance'] = \Opencart\System\Library\CommerceTheme::appearance(is_array($options) ? ($options[$data['commerce_theme_id']] ?? null) : null);
 
 		// Hard coding scripts, so they can be replaced via the event's system.
 		$data['jquery'] = 'catalog/view/javascript/jquery/jquery-3.7.1.min.js';

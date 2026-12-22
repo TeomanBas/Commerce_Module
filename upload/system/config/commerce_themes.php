@@ -1,6 +1,6 @@
 <?php
-// Release-owned theme profiles. Store choices are persisted in theme_basic settings.
+// Core theme API v1: operator-owned templates only, never checkout or access decisions.
 return [
-	'classic' => ['stylesheet' => ''],
-	'modern'  => ['stylesheet' => 'catalog/view/theme/modern/assets/theme.css']
+	'core_api' => 1,
+	'routes'   => ['common/home', 'common/footer', 'product/category', 'product/search', 'information/information']
 ];

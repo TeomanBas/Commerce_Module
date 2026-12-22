@@ -71,3 +71,6 @@ Manifest: immutable ID, version, schema/core/PHP constraints, dependency/conflic
 
 ## CM-020–025 uygulama notu
 İlk uygulama ve sınırları: [Platform operasyonları](PLATFORM_OPERATIONS.md). Tek config fiziksel dosyası yerine izinli schema/legacy DB adapter; güvenilir operatör stage ve code-only managed release switch. Gerçek migration, dağıtım ve restore kabulü tamamlanmadan genel updater etkinleştirilmez.
+
+## CM-026–031 uygulama notu
+Tema/eklenti v1 pilot sözleşmesi, operator imzalı tema kurulumu, iki tema ve kaynak örnekleri: [Tema ve eklenti SDK](THEME_EXTENSION_SDK.md). Bu belge kapsam ve açık kabul kapılarını ayırır; tam marketplace veya üçüncü taraf PHP imza/upgrade sistemi değildir.

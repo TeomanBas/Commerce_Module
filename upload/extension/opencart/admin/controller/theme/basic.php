@@ -53,6 +53,17 @@ class Basic extends \Opencart\System\Engine\Controller {
 		}
 
 		$data['theme_basic_profile'] = \Opencart\System\Library\CommerceTheme::selected($setting_info['theme_basic_profile'] ?? '');
+		$data['profiles'] = [];
+		$options = $setting_info['theme_basic_options'] ?? [];
+
+		foreach (\Opencart\System\Library\CommerceTheme::profiles() as $id => $profile) {
+			$data['profiles'][] = [
+				'id'         => $id,
+				'name'       => in_array($id, ['classic', 'modern'], true) ? $this->language->get('text_profile_' . $id) : $profile['name'],
+				'version'    => $profile['version'],
+				'appearance' => \Opencart\System\Library\CommerceTheme::appearance(is_array($options) ? ($options[$id] ?? null) : null)
+			];
+		}
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
@@ -86,14 +97,43 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$json['error'] = $this->language->get('error_profile');
 		}
 
-		if (!$json) {
-			// Setting
-			$this->load->model('setting/setting');
+		$options = $this->request->post['theme_basic_options'] ?? [];
 
-			$this->model_setting_setting->editSetting('theme_basic', [
-				'theme_basic_status'  => !empty($this->request->post['theme_basic_status']) ? 1 : 0,
-				'theme_basic_profile' => $profile
-			], $store_id);
+		if (!is_array($options) || count($options) > 100) {
+			$json['error'] = $this->language->get('error_options');
+		} else {
+			foreach ($options as $id => $appearance) {
+				if (!\Opencart\System\Library\CommerceTheme::valid($id) || !\Opencart\System\Library\CommerceTheme::validAppearance($appearance)) {
+					$json['error'] = $this->language->get('error_options');
+
+					break;
+				}
+			}
+		}
+
+		if (!$json) {
+			$this->load->model('setting/setting');
+			$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
+			$saved = is_array($settings['theme_basic_options'] ?? null) ? $settings['theme_basic_options'] : [];
+
+			foreach ($options as $id => $appearance) {
+				$saved[$id] = \Opencart\System\Library\CommerceTheme::appearance($appearance);
+			}
+
+			$settings['theme_basic_status'] = !empty($this->request->post['theme_basic_status']) ? 1 : 0;
+			$settings['theme_basic_profile'] = $profile;
+			$settings['theme_basic_options'] = $saved;
+
+			$this->db->query("START TRANSACTION");
+
+			try {
+				$this->model_setting_setting->editSetting('theme_basic', $settings, $store_id);
+				$this->db->query("COMMIT");
+			} catch (\Throwable $error) {
+				$this->db->query("ROLLBACK");
+
+				throw $error;
+			}
 
 			$json['success'] = $this->language->get('text_success');
 		}

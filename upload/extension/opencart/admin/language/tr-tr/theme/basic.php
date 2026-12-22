@@ -11,3 +11,13 @@ $_['text_profile_classic'] = 'Klasik';
 $_['text_profile_modern'] = 'Modern';
 $_['help_profile'] = 'Mağaza görünümünü değiştirir; ürün, sipariş ve fiyatlar korunur.';
 $_['error_profile'] = 'Geçersiz görünüm profili.';
+
+$_['entry_appearance'] = 'Görünüm ayarları';
+$_['entry_accent'] = 'Vurgu rengi';
+$_['help_accent'] = 'Boş bırakılırsa temanın varsayılan rengi kullanılır. Örnek: #245d78.';
+$_['entry_density'] = 'Ürün kartı yoğunluğu';
+$_['text_density_normal'] = 'Normal';
+$_['text_density_compact'] = 'Kompakt';
+$_['text_preview'] = 'Renk önizlemesi';
+$_['help_preview'] = 'Bu bir renk örneğidir; mağaza yalnızca kaydedildiğinde değişir.';
+$_['error_options'] = 'Geçersiz görünüm ayarları.';

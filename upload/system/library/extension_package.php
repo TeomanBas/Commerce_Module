@@ -67,7 +67,7 @@ final class ExtensionPackage {
 	 *
 	 * @return bool
 	 */
-	public static function validate(\ZipArchive $zip): bool {
+	public static function validate(\ZipArchive $zip, ?string $expected_code = null): bool {
 		if ($zip->numFiles < 1 || $zip->numFiles > 10000) {
 			return false;
 		}
@@ -140,6 +140,39 @@ final class ExtensionPackage {
 
 		$manifest = $zip->statName('install.json');
 
-		return $manifest && $manifest['size'] > 0 && $manifest['size'] <= 65536;
+		if (!$manifest || $manifest['size'] <= 0 || $manifest['size'] > 65536 || !is_object(json_decode((string)$zip->getFromName('install.json')))) {
+			return false;
+		}
+
+		// Legacy archives remain supported. New contract packages cannot touch shared paths.
+		$contract = $zip->statName('extension.json');
+
+		if (!$contract) {
+			return true;
+		}
+
+		if ($contract['size'] <= 0 || $contract['size'] > 65536) {
+			return false;
+		}
+
+		$data = json_decode((string)$zip->getFromName('extension.json'), true);
+
+		if (!is_array($data) || ($data['schema_version'] ?? null) !== 1 || ($data['core_api'] ?? null) !== 1
+			|| !is_string($data['id'] ?? null) || !preg_match('/^[a-z0-9][a-z0-9_-]{0,99}$/D', $data['id'])
+			|| in_array($data['id'], ['opencart', 'commerce-core', 'ocmod'], true) || ($expected_code !== null && $data['id'] !== $expected_code)
+			|| !is_string($data['version'] ?? null) || !preg_match('/^\d+\.\d+\.\d+$/D', $data['version'])
+			|| !is_string($data['min_php'] ?? null) || !preg_match('/^8\.[1-9](?:\.\d+)?$/D', $data['min_php']) || version_compare(PHP_VERSION, $data['min_php'], '<')
+			|| ($data['dependencies'] ?? null) !== [] || ($data['migrations'] ?? null) !== []) {
+			return false;
+		}
+
+		foreach ($seen as $path => $directory) {
+			if (str_starts_with($path, 'system/storage') || (!in_array($path, ['install.json', 'extension.json'], true)
+				&& !preg_match('~^(?:admin|catalog|system)(?:/|$)~D', $path))) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 }

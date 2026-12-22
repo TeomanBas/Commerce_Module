@@ -41,3 +41,5 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - PR #24: Önceki kur düzeltmeleri uzlaştırıldı, Twig güvenlik güncellemesi, lisans kopyaları, mevcut tema seçicisinde yeni profil, sıkı arşiv ve ağırlık tarife kontrolleri, offline yedek bundle doğrulaması. Aşama 1–5 henüz kabul edilmedi.
 
 - CM-020–025: ortak typed settings kontratı, secret-free CLI export, private veri bundle/restore ve izole DB aktarımı; yeni instance config staging, imzalı pinned release build ve offline code-only switch/rollback; sistem sağlık göstergesi ve debug opt-in. Üretim migration/dağıtım kabulü açık.
+
+- CM-026–031: İki bağımsız manifest/ana sayfa Twig, mevcut admin tema seçimi, tipli görünüm seçenekleri, imzalı offline tema paketi ve extension manifest v1 pilotu. Tam tema editörü, PHP eklenti imza/upgrade ve marketplace açık.
