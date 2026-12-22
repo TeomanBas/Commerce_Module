@@ -40,6 +40,10 @@ final class CommerceInventory {
 
 	/**
 	 * Build a deterministic aggregate for duplicates, variants and options.
+	 *
+	 * @param DB     $db
+	 * @param string $prefix
+	 * @param int    $orderId
 	 */
 	private static function targets(DB $db, string $prefix, int $orderId): array {
 		$targets = ['product' => [], 'option' => []];

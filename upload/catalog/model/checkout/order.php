@@ -833,6 +833,9 @@ class Order extends \Opencart\System\Engine\Model {
 
 	/**
 	 * Reject stale checkout sessions before committing an offline confirmation.
+	 *
+	 * @param array  $order
+	 * @param string $payment
 	 */
 	private function validateOfflinePending(array $order, string $payment): void {
 		$session = $this->session->data;
