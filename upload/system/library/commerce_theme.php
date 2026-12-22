@@ -58,6 +58,10 @@ final class CommerceTheme {
 	}
 
 	/**
+	 * @param string $root
+	 * @param string $relative
+	 * @param int    $limit
+	 *
 	 * @return bool
 	 */
 	private static function safeFile(string $root, string $relative, int $limit): bool {
@@ -82,6 +86,9 @@ final class CommerceTheme {
 
 	/**
 	 * Code participates in Twig ArrayLoader's content cache key; existing DB/OCMOD overrides win.
+	 *
+	 * @param mixed  $value
+	 * @param string $route
 	 */
 	public static function template(mixed $value, string $route): string {
 		$contract = require DIR_CONFIG . 'commerce_themes.php';
@@ -104,6 +111,8 @@ final class CommerceTheme {
 	}
 
 	/**
+	 * @param mixed $value
+	 *
 	 * @return array{accent: string, density: string}
 	 */
 	public static function appearance(mixed $value): array {
