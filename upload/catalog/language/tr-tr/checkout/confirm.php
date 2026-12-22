@@ -10,3 +10,6 @@ $_['column_product'] = 'Ürün';
 $_['column_quantity'] = 'Adet';
 $_['column_price'] = 'Birim Fiyat';
 $_['column_total'] = 'Toplam';
+
+$_['error_commerce_confirmation'] = 'Sipariş doğrulanamadı. Stok, ödeme ve sepet tutarını kontrol edip yeniden deneyin.';
+$_['error_shipping_changed'] = 'Kargo ücreti veya seçeneği değişti. Lütfen kargoyu yeniden seçin.';

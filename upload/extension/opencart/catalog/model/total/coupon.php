@@ -44,7 +44,7 @@ class Coupon extends \Opencart\System\Engine\Model {
 				}
 
 				if ($coupon_info['type'] == 'F') {
-					$coupon_info['discount'] = min($coupon_info['discount'], $sub_total);
+					$coupon_info['discount'] = max(0.0, min((float)$coupon_info['discount'], (float)$sub_total));
 				}
 
 				foreach ($products as $product) {
@@ -60,8 +60,10 @@ class Coupon extends \Opencart\System\Engine\Model {
 						if ($coupon_info['type'] == 'F' && $sub_total) {
 							$discount = $coupon_info['discount'] * ($product['total'] / $sub_total);
 						} elseif ($coupon_info['type'] == 'P') {
-							$discount = $product['total'] / 100 * $coupon_info['discount'];
+							$discount = $product['total'] / 100 * max(0.0, min(100.0, (float)$coupon_info['discount']));
 						}
+
+						$discount = max(0.0, min((float)$product['total'], $discount));
 
 						if ($product['tax_class_id']) {
 							$quantity = max(1, (int)$product['quantity']);
