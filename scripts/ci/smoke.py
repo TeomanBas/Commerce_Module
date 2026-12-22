@@ -355,7 +355,10 @@ def check_theme_profiles(client, user_token):
     require("#135790" in storefront.request("/"), "Invalid request changed live settings.")
     classic = json.loads(client.request(path(".save"), form={"theme_basic_status": "1", "theme_basic_profile": "classic"}))
     require(classic.get("success") and 'data-cm-theme="classic"' in storefront.request("/"), "Classic restoration failed.")
-    require("#135790" in client.request(path()), "Theme customization lost on switch.")
+    restored = json.loads(client.request(path(".save"), form={"theme_basic_status": "1", "theme_basic_profile": "modern"}))
+    require(restored.get("success") and "#135790" in storefront.request("/"), "Theme customization lost on switch.")
+    classic = json.loads(client.request(path(".save"), form={"theme_basic_status": "1", "theme_basic_profile": "classic"}))
+    require(classic.get("success") and 'data-cm-theme="classic"' in storefront.request("/"), "Final classic restoration failed.")
     print("Independent theme rendering, safe customization, invalid save and switch-back passed.")
 
 

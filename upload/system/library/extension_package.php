@@ -64,6 +64,7 @@ final class ExtensionPackage {
 	 * not sandbox or authenticate trusted PHP extensions.
 	 *
 	 * @param \ZipArchive $zip
+	 * @param ?string     $expected_code
 	 *
 	 * @return bool
 	 */

@@ -57,7 +57,9 @@ final class CommerceTheme {
 		return $profiles;
 	}
 
-	/** @return bool */
+	/**
+	 * @return bool
+	 */
 	private static function safeFile(string $root, string $relative, int $limit): bool {
 		$base = realpath($root);
 		$file = realpath($root . $relative);
@@ -78,7 +80,9 @@ final class CommerceTheme {
 		return self::profiles()[self::selected($value)]['stylesheet'];
 	}
 
-	/** Code participates in Twig ArrayLoader's content cache key; existing DB/OCMOD overrides win. */
+	/**
+	 * Code participates in Twig ArrayLoader's content cache key; existing DB/OCMOD overrides win.
+	 */
 	public static function template(mixed $value, string $route): string {
 		$contract = require DIR_CONFIG . 'commerce_themes.php';
 
@@ -99,7 +103,9 @@ final class CommerceTheme {
 		return self::safeFile($root, $path, 262144) ? (string)file_get_contents($root . $path) : '';
 	}
 
-	/** @return array{accent: string, density: string} */
+	/**
+	 * @return array{accent: string, density: string}
+	 */
 	public static function appearance(mixed $value): array {
 		$accent = is_array($value) ? ($value['accent'] ?? '') : '';
 		$density = is_array($value) ? ($value['density'] ?? 'normal') : 'normal';

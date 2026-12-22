@@ -25,6 +25,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 			$code = html_entity_decode($theme_info['code'], ENT_QUOTES, 'UTF-8');
 		}
 	}
+
 	/**
 	 * Render after translation injection. A defective packaged view falls back to native.
 	 *
@@ -32,6 +33,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 	 * @param array<string, mixed> $args
 	 * @param string               $code
 	 * @param string               $output
+	 *
 	 * @return void
 	 */
 	public function packaged(string &$route, array &$args, string &$code, string &$output): void {
