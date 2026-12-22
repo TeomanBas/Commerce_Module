@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "core_api": 1,
+  "id": "sample-theme",
+  "version": "1.0.0",
+  "name": "Sample Theme",
+  "stylesheet": "assets/theme.css",
+  "templates": ["common/home"]
+}

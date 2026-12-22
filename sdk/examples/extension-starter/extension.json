@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "core_api": 1,
+  "id": "sample-extension",
+  "version": "1.0.0",
+  "min_php": "8.1",
+  "dependencies": [],
+  "migrations": []
+}

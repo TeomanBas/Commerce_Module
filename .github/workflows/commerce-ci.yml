@@ -2,7 +2,7 @@ name: Commerce CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, "feature/cm-020-025-platform-foundation"]
   push:
     branches: [develop, main]
   workflow_dispatch:
@@ -41,6 +41,7 @@ jobs:
           php scripts/ci/check-platform.php
           python3 scripts/ci/check-portable-backup.py
           python3 scripts/ci/check-platform-operations.py
+          python3 scripts/ci/check-theme-package.py
           bash -n scripts/ci/check-platform-db.sh
           php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit

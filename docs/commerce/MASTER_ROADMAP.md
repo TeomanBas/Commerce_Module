@@ -115,3 +115,7 @@ Tarih: 2026-12-21. [Baz çizgisi](CURRENT_STATE.md), [özellikler](FEATURE_MATRI
 ## Uygulama PR #24
 
 CM-012–045 ilerleme ve kalan kabul koşulları [Aşama 1–5 uygulama kaydında](PHASE_01_05_IMPLEMENTATION.md). Görevler bu tabloda otomatik kapatılmaz.
+
+## Platform ve tema altyapısı takip PR'ları
+
+PR #25: [Platform operasyonları](PLATFORM_OPERATIONS.md). CM-026–031 aday uygulaması: [Tema ve eklenti SDK v1](THEME_EXTENSION_SDK.md). Bu bağlantılar tamamlanma onayı değildir; kalan kabul koşulları belgelerde.

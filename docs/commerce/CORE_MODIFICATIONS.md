@@ -45,3 +45,9 @@ PR #23'ün 14 dosyası uzlaştırıldı; GPL kopyaları korundu. Composer Twig 3
 
 ### CM-020–025 platform operasyonları
 Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur saati ve desi girdi doğrulamaları schema'dan. System config default debug deploy opt-in. Commerce CLI settings/health ve rate heartbeat; mevcut tool/upgrade status bağımsız trust anchor + format 2, health göstergesi, HTTP yazma yok. Yeni Python operatör araçları layout/backup/restore/sign/stage/code switch; core schema değişikliği yok. Ayrıntılar [PLATFORM_OPERATIONS.md](PLATFORM_OPERATIONS.md).
+
+### CM-026–031 tema/eklenti v1 pilotu
+- Catalog event/theme.packaged (+ catalog action event): legacy DB/OCMOD sonrası allowlisted Twig çözümleme ve native fallback.
+- Catalog common/header ve basic theme admin controller/view: ID bazlı manifest ve typed appearance.
+- ExtensionPackage/marketplace installer: optional v1 manifest ve scope/compatibility kontrolü; legacy yollar korunur.
+- İşletim ve risk sınırları: [Tema ve eklenti SDK](THEME_EXTENSION_SDK.md).
