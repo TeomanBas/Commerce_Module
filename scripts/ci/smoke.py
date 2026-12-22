@@ -349,6 +349,12 @@ def check_theme_profiles(client, user_token):
     modern = storefront.request("/")
     require('data-cm-theme="modern"' in modern and 'data-cm-template="modern-home"' in modern
             and "#135790" in modern, "Modern Twig template or customization did not render.")
+    blocked = json.loads(client.request(path(".save"), form=dict(form, theme_basic_layout="focus,focus")))
+    require(blocked.get("error"), "Duplicate block accepted.")
+    changed = json.loads(client.request(path(".save"), form=dict(form, theme_basic_layout="bottom,focus,top")))
+    reordered = storefront.request("/")
+    require(changed.get("success") and reordered.index("cm-modern-home-bottom") < reordered.index("cm-showcase")
+            < reordered.index("cm-modern-home-top"), "Block order did not persist.")
     invalid = dict(form, **{"theme_basic_options[modern][accent]": "red;display:none"})
     result = json.loads(client.request(path(".save"), form=invalid))
     require(result.get("error") and not result.get("success"), "Invalid accent accepted.")
@@ -865,6 +871,7 @@ def cli_install(env, client, password, mode, invalid=False):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--catalog", choices=("legacy", "empty", "studio"), default="legacy")
     parser.add_argument("--verify-existing", action="store_true")
     parser.add_argument("--mode", choices=("web-tr", "web-en", "cli", "cloud"), default="web-tr")
     args = parser.parse_args()
@@ -962,6 +969,10 @@ def main():
                         "db_database": env["DB_DATABASE"], "db_port": "3306", "db_prefix": "cm_",
                         "db_ssl_key": "", "db_ssl_cert": "", "db_ssl_ca": "",
                         "username": "ci-admin", "password": password, "email": "admin@example.test"}
+        if args.catalog == "empty":
+            del install_form["catalog"]
+        else:
+            install_form["catalog"] = args.catalog
         # Verify both the new prefix and a legacy installation are protected.
         for marker in ("cm_user", "oc_user"):
             require(scalar(f"CREATE TABLE {marker} (probe INT); INSERT INTO {marker} VALUES (91); "
@@ -978,6 +989,21 @@ def main():
                 "Unexpected installer completion route.")
     require(scalar("SELECT COUNT(*) FROM cm_user WHERE username='ci-admin'") == 1,
             "Test admin was not created.")
+    if args.catalog != "legacy":
+        count = 4 if args.catalog == "studio" else 0
+        require(scalar("SELECT COUNT(*) FROM cm_product") == count, "Unexpected starter product count.")
+        require(scalar("SELECT COUNT(*) FROM cm_product_description") == 3*count, "Starter translations missing.")
+        Path("upload/install.lock").touch(exist_ok=False)
+        home = client.request("/")
+        require('id="common-home"' in home, "Home missing.")
+        if count:
+            require("STUDIO-" not in home and "cm-showcase" in home and "Atlas" in home,
+                    "Studio products did not render.")
+            pid = scalar("SELECT MIN(product_id) FROM cm_product")
+            product = client.request(f"/index.php?route=product/product&language=tr-tr&product_id={pid}")
+            require("application/ld+json" in product, "Product metadata missing.")
+        print("Starter profile OK", args.catalog)
+        return
     check_multilingual_seed(default_code)
     require(all(Path(p).stat().st_size > 0 for p in
                 ("upload/config.php", "upload/admin/config.php")), "Install configs missing.")

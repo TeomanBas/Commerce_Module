@@ -44,6 +44,9 @@ jobs:
           python3 scripts/ci/check-portable-backup.py
           python3 scripts/ci/check-platform-operations.py
           python3 scripts/ci/check-theme-package.py
+          python3 scripts/hub/test_hub.py
+          node --check upload/admin/view/javascript/workspace.js
+          node --check upload/admin/view/javascript/layout-editor.js
           bash -n scripts/ci/check-platform-db.sh
           php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit
@@ -121,6 +124,13 @@ jobs:
           fi
           docker compose up -d --wait --wait-timeout 180
           python3 scripts/ci/smoke.py --mode web-tr
+      - name: Check fresh starter catalog and read-only export
+        if: matrix.mode == 'web-tr' || matrix.mode == 'web-en'
+        run: |
+          printf 'RESET %s\n' "$COMPOSE_PROJECT_NAME" | bash scripts/dev/reset.sh
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --mode ${{ matrix.mode }} --catalog ${{ matrix.mode == 'web-tr' && 'studio' || 'empty' }}
+          docker compose exec -T web php < scripts/hub/export.php | CM_HOME="$RUNNER_TEMP/cm-hub" python3 scripts/hub/hub.py ingest
       - name: Service status
         if: always()
         run: docker compose ps
