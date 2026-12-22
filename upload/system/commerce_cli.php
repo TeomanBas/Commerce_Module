@@ -16,8 +16,13 @@ require DIR_SYSTEM . 'library/db.php';
 require DIR_SYSTEM . 'library/db/mysqli.php';
 require DIR_SYSTEM . 'library/commerce_price.php';
 require DIR_SYSTEM . 'library/commerce_rates.php';
+require DIR_SYSTEM . 'library/commerce_settings.php';
+require DIR_SYSTEM . 'library/commerce_theme.php';
+require DIR_SYSTEM . 'library/commerce_health.php';
 
+use Opencart\System\Library\CommerceHealth;
 use Opencart\System\Library\CommerceRates;
+use Opencart\System\Library\CommerceSettings;
 use Opencart\System\Library\DB;
 
 if (!defined('DB_PREFIX') || !preg_match('/^[a-z0-9_]*$/D', DB_PREFIX) || DB_DRIVER !== 'mysqli') {
@@ -94,6 +99,7 @@ try {
 		$config = array_column($settings->rows, 'value', 'key');
 
 		if (empty($config['config_currency_auto'])) {
+			CommerceHealth::recordRateHeartbeat(DIR_STORAGE, true);
 			echo "Automatic refresh disabled.\n";
 			exit;
 		}
@@ -114,11 +120,32 @@ try {
 			}
 		}
 
+		CommerceHealth::recordRateHeartbeat(DIR_STORAGE, true);
 		echo "Validated rates updated: " . $count . "\n";
+	} elseif (in_array(($argv[1] ?? ''), ['settings', 'health'], true)) {
+		$keys = [];
+
+		foreach (array_keys(CommerceSettings::schema()) as $key) {
+			$keys[] = $db->escape($key);
+		}
+		$rows = $db->query("SELECT `key`, `value`, `serialized` FROM `" . DB_PREFIX . "setting` WHERE store_id = 0 AND `key` IN ('" . implode("','", $keys) . "') ORDER BY setting_id");
+		$settings = CommerceSettings::portable(CommerceSettings::resolve($rows->rows));
+
+		if ($argv[1] === 'settings') {
+			echo json_encode($settings, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+		} else {
+			$health = CommerceHealth::inspect(DIR_OPENCART, DIR_STORAGE, !empty($settings['values']['config_currency_auto']));
+			$health['settings'] = $settings['invalid'] ? 'warning' : 'ok';
+			echo json_encode($health, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+		}
 	} else {
-		throw new RuntimeException('Use migrate --backup-confirmed or rates.');
+		throw new RuntimeException('Use migrate --backup-confirmed, rates, settings or health.');
 	}
 } catch (Throwable $error) {
+	if (($argv[1] ?? '') === 'rates') {
+		CommerceHealth::recordRateHeartbeat(DIR_STORAGE, false);
+	}
+
 	// Do not print configuration, provider response or SQL.
 	fwrite(STDERR, "Commerce maintenance failed. Check arguments, backup, database, and rate availability.\n");
 	exit(1);

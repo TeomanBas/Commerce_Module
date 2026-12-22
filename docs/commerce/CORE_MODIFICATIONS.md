@@ -42,3 +42,6 @@ CM-007–010 revision: product Data price uses one amount and one currency, exis
 ## PR #24 — Aşama 1–5 kısmi uygulama
 
 PR #23'ün 14 dosyası uzlaştırıldı; GPL kopyaları korundu. Composer Twig 3.32.1 güncellemesi. Yeni commerce_theme, commerce_shipping ve config/commerce_themes; catalog header ve temel tema eklentisi; mevcut marketplace installer ZIP yapısı koruması ve ağırlık tarife doğrulaması. Offline bundle ve CI testleri. Ayrıntılar PHASE_01_05_IMPLEMENTATION.md.
+
+### CM-020–025 platform operasyonları
+Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur saati ve desi girdi doğrulamaları schema'dan. System config default debug deploy opt-in. Commerce CLI settings/health ve rate heartbeat; mevcut tool/upgrade status bağımsız trust anchor + format 2, health göstergesi, HTTP yazma yok. Yeni Python operatör araçları layout/backup/restore/sign/stage/code switch; core schema değişikliği yok. Ayrıntılar [PLATFORM_OPERATIONS.md](PLATFORM_OPERATIONS.md).

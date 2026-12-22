@@ -40,6 +40,8 @@ jobs:
           php scripts/ci/check-commerce.php
           php scripts/ci/check-platform.php
           python3 scripts/ci/check-portable-backup.py
+          python3 scripts/ci/check-platform-operations.py
+          bash -n scripts/ci/check-platform-db.sh
           php scripts/ci/check-locales.php tr-tr --complete
       - name: Composer lock audit
         run: |
@@ -79,6 +81,14 @@ jobs:
           docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
           docker compose exec -T web php < scripts/ci/check-commerce-db.php
           docker compose exec -T rates php /var/www/html/system/commerce_cli.php rates
+      - name: Verify isolated database transfer
+        if: matrix.mode == 'web-tr'
+        run: bash scripts/ci/check-platform-db.sh
+      - name: Verify read-only platform health and settings
+        if: matrix.mode != 'cloud'
+        run: |
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php settings | python3 -c 'import sys,json; d=json.load(sys.stdin); assert "values" in d and not any("password" in k or "token" in k for k in d["values"])'
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php health | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["storage"] == "ok" and d["installer"] == "ok"'
       - name: Verify persistence
         run: |
           docker compose down

@@ -68,3 +68,6 @@ Manifest: immutable ID, version, schema/core/PHP constraints, dependency/conflic
 - API: versioned scope ve rotatable secret, cursor pagination, rate limit, OpenAPI, outbox/queue with retry+DLQ; mapping external ID; webhook signed timestamp/replay check, reconcile. Fiyat/stok authority conflict policy, audit redaction. İlk sağlayıcılar karar listesine bağlı.
 - Admin: mevcut menüleri koru, gereksiz paralel menü yok; role-based access/modify, dynamic menu registry yalnız navigation. UI tercihleri kullanıcı bazında, business settings store bazında; keyboard/mobile, field validation, localization.
 - Marketplace: merkezi index/service bağımsız, installer offline çalışır. Ürün listesi, publisher verification, package review, signed immutable releases, revocation, license/attribution; storefront merkezi servis kapansa bile çalışır.
+
+## CM-020–025 uygulama notu
+İlk uygulama ve sınırları: [Platform operasyonları](PLATFORM_OPERATIONS.md). Tek config fiziksel dosyası yerine izinli schema/legacy DB adapter; güvenilir operatör stage ve code-only managed release switch. Gerçek migration, dağıtım ve restore kabulü tamamlanmadan genel updater etkinleştirilmez.

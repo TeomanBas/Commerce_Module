@@ -675,7 +675,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$json['error']['error_filename'] = $this->language->get('error_log_extension');
 		}
 
-		if (isset($this->request->post['config_currency_update_time']) && (!is_string($this->request->post['config_currency_update_time']) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $this->request->post['config_currency_update_time']))) {
+		if (isset($this->request->post['config_currency_update_time']) && !\Opencart\System\Library\CommerceSettings::valid('config_currency_update_time', $this->request->post['config_currency_update_time'])) {
 			$json['error']['currency_update_time'] = $this->language->get('error_cm_currency_update_time');
 		}
 
