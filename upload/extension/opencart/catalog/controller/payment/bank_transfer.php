@@ -62,9 +62,13 @@ class BankTransfer extends \Opencart\System\Engine\Controller {
 			// Order
 			$this->load->model('checkout/order');
 
-			$this->model_checkout_order->addHistory($this->session->data['order_id'], $this->config->get('payment_bank_transfer_order_status_id'), $comment, true);
-
-			$json['redirect'] = $this->url->link('checkout/success', 'language=' . $this->config->get('config_language'), true);
+			try {
+				$this->model_checkout_order->addHistory($this->session->data['order_id'], (int)$this->config->get('payment_bank_transfer_order_status_id'), $comment, true, false, 'bank_transfer.bank_transfer');
+				$json['redirect'] = $this->url->link('checkout/success', 'language=' . $this->config->get('config_language'), true);
+			} catch (\Throwable $error) {
+				$this->load->language('checkout/confirm');
+				$json['error'] = $this->language->get('error_commerce_confirmation');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

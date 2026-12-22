@@ -8011,5 +8011,40 @@ function oc_db_schema() {
 		'collate' => 'utf8mb4_unicode_ci'
 	];
 
+	$tables[] = [
+		'name' => 'commerce_stock_movement',
+		'field' => [
+			['name' => 'movement_id', 'type' => 'int(11)', 'auto_increment' => true],
+			['name' => 'order_id', 'type' => 'int(11)', 'not_null' => true],
+			['name' => 'kind', 'type' => 'varchar(12)', 'not_null' => true],
+			['name' => 'target_id', 'type' => 'int(11)', 'not_null' => true],
+			['name' => 'quantity', 'type' => 'int(11)', 'not_null' => true],
+			['name' => 'released', 'type' => 'tinyint(1)', 'not_null' => true, 'default' => '0'],
+			['name' => 'date_added', 'type' => 'datetime', 'not_null' => true],
+			['name' => 'date_released', 'type' => 'datetime']
+		],
+		'primary' => ['movement_id'],
+		'index' => [['name' => 'order_id', 'key' => ['order_id']]],
+		'engine' => 'InnoDB',
+		'charset' => 'utf8mb4',
+		'collate' => 'utf8mb4_unicode_ci'
+	];
+
+	$tables[] = [
+		'name' => 'commerce_order_snapshot',
+		'field' => [
+			['name' => 'order_id', 'type' => 'int(11)', 'not_null' => true],
+			['name' => 'currency', 'type' => 'varchar(3)', 'not_null' => true],
+			['name' => 'amount_minor', 'type' => 'bigint(20)', 'not_null' => true],
+			['name' => 'payload', 'type' => 'longtext', 'not_null' => true],
+			['name' => 'digest', 'type' => 'char(64)', 'not_null' => true],
+			['name' => 'date_added', 'type' => 'datetime', 'not_null' => true]
+		],
+		'primary' => ['order_id'],
+		'engine' => 'InnoDB',
+		'charset' => 'utf8mb4',
+		'collate' => 'utf8mb4_unicode_ci'
+	];
+
 	return $tables;
 }

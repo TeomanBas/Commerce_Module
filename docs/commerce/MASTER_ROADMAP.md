@@ -119,3 +119,7 @@ CM-012–045 ilerleme ve kalan kabul koşulları [Aşama 1–5 uygulama kaydınd
 ## Platform ve tema altyapısı takip PR'ları
 
 PR #25: [Platform operasyonları](PLATFORM_OPERATIONS.md). CM-026–031 aday uygulaması: [Tema ve eklenti SDK v1](THEME_EXTENSION_SDK.md). Bu bağlantılar tamamlanma onayı değildir; kalan kabul koşulları belgelerde.
+
+## Ticaret çekirdeği takip PR'ı
+
+CM-032–038 kısmi aday uygulaması: [Ticaret çekirdeği pilotu](TRADE_CORE_PILOT.md). Sağlayıcı, kalıcı rezervasyon, yönetim paneli, finansal/iade kabulü ve diğer açık koşullar karşılanmadan görevler kapatılmaz.

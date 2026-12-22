@@ -19,6 +19,8 @@ require DIR_SYSTEM . 'library/commerce_rates.php';
 require DIR_SYSTEM . 'library/commerce_settings.php';
 require DIR_SYSTEM . 'library/commerce_theme.php';
 require DIR_SYSTEM . 'library/commerce_health.php';
+require DIR_SYSTEM . 'library/commerce_inventory.php';
+require DIR_SYSTEM . 'library/commerce_product_import.php';
 
 use Opencart\System\Library\CommerceHealth;
 use Opencart\System\Library\CommerceRates;
@@ -69,6 +71,10 @@ try {
 			$db->query("UPDATE `" . DB_PREFIX . "currency` SET cm_rate_base = ROUND(1 / value, 8) WHERE cm_rate_base = 0 AND value > 0");
 
 			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_rate_history` (`rate_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `code` VARCHAR(3), `base_code` VARCHAR(3) NOT NULL DEFAULT '', `value` DECIMAL(15,8), `provider` VARCHAR(16), `rate_date` DATE, `date_added` DATETIME) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_stock_movement` (`movement_id` INT NOT NULL AUTO_INCREMENT PRIMARY KEY, `order_id` INT NOT NULL, `kind` VARCHAR(12) NOT NULL, `target_id` INT NOT NULL, `quantity` INT NOT NULL, `released` TINYINT(1) NOT NULL DEFAULT 0, `date_added` DATETIME NOT NULL, `date_released` DATETIME NULL, KEY `order_id` (`order_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+			$db->query("CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "commerce_order_snapshot` (`order_id` INT NOT NULL PRIMARY KEY, `currency` VARCHAR(3) NOT NULL, `amount_minor` BIGINT NOT NULL, `payload` LONGTEXT NOT NULL, `digest` CHAR(64) NOT NULL, `date_added` DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
 			$history_base = $db->query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . DB_PREFIX . "commerce_rate_history' AND COLUMN_NAME = 'base_code'");
 
@@ -122,6 +128,29 @@ try {
 
 		CommerceHealth::recordRateHeartbeat(DIR_STORAGE, true);
 		echo "Validated rates updated: " . $count . "\n";
+	} elseif (in_array(($argv[1] ?? ''), ['products-preview', 'products-apply'], true)) {
+		$apply = $argv[1] === 'products-apply';
+		try {
+			$batch = \Opencart\System\Library\CommerceProductImport::read($argv[2] ?? '');
+		} catch (InvalidArgumentException $error) {
+			fwrite(STDERR, $error->getMessage() . "\n");
+			exit(1);
+		}
+		if ($apply && (($argv[3] ?? '') !== '--confirm-hash' || !hash_equals($batch['sha256'], $argv[4] ?? ''))) {
+			throw new RuntimeException('Preview and approve this exact CSV before applying.');
+		}
+		$result = \Opencart\System\Library\CommerceProductImport::process($db, DB_PREFIX, $batch, $apply);
+		if ($result['applied'] && $result['changes']) {
+			foreach (glob(DIR_STORAGE . 'cache/cache.product.*') ?: [] as $file) {
+				if (is_file($file)) {
+					unlink($file);
+				}
+			}
+		}
+		echo json_encode($result, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+		if ($result['errors']) {
+			exit(1);
+		}
 	} elseif (in_array(($argv[1] ?? ''), ['settings', 'health'], true)) {
 		$keys = [];
 
@@ -139,7 +168,7 @@ try {
 			echo json_encode($health, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
 		}
 	} else {
-		throw new RuntimeException('Use migrate --backup-confirmed, rates, settings or health.');
+		throw new RuntimeException('Use migrate --backup-confirmed, rates, settings, health, products-preview CSV or products-apply CSV --confirm-hash SHA256.');
 	}
 } catch (Throwable $error) {
 	if (($argv[1] ?? '') === 'rates') {

@@ -52,9 +52,13 @@ class FreeCheckout extends \Opencart\System\Engine\Controller {
 			// Order
 			$this->load->model('checkout/order');
 
-			$this->model_checkout_order->addHistory($this->session->data['order_id'], $this->config->get('payment_free_checkout_order_status_id'));
-
-			$json['redirect'] = $this->url->link('checkout/success', 'language=' . $this->config->get('config_language'), true);
+			try {
+				$this->model_checkout_order->addHistory($this->session->data['order_id'], (int)$this->config->get('payment_free_checkout_order_status_id'), '', false, false, 'free_checkout.free_checkout');
+				$json['redirect'] = $this->url->link('checkout/success', 'language=' . $this->config->get('config_language'), true);
+			} catch (\Throwable $error) {
+				$this->load->language('checkout/confirm');
+				$json['error'] = $this->language->get('error_commerce_confirmation');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

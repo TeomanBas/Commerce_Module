@@ -38,6 +38,8 @@ jobs:
           python3 scripts/ci/lint.py
           php scripts/ci/check-product.php
           php scripts/ci/check-commerce.php
+          php scripts/ci/check-trade.php
+          bash -n scripts/ci/check-trade-db.sh
           php scripts/ci/check-platform.php
           python3 scripts/ci/check-portable-backup.py
           python3 scripts/ci/check-platform-operations.py
@@ -81,6 +83,7 @@ jobs:
           docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
           docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
           docker compose exec -T web php < scripts/ci/check-commerce-db.php
+          bash scripts/ci/check-trade-db.sh
           docker compose exec -T rates php /var/www/html/system/commerce_cli.php rates
       - name: Verify isolated database transfer
         if: matrix.mode == 'web-tr'

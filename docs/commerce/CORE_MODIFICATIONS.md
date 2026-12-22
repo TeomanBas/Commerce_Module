@@ -51,3 +51,9 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - Catalog common/header ve basic theme admin controller/view: ID bazlı manifest ve typed appearance.
 - ExtensionPackage/marketplace installer: optional v1 manifest ve scope/compatibility kontrolü; legacy yollar korunur.
 - İşletim ve risk sınırları: [Tema ve eklenti SDK](THEME_EXTENSION_SDK.md).
+
+### CM-032–038 ticaret pilotu
+- Order model: transaction + row lock, stock journal, first-confirmation snapshot, guarded pending-order update.
+- Native offline payment, shipping selection/checkout, coupon: onay ve teklif doğrulaması, kupon sınırları.
+- Ortak kurulum şeması ve commerce CLI: iki ek tablo, hash-onaylı stok CSV; üçüncü taraf paket sözleşmesi değişmez.
+- Simülasyonlar canlı sağlayıcı değildir; kapsam, legacy restock ve kabul sınırları [TRADE_CORE_PILOT.md](TRADE_CORE_PILOT.md).

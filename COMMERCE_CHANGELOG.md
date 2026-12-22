@@ -43,3 +43,5 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-020–025: ortak typed settings kontratı, secret-free CLI export, private veri bundle/restore ve izole DB aktarımı; yeni instance config staging, imzalı pinned release build ve offline code-only switch/rollback; sistem sağlık göstergesi ve debug opt-in. Üretim migration/dağıtım kabulü açık.
 
 - CM-026–031: İki bağımsız manifest/ana sayfa Twig, mevcut admin tema seçimi, tipli görünüm seçenekleri, imzalı offline tema paketi ve extension manifest v1 pilotu. Tam tema editörü, PHP eklenti imza/upgrade ve marketplace açık.
+
+- CM-032–038 pilot: sipariş ilk onay finans snapshot, transaction kilitli stok hareketleri/geri yükleme, offline onay denetimi, güncel kargo teklifi, kupon sınırları, hash onaylı stok CSV ve ödeme/sevk/iade sözleşme fixture'ları. Gerçek sağlayıcı, süreli rezervasyon, B2B ve tam yönetim/iade kabulü açık.
