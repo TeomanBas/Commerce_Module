@@ -40,6 +40,18 @@ $_['error_updater_disabled']       = 'Les mises à jour de l\'application sont a
 // Commerce release verification
 $_['text_cm_release_pending'] = 'En attente du paquet signé';
 $_['text_cm_release_invalid'] = 'Signature ou paquet invalide';
-$_['text_cm_release_available'] = 'Mise à jour vérifiée disponible';
+$_['text_cm_release_available'] = 'Signature vérifiée ; contrôle préalable requis';
 $_['text_cm_release_current'] = 'Aucune version plus récente';
 $_['text_cm_release_notice'] = 'Un opérateur autorisé dépose le paquet GitHub Release et sa signature dans le stockage protégé. Installation avec sauvegarde et migration, sans remplacement Web.';
+
+// Platform health
+$_['text_cm_health'] = 'Santé du système';
+$_['text_cm_health_storage'] = 'Stockage accessible en écriture';
+$_['text_cm_health_private'] = 'Stockage hors du dossier Web';
+$_['text_cm_health_disk'] = 'Espace disque libre';
+$_['text_cm_health_installer'] = 'Protection de l’installation';
+$_['text_cm_health_rate_worker'] = 'Signal de la tâche des taux';
+$_['text_cm_health_ok'] = 'OK';
+$_['text_cm_health_warning'] = 'Vérification nécessaire';
+$_['text_cm_health_disabled'] = 'Désactivé';
+$_['text_cm_health_notice'] = 'Contrôles locaux uniquement ; ni audit de sécurité ni garantie de fraîcheur des taux.';

@@ -39,3 +39,5 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Compact product attribute translations, correct duplicate tax percentage labels, use responsive release brand images, remove legacy theme preview and redundant legal navigation; retain legal files.
 
 - PR #24: Önceki kur düzeltmeleri uzlaştırıldı, Twig güvenlik güncellemesi, lisans kopyaları, mevcut tema seçicisinde yeni profil, sıkı arşiv ve ağırlık tarife kontrolleri, offline yedek bundle doğrulaması. Aşama 1–5 henüz kabul edilmedi.
+
+- CM-020–025: ortak typed settings kontratı, secret-free CLI export, private veri bundle/restore ve izole DB aktarımı; yeni instance config staging, imzalı pinned release build ve offline code-only switch/rollback; sistem sağlık göstergesi ve debug opt-in. Üretim migration/dağıtım kabulü açık.

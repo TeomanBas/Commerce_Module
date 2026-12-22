@@ -50,3 +50,8 @@
 /.env.*
 !/.env.example
 /upload/install.lock
+
+# Independent release staging, trust and health runtime state
+/upload/system/storage/commerce-release/
+/upload/system/storage/commerce-trust/
+/upload/system/storage/commerce-rate-health.json

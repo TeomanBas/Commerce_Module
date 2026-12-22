@@ -67,22 +67,29 @@ $dir = sys_get_temp_dir() . '/cm-release-' . bin2hex(random_bytes(8));
 mkdir($dir, 0700);
 
 try {
+	$stage = $dir . '/package';
+	mkdir($stage, 0700);
 	$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
 	$public = openssl_pkey_get_details($key);
 	file_put_contents($dir . '/public.pem', $public['key']);
-	file_put_contents($dir . '/release.zip', 'fixture only');
-	$manifest = json_encode(['product' => 'commerce_module', 'repository' => 'TeomanBas/Commerce_Module', 'version' => '0.2.0', 'sha256' => hash_file('sha256', $dir . '/release.zip')]);
+	file_put_contents($stage . '/release.zip', 'fixture only');
+	$manifest = json_encode(['format' => 2, 'product' => 'commerce_module', 'repository' => 'TeomanBas/Commerce_Module', 'version' => '0.2.0', 'compatible_from' => '0.1.0-dev', 'migration_required' => false, 'size' => filesize($stage . '/release.zip'), 'sha256' => hash_file('sha256', $stage . '/release.zip')]);
 	openssl_sign($manifest, $signature, $key, OPENSSL_ALGO_SHA256);
-	file_put_contents($dir . '/manifest.json', $manifest);
-	file_put_contents($dir . '/manifest.sig', $signature);
-	check(CommerceRelease::inspect($dir, 'commerce_module', '0.1.0-dev')['status'] === 'available', 'Valid signature');
-	file_put_contents($dir . '/release.zip', 'tampered');
-	check(CommerceRelease::inspect($dir, 'commerce_module', '0.1.0-dev')['status'] === 'invalid', 'Tampered package');
+	file_put_contents($stage . '/manifest.json', $manifest);
+	file_put_contents($stage . '/manifest.sig', $signature);
+	check(CommerceRelease::inspect($stage, 'commerce_module', '0.1.0-dev', $dir . '/public.pem')['status'] === 'available', 'Valid signature');
+	check(CommerceRelease::inspect($stage, 'commerce_module', '0.1.1', $dir . '/public.pem')['status'] === 'invalid', 'Wrong source version');
+	file_put_contents($stage . '/public.pem', $public['key']);
+	check(CommerceRelease::inspect($stage, 'commerce_module', '0.1.0-dev', $stage . '/public.pem')['status'] === 'invalid', 'Untrusted package key');
+	file_put_contents($stage . '/release.zip', 'tampered');
+	check(CommerceRelease::inspect($stage, 'commerce_module', '0.1.0-dev', $dir . '/public.pem')['status'] === 'invalid', 'Tampered package');
 } finally {
-	foreach (glob($dir . '/*') as $file) {
+	foreach (glob($dir . '/package/*') as $file) {
 		unlink($file);
 	}
 
+	rmdir($dir . '/package');
+	unlink($dir . '/public.pem');
 	rmdir($dir);
 }
 

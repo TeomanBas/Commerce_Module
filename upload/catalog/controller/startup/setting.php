@@ -41,12 +41,8 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		$results = $this->model_setting_setting->getSettings((int)$this->config->get('config_store_id'));
 
-		foreach ($results as $result) {
-			if (!$result['serialized']) {
-				$this->config->set($result['key'], $result['value']);
-			} else {
-				$this->config->set($result['key'], json_decode($result['value'], true));
-			}
+		foreach (\Opencart\System\Library\CommerceSettings::resolve($results) as $key => $value) {
+			$this->config->set($key, $value);
 		}
 
 		// Url

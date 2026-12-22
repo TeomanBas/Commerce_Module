@@ -28,6 +28,18 @@
         <div class="alert alert-info mb-0" role="status">{{ text_cm_release_notice }}</div>
       </div>
     </div>
+    <div class="card mt-3">
+      <div class="card-header">{{ text_cm_health }}</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          {% for check in commerce_health %}
+            <dt class="col-sm-4">{{ check.name }}</dt>
+            <dd class="col-sm-8"><span class="badge {{ check.level == 'ok' ? 'bg-success' : (check.level == 'warning' ? 'bg-warning text-dark' : 'bg-secondary') }}">{{ check.status }}</span></dd>
+          {% endfor %}
+        </dl>
+        <p class="text-muted mb-0">{{ text_cm_health_notice }}</p>
+      </div>
+    </div>
   </div>
 </div>
 {{ footer }}

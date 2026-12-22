@@ -32,6 +32,18 @@ $_['error_updater_disabled'] = 'Uygulama güncellemeleri şu anda devre dışıd
 // Commerce release verification
 $_['text_cm_release_pending'] = 'İmzalı paket bekleniyor';
 $_['text_cm_release_invalid'] = 'İmza veya paket geçersiz';
-$_['text_cm_release_available'] = 'Doğrulanmış güncelleme hazır';
+$_['text_cm_release_available'] = 'İmza doğrulandı; operatör ön kontrolü gerekli';
 $_['text_cm_release_current'] = 'Yeni sürüm yok';
 $_['text_cm_release_notice'] = 'Yetkili operatörün GitHub Release paketini ve imzasını güvenli depolamaya yerleştirmesi gerekir. Kurulum, yedek ve migration kontrolüyle operatör tarafından yapılır. Web üzerinden dosya yazılmaz.';
+
+// Platform health
+$_['text_cm_health'] = 'Sistem sağlığı';
+$_['text_cm_health_storage'] = 'Depolama yazılabilirliği';
+$_['text_cm_health_private'] = 'Web kökü dışında depolama';
+$_['text_cm_health_disk'] = 'Disk boş alanı';
+$_['text_cm_health_installer'] = 'Kurulum koruması';
+$_['text_cm_health_rate_worker'] = 'Kur görevi son bildirimi';
+$_['text_cm_health_ok'] = 'Uygun';
+$_['text_cm_health_warning'] = 'Kontrol gerekli';
+$_['text_cm_health_disabled'] = 'Devre dışı';
+$_['text_cm_health_notice'] = 'Bunlar yerel kontrollerdir; güvenlik denetimi veya kur güncelliği garantisi değildir.';

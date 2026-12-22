@@ -82,7 +82,7 @@ class Weight extends \Opencart\System\Engine\Controller {
 
 		$divisor = $this->request->post['shipping_weight_volume_divisor'] ?? '0';
 
-		if (!$json && (!is_string($divisor) || !preg_match('/^\d{1,6}$/D', $divisor) || (int)$divisor > 100000)) {
+		if (!$json && !\Opencart\System\Library\CommerceSettings::valid('shipping_weight_volume_divisor', $divisor)) {
 			$json['error'] = $this->language->get('error_volume_divisor');
 		}
 

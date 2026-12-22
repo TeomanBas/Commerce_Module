@@ -39,3 +39,6 @@ CM-010 foundation: signed operator-staged release manifests are verified in admi
 ### PR #24 bağımlılık yaması
 
 Twig 3.31.1 → 3.32.1, upstream Twig commit 8e37d923b298a6a82023b741ec49db46bf443689. Composer ile üretilen lock/vendor diff kullanıldı; geçici hazırlık CI işi 50885511546, job 157067965135. Symfony/Twig güvenlik duyuruları ve Composer audit kontrolü; son PR CI ayrıca gereklidir. Vendor elle düzenlenmedi.
+
+### CM-024
+Format-2 imzalı kendi repo release artifact; tam Git SHA build, uyumluluk ve dosya allowlist, ayrı trust anchor. Managed Linux düzeninde operatör onayı/backup/lock/code-only switch/smoke/journal/rollback; DB migration gerektiren paket uygulanmaz, otomatik web updater kapalı. [Platform operasyonları](PLATFORM_OPERATIONS.md).

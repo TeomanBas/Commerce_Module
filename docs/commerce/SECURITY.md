@@ -14,3 +14,5 @@ Bu dosya hedeflenen güvenlik süreçlerini belirtir; bir denetim sonucu veya ü
 - CM-004: orijinal uygulama updater'ı devre dışıdır; bağımsız updater CM-010 kapsamındadır. Admin download/install ve installer legacy upgrade/reinstall HTTP girişleri kapalıdır. Üretimde installer'ın web erişimi ayrıca engellenir.
 
 Dış yama akışı: [RELEASE_AND_PATCH_POLICY.md](RELEASE_AND_PATCH_POLICY.md).
+
+- CM-020–025: hata görünürlüğü yalnız açık COMMERCE_DEBUG=1 geliştirme opt-in; web updater yazma kapalı. İmzalı paket için deploy-owned bağımsız COMMERCE_RELEASE_PUBLIC_KEY, paket içi key reddi, offline stage ve code-only managed switch. Yedekler private, SQL import yalnız doğrulanmış izole boş hedef. [Operasyon kılavuzu](PLATFORM_OPERATIONS.md); tam güvenlik kabulü değildir.
