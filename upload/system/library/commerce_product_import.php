@@ -3,6 +3,11 @@ namespace Opencart\System\Library;
 
 /** CLI-only, bounded stock import with optimistic quantities and digest approval. */
 final class CommerceProductImport {
+	/**
+	 * @param string $path
+	 *
+	 * @return array{sha256: string, rows: array<int, array{expected: int, quantity: int}>}
+	 */
 	public static function read(string $path): array {
 		if (!is_file($path) || filesize($path) > 2 * 1024 * 1024) {
 			throw new \InvalidArgumentException('CSV file missing or too large.');
@@ -48,6 +53,14 @@ final class CommerceProductImport {
 		return ['sha256' => hash('sha256', $bytes), 'rows' => $rows];
 	}
 
+	/**
+	 * @param DB                                                                           $db
+	 * @param string                                                                       $prefix
+	 * @param array{sha256: string, rows: array<int, array{expected: int, quantity: int}>} $batch
+	 * @param bool                                                                         $apply
+	 *
+	 * @return array{sha256: string, applied: bool, changes: list<array{product_id: int, from: int, to: int}>, errors: list<array{product_id: int, error: string, current?: int}>}
+	 */
 	public static function process(DB $db, string $prefix, array $batch, bool $apply = false): array {
 		return CommerceInventory::transaction($db, $prefix, static function() use ($db, $prefix, $batch, $apply): array {
 			$changes = [];

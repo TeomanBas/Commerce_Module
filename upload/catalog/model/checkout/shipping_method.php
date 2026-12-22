@@ -53,8 +53,10 @@ class ShippingMethod extends \Opencart\System\Engine\Model {
 	/**
 	 * Resolve a current, server-generated quote rather than trusting stale session cost.
 	 *
-	 * @param array  $address
-	 * @param string $code
+	 * @param array<string, mixed> $address
+	 * @param string               $code
+	 *
+	 * @return array<string, mixed>
 	 */
 	public function getSelectedQuote(array $address, string $code): array {
 		$parts = explode('.', $code);

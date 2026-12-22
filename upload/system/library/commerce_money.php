@@ -3,6 +3,11 @@ namespace Opencart\System\Library;
 
 /** Exact positive decimal multiplication, rounded half up to minor units. */
 final class CommerceMoney {
+	/**
+	 * @param string $value
+	 *
+	 * @return array{string, int}
+	 */
 	private static function digits(string $value): array {
 		if (!preg_match('/^([0-9]{1,15})(?:\.([0-9]{1,8}))?$/D', $value, $match)) {
 			throw new \InvalidArgumentException('Invalid decimal amount.');

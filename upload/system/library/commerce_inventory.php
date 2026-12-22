@@ -44,6 +44,8 @@ final class CommerceInventory {
 	 * @param DB     $db
 	 * @param string $prefix
 	 * @param int    $orderId
+	 *
+	 * @return array{product: array<int, int>, option: array<int, int>}
 	 */
 	private static function targets(DB $db, string $prefix, int $orderId): array {
 		$targets = ['product' => [], 'option' => []];

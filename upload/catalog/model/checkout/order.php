@@ -112,6 +112,26 @@ class Order extends \Opencart\System\Engine\Model {
 	}
 
 	/**
+	 * Edit an unconfirmed order under the trade transaction.
+	 *
+	 * @param int                  $order_id
+	 * @param array<string, mixed> $data
+	 *
+	 * @return bool
+	 */
+	public function editPendingOrder(int $order_id, array $data): bool {
+		return \Opencart\System\Library\CommerceInventory::transaction($this->db, DB_PREFIX, function() use ($order_id, $data): bool {
+			$row = $this->db->query("SELECT order_status_id FROM `" . DB_PREFIX . "order` WHERE order_id=" . $order_id . " FOR UPDATE");
+			if (!$row->num_rows || (int)$row->row['order_status_id'] !== 0) {
+				return false;
+			}
+			$this->editOrder($order_id, $data);
+
+			return true;
+		});
+	}
+
+	/**
 	 * Edit Order
 	 *
 	 * Edit order record in the database.
@@ -193,18 +213,6 @@ class Order extends \Opencart\System\Engine\Model {
 	 *
 	 * $this->model_checkout_order->editOrder($order_id, $order_data);
 	 */
-	public function editPendingOrder(int $order_id, array $data): bool {
-		return \Opencart\System\Library\CommerceInventory::transaction($this->db, DB_PREFIX, function() use ($order_id, $data): bool {
-			$row = $this->db->query("SELECT order_status_id FROM `" . DB_PREFIX . "order` WHERE order_id=" . $order_id . " FOR UPDATE");
-			if (!$row->num_rows || (int)$row->row['order_status_id'] !== 0) {
-				return false;
-			}
-			$this->editOrder($order_id, $data);
-
-			return true;
-		});
-	}
-
 	public function editOrder(int $order_id, array $data): void {
 		$order_info = $this->getOrder($order_id);
 
@@ -834,8 +842,8 @@ class Order extends \Opencart\System\Engine\Model {
 	/**
 	 * Reject stale checkout sessions before committing an offline confirmation.
 	 *
-	 * @param array  $order
-	 * @param string $payment
+	 * @param array<string, mixed> $order
+	 * @param string               $payment
 	 */
 	private function validateOfflinePending(array $order, string $payment): void {
 		$session = $this->session->data;

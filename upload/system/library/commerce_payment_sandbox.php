@@ -9,6 +9,9 @@ final class CommercePaymentSandbox {
 	private int $authorized = 0;
 	private int $captured = 0;
 	private int $refunded = 0;
+	/**
+	 * @var array<array-key, string>
+	 */
 	private array $events = [];
 
 	public function __construct(private readonly string $reference, private readonly string $currency, private readonly int $amount, private readonly string $secret) {
@@ -17,6 +20,13 @@ final class CommercePaymentSandbox {
 		}
 	}
 
+	/**
+	 * @param string $body
+	 * @param string $signature
+	 * @param int    $now
+	 *
+	 * @return array{authorized: int, captured: int, refunded: int}
+	 */
 	public function accept(string $body, string $signature, int $now): array {
 		if (strlen($body) > 4096 || !hash_equals(hash_hmac('sha256', $body, $this->secret), $signature)) {
 			throw new \RuntimeException('Invalid sandbox signature.');
@@ -62,6 +72,9 @@ final class CommercePaymentSandbox {
 		return $this->state();
 	}
 
+	/**
+	 * @return array{authorized: int, captured: int, refunded: int}
+	 */
 	public function state(): array {
 		return ['authorized' => $this->authorized, 'captured' => $this->captured, 'refunded' => $this->refunded];
 	}

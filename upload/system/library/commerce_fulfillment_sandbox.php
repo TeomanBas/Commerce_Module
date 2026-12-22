@@ -3,9 +3,18 @@ namespace Opencart\System\Library;
 
 /** In-memory shipment/return contract fixture; no real carrier or stock changes. */
 final class CommerceFulfillmentSandbox {
+	/**
+	 * @var array<array-key, array{line: int, quantity: int, cancelled: bool}>
+	 */
 	private array $shipments = [];
+	/**
+	 * @var array<array-key, array{line: int, quantity: int, cancelled: bool}>
+	 */
 	private array $returns = [];
 
+	/**
+	 * @param array<array-key, mixed> $ordered
+	 */
 	public function __construct(private readonly array $ordered) {
 		foreach ($ordered as $line => $quantity) {
 			if (!is_int($line) || $line <= 0 || !is_int($quantity) || $quantity <= 0) {
@@ -36,6 +45,12 @@ final class CommerceFulfillmentSandbox {
 		$this->record($this->returns, $id, $line, $quantity, $this->sum($this->shipments, $line));
 	}
 
+	/**
+	 * @param array<array-key, array{line: int, quantity: int, cancelled: bool}> $records
+	 * @param int                                                                $line
+	 *
+	 * @return int
+	 */
 	private function sum(array $records, int $line): int {
 		$total = 0;
 		foreach ($records as $record) {
@@ -47,6 +62,15 @@ final class CommerceFulfillmentSandbox {
 		return $total;
 	}
 
+	/**
+	 * @param array<array-key, array{line: int, quantity: int, cancelled: bool}> $records
+	 * @param string                                                             $id
+	 * @param int                                                                $line
+	 * @param int                                                                $quantity
+	 * @param int                                                                $limit
+	 *
+	 * @return void
+	 */
 	private function record(array &$records, string $id, int $line, int $quantity, int $limit): void {
 		if (!preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $id) || $line <= 0 || $quantity <= 0) {
 			throw new \InvalidArgumentException('Invalid fulfillment event.');

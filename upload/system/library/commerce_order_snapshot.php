@@ -2,12 +2,12 @@
 namespace Opencart\System\Library;
 
 final class CommerceOrderSnapshot {
-	/** Capture persisted financial values, not live product prices or live rates.
-	 * Called under the order transaction. The first snapshot is never overwritten.
+	/**
+	 * Capture persisted financial values, not live product prices or live rates. Called under the order transaction. The first snapshot is never overwritten.
 	 *
-	 * @param DB     $db
-	 * @param string $prefix
-	 * @param array  $order
+	 * @param DB                   $db
+	 * @param string               $prefix
+	 * @param array<string, mixed> $order
 	 */
 	public static function capture(DB $db, string $prefix, array $order): void {
 		if (!preg_match('/^[a-z0-9_]*$/D', $prefix)) {
