@@ -40,3 +40,7 @@ body{background:#f4f6f9;color:var(--ink);font:14px/1.55 system-ui,sans-serif}
 .cm-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:12px;border-radius:8px;background:white;margin:6px 0}
 .cm-row strong{flex:1;min-width:100px}
 .cm-editor>.btn{margin:0 6px 6px 0}
+.cm-wireframe{margin:16px auto;border:1px solid #d9e6e7;max-width:520px;padding:12px;display:grid;gap:8px;border-radius:14px;background:#fff}
+.cm-wireframe:before{content:"● ● ●";color:#698889;letter-spacing:1px;font-size:10px}
+.cm-wireframe>div{border-radius:7px;padding:15px;font-weight:650;color:#17484a;background:repeating-linear-gradient(90deg,#e6f1ee 0 31%,#fff 31% 34.5%)}
+.cm-wireframe>.cm-wire-focus{background:radial-gradient(circle at 83% 45%,#cae8ce 0 15%,transparent 15.5%),linear-gradient(125deg,#0f3033,#19574f);color:#fff;padding-block:32px}

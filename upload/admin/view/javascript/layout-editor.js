@@ -8,10 +8,16 @@
  function set(next){history.push(input.value);input.value=next.join(',');draw()}
  function draw(){
   const blocks=input.value.split(',').filter(x=>keys.includes(x)),preview=el('div','','cm-map');
-  root.replaceChildren(input,el('h5',t[0]),preview);
+  const canvas=el('div','','cm-wireframe');
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',t[10]+': '+blocks.map(id=>t[keys.indexOf(id)+1]).join(', '));
+  root.replaceChildren(input,el('h5',t[0]),canvas,preview);
   preview.setAttribute('aria-label',t[10]);
   blocks.forEach((id,i)=>{
     const row=el('div','','cm-row'),name=t[keys.indexOf(id)+1];
+    const strip=el('div',name,'cm-wire-'+id);
+    strip.setAttribute('aria-hidden','true');
+    canvas.append(strip);
     row.append(el('strong',name));
     for(const dir of [-1,1]){
       const j=i+dir;

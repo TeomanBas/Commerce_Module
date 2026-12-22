@@ -123,3 +123,6 @@ PR #25: [Platform operasyonları](PLATFORM_OPERATIONS.md). CM-026–031 aday uyg
 ## Ticaret çekirdeği takip PR'ı
 
 CM-032–038 kısmi aday uygulaması: [Ticaret çekirdeği pilotu](TRADE_CORE_PILOT.md). Sağlayıcı, kalıcı rezervasyon, yönetim paneli, finansal/iade kabulü ve diğer açık koşullar karşılanmadan görevler kapatılmaz.
+
+### CM-039–057 uygulama notu · 2026-12-23
+[Arayüz ve yerel entegrasyon pilotu](EXPERIENCE_HUB.md) her madde için mevcut işlevi ve kalan kabul koşulunu ayırır. Kontrollerin geçmesi canlı sağlayıcı, mevzuat, ücretli paket veya erişilebilirlik onayı sağlamaz. Yukarıdaki bağımlılık ve yayın koşulları korunur.

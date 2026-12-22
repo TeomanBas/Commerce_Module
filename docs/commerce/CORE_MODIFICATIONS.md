@@ -57,3 +57,10 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - Native offline payment, shipping selection/checkout, coupon: onay ve teklif doğrulaması, kupon sınırları.
 - Ortak kurulum şeması ve commerce CLI: iki ek tablo, hash-onaylı stok CSV; üçüncü taraf paket sözleşmesi değişmez.
 - Simülasyonlar canlı sağlayıcı değildir; kapsam, legacy restock ve kabul sınırları [TRADE_CORE_PILOT.md](TRADE_CORE_PILOT.md).
+
+### CM-039–057 / 2026-12-23
+- admin/common/header, workspace.js/css ve basic theme form/save. Menü mevcut rol çıktısından türetilir. Tarayıcı tercihleri ve theme_basic_layout eklenir. Geri dönüşte Classic seçilebilir.
+- catalog/common/home, header, product, thumb ve modern tema. Ek ürün sorgusu sadece Modern içindir. Ürün JSON-LD fiyat hesaplamaz.
+- install_language ve üç kurulum yolu. Yeni kurulum profili seçilir. Mevcut mağazalara seed veya migration çalıştırılmaz.
+- scripts/hub isteğe bağlı yerel servis. Mağaza bu servisi çağırmaz. Durdurmak mağazayı etkilemez. Dışa aktarma salt okunur. Yerel veriler ve erişim anahtarları dağıtımın dışında tutulur.
+- Doğrulama, sınırlamalar ve dönüş adımları [pilot rehberinde](EXPERIENCE_HUB.md).

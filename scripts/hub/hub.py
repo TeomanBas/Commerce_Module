@@ -54,6 +54,17 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def handle_request(self):
+        if self.command == "GET" and self.path in ("/", "/catalog.js"):
+            html = self.path == "/"
+            data = Path(__file__).with_name("catalog.html" if html else "catalog.js").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8" if html else "text/javascript; charset=utf-8")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         try:
             auth = self.headers.get("Authorization", "").encode()
             account = next((c for c in self.server.accounts if hmac.compare_digest(
