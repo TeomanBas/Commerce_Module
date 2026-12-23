@@ -550,6 +550,19 @@ def check_theme_workspace(client, user_token):
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
     installed = json.loads(client.request(url(profile=theme_id)))["files"]
     require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")
+    require(activate("studio").get("success"), "Studio Market activation failed.")
+    require('data-cm-template="studio-home"' in storefront.request("/") and "cm-studio-lead" in storefront.request("/"),
+            "Built-in Studio home dynamic catalogue unavailable.")
+    req = Request(urljoin(client.base, url(profile="studio", route="design/theme.export")), headers={"User-Agent":"CommerceModule-CI"})
+    with client.opener.open(req, timeout=90) as response:
+        studio_zip = response.read()
+    with zipfile.ZipFile(io.BytesIO(studio_zip)) as archive:
+        studio_copy = json.loads(archive.read("theme.json"))["id"]
+        require("assets/theme.css" in archive.namelist() and "collection_tr" in json.loads(archive.read("data.json")),
+                "Studio archive lost its stylesheet or theme data.")
+    require(upload_theme(payload=studio_zip).get("success"), "Studio export import failed.")
+    require(activate(studio_copy).get("success") and 'data-cm-template="studio-home"' in storefront.request("/")
+            and "cm-studio-lead" in storefront.request("/"), "Imported Studio copy lost live catalogue context.")
     require(activate("classic").get("success"), "Final classic restoration failed.")
     print("Theme workspace: active-only editing, full nested tree, package isolation, conflicts, syntax, traversal, CSS/JS, upload and rollback OK.")
 

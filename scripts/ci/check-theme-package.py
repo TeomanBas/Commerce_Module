@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as directory:
     for name, extra, changed in [
         ("unsafe", "../file.php", None), ("php", "index.php", None),
         ("checkout", None, {"templates": ["checkout/checkout"]}),
-        ("wrong-core", None, {"core_api": 2}), ("reserved", None, {"id": "modern"}),
+        ("wrong-core", None, {"core_api": 2}), ("reserved", None, {"id": "modern"}), ("reserved-studio", None, {"id": "studio"}),
         ("missing", None, {"stylesheet": ""})
     ]:
         archive, sig = package(name, extra, changed)

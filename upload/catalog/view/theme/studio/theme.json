@@ -5,5 +5,7 @@
   "version": "1.0.0",
   "name": "Studio Market",
   "stylesheet": "assets/theme.css",
-  "templates": ["common/home"]
+  "templates": ["common/home"],
+  "config": "config.json",
+  "data": "data.json"
 }

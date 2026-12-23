@@ -1,7 +1,7 @@
 {{ header }}
 {% set heading = cm_lang == 'tr' ? 'Yeni ürünler' : (cm_lang == 'fr' ? 'Nouveautés' : 'New arrivals') %}
 {% set action = cm_lang == 'tr' ? 'Ürünü incele' : (cm_lang == 'fr' ? 'Voir le produit' : 'View product') %}
-{% set collection = cm_lang == 'tr' ? 'Keşfet' : (cm_lang == 'fr' ? 'Découvrir' : 'Explore') %}
+{% set collection = cm_lang == 'tr' ? cm_theme_data.collection_tr|default('Keşfet') : (cm_lang == 'fr' ? cm_theme_data.collection_fr|default('Découvrir') : cm_theme_data.collection_en|default('Explore')) %}
 <div id="common-home" class="container cm-studio-home" data-cm-template="studio-home">
   <div class="row g-4">
     {{ column_left }}
@@ -19,7 +19,7 @@
                   </div>
                   <a class="cm-studio-photo" href="{{ item.href }}" aria-label="{{ item.name|e }}"><img src="{{ item.image }}" fetchpriority="high" width="700" height="560" alt=""/></a>
                 </article>
-                {% if cm_picks|length > 1 %}<h2 class="cm-studio-section-title">{{ collection }}</h2>{% endif %}
+                {% if cm_picks|length > 1 and (cm_theme_config.collection_heading is not defined or cm_theme_config.collection_heading) %}<h2 class="cm-studio-section-title">{{ collection|e }}</h2>{% endif %}
               {% else %}
                 <a class="cm-mini cm-studio-item" href="{{ item.href }}">
                   <img src="{{ item.image }}" width="700" height="560" loading="lazy" alt=""/>

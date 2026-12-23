@@ -159,7 +159,7 @@ final class CommerceThemeArchive {
 		$assets = $manifest['assets'] ?? [];
 		$stylesheet = $manifest['stylesheet'] ?? null;
 		if (!is_array($manifest) || ($manifest['schema_version'] ?? null) !== 2 || ($manifest['core_api'] ?? null) !== 1
-			|| !is_string($id) || !preg_match('/^[a-z][a-z0-9_-]{0,47}$/D', $id) || in_array($id, ['classic', 'modern'], true)
+			|| !is_string($id) || !preg_match('/^[a-z][a-z0-9_-]{0,47}$/D', $id) || in_array($id, ['classic', 'modern', 'studio'], true)
 			|| CommerceTheme::valid($id) || !is_string($manifest['name'] ?? null) || !preg_match('/^[a-zA-Z0-9 _-]{1,60}$/D', $manifest['name'])
 			|| !is_string($manifest['version'] ?? null) || !preg_match('/^\d+\.\d+\.\d+$/D', $manifest['version'])
 			|| !is_array($routes) || !array_is_list($routes) || !$routes || count($routes) > 1000

@@ -16,7 +16,7 @@ import tempfile
 from zipfile import BadZipFile, ZipFile
 
 ROUTES = {"common/home", "common/footer", "product/category", "product/search", "information/information"}
-RESERVED = {"classic", "modern"}
+RESERVED = {"classic", "modern", "studio"}
 LIMIT = 16 * 1024 * 1024
 EXPANDED_LIMIT = 32 * 1024 * 1024
 ROUTE = re.compile(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*")

@@ -19,7 +19,7 @@ final class CommerceTheme {
 		foreach (array_merge(glob($builtin . '*/theme.json') ?: [], glob($private . '*/theme.json') ?: []) as $file) {
 			$id = basename(dirname($file));
 			$root = dirname($file, 2) . '/';
-			if ($root === $private && (isset($profiles[$id]) || in_array($id, ['classic', 'modern'], true))) {
+			if ($root === $private && (isset($profiles[$id]) || in_array($id, ['classic', 'modern', 'studio'], true))) {
 				continue;
 			}
 
