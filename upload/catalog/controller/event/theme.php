@@ -53,6 +53,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 				if ($output === '' || $output === '0') {
 					$output .= ' ';
 				}
+
 				return;
 			} catch (\Throwable $error) {
 				// Fall through to the existing theme if the custom source cannot render.

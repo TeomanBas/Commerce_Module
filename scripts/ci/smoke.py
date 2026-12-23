@@ -466,6 +466,9 @@ def check_theme_workspace(client, user_token):
     storefront.request(nested_link, expected=404)
 
     # Native presentation-only ZIP import: no activation, no overwrites, no arbitrary extraction.
+    # Local DB resets intentionally preserve the private upload workspace. Use a fresh ID
+    # on each smoke invocation, while retaining the duplicate-ID refusal within this test.
+    theme_id = "ci-workspace-" + secrets.token_hex(8)
     def upload_theme(extra=None, directories=False, extra_entries=()):
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
@@ -473,7 +476,7 @@ def check_theme_workspace(client, user_token):
                 for folder in ("templates/", "templates/common/", "templates/sections/", "templates/checkout/",
                                "assets/", "assets/custom/", "assets/custom/scripts/"):
                     z.writestr(folder, "")
-            manifest = {"schema_version": 2, "core_api": 1, "id": "ci-workspace-theme",
+            manifest = {"schema_version": 2, "core_api": 1, "id": theme_id,
                         "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
                         "templates": ["common/home", "sections/promo", "checkout/cart"],
                         "assets": ["assets/custom/scripts/example.js"]}
@@ -507,12 +510,12 @@ def check_theme_workspace(client, user_token):
     require(upload_theme(extra_entries=[(symlink, "")]).get("error"), "Directory symlink accepted.")
     require(upload_theme(directories=True).get("success"), "Valid v2 storefront package with directory entries could not install.")
     require(upload_theme().get("error"), "Duplicate theme replaced installed package.")
-    require("ci-workspace-theme" in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
+    require(theme_id in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
     require("cm-uploaded-theme" not in storefront.request("/"), "Upload activated a theme automatically.")
-    require(activate("ci-workspace-theme").get("success"), "Installed theme activation failed.")
+    require(activate(theme_id).get("success"), "Installed theme activation failed.")
     require("cm-uploaded-theme" in storefront.request("/"), "Installed theme include failed.")
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
-    installed = json.loads(client.request(url(profile="ci-workspace-theme")))["files"]
+    installed = json.loads(client.request(url(profile=theme_id)))["files"]
     require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")
     require(activate("classic").get("success"), "Final classic restoration failed.")
     print("Theme workspace: active-only editing, full nested tree, package isolation, conflicts, syntax, traversal, CSS/JS, upload and rollback OK.")

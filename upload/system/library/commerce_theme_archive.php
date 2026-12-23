@@ -7,7 +7,9 @@ final class CommerceThemeArchive {
 	private const EXPANDED = 33554432;
 	private const FILE_LIMIT = 262144;
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 */
 	public static function install(string $file): array {
 		if (!is_file($file) || filesize($file) > self::LIMIT) {
 			throw new \InvalidArgumentException('Invalid theme archive.');
@@ -21,6 +23,7 @@ final class CommerceThemeArchive {
 		$files = [];
 		$directories = [];
 		$size = 0;
+
 		try {
 			if ($zip->numFiles < 2 || $zip->numFiles > 3502) {
 				throw new \InvalidArgumentException('Invalid entry count.');
@@ -122,6 +125,7 @@ final class CommerceThemeArchive {
 			throw new \RuntimeException('Theme directory unavailable.');
 		}
 		$stage = $directory . '.install-' . bin2hex(random_bytes(16));
+
 		try {
 			if (!flock($lock, LOCK_EX) || file_exists($directory . $id) || is_link($directory . $id) || file_exists(DIR_OPENCART . 'catalog/view/theme/' . $id) || !mkdir($stage, 0700)) {
 				throw new \RuntimeException('Theme already exists or installation unavailable.');
@@ -149,6 +153,7 @@ final class CommerceThemeArchive {
 			flock($lock, LOCK_UN);
 			fclose($lock);
 		}
+
 		return ['id' => $id, 'name' => $manifest['name']];
 	}
 }

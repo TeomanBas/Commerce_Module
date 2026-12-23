@@ -51,6 +51,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 				$this->response->addHeader('Content-Type: application/json');
 				$this->response->addHeader('Cache-Control: no-store');
 				$this->response->setOutput(json_encode($json));
+
 				return;
 			}
 			if (!$this->user->hasPermission('access', 'design/theme') || !is_string($path)) {
@@ -131,6 +132,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 		} else {
 			$this->load->model('setting/setting');
 			$this->db->query("START TRANSACTION");
+
 			try {
 				$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
 				$settings['theme_basic_profile'] = $profile;
@@ -148,10 +150,13 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
-	/** Install presentation-only packages to private storage; activation is a separate action. */
+	/**
+	 * Install presentation-only packages to private storage; activation is a separate action.
+	 */
 	public function upload(): void {
 		$this->load->language('design/theme');
 		$json = [];
+
 		try {
 			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
 				throw new \InvalidArgumentException('Permission denied.');

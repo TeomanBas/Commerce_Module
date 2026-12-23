@@ -31,7 +31,9 @@ final class CommerceWorkspace {
 		return self::isAsset($path) || (strlen($path) <= 180 && (bool)preg_match('~^templates/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.twig$~D', $path));
 	}
 
-	/** Null means a new file, rather than a native or packaged source. */
+	/**
+	 * Null means a new file, rather than a native or packaged source.
+	 */
 	private function base(string $path): ?string {
 		if (!self::validPath($path)) {
 			return null;
@@ -119,6 +121,7 @@ final class CommerceWorkspace {
 		if (is_array($record['history'] ?? null)) {
 			return $record['history'];
 		}
+
 		return $record && array_key_exists('previous', $record) ? [$record['previous']] : [];
 	}
 

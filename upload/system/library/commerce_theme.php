@@ -18,7 +18,7 @@ final class CommerceTheme {
 
 		foreach (array_merge(glob($builtin . '*/theme.json') ?: [], glob($private . '*/theme.json') ?: []) as $file) {
 			$id = basename(dirname($file));
-			$root = dirname(dirname($file)) . '/';
+			$root = dirname($file, 2) . '/';
 			if ($root === $private && (isset($profiles[$id]) || in_array($id, ['classic', 'modern'], true))) {
 				continue;
 			}
@@ -70,13 +70,13 @@ final class CommerceTheme {
 			}
 
 			$profiles[$id] = [
-				'name'       => $data['name'],
-				'version'    => $data['version'],
-				'stylesheet' => $data['stylesheet'] && $root === $builtin ? 'catalog/view/theme/' . $id . '/' . $data['stylesheet'] : '',
+				'name'           => $data['name'],
+				'version'        => $data['version'],
+				'stylesheet'     => $data['stylesheet'] && $root === $builtin ? 'catalog/view/theme/' . $id . '/' . $data['stylesheet'] : '',
 				'has_stylesheet' => (bool)$data['stylesheet'],
-				'root' => $root,
-				'templates'  => $routes,
-				'assets'     => $assets,
+				'root'           => $root,
+				'templates'      => $routes,
+				'assets'         => $assets,
 				'schema_version' => $data['schema_version']
 			];
 		}
@@ -88,6 +88,7 @@ final class CommerceTheme {
 	 * @param string $root
 	 * @param string $relative
 	 * @param int    $limit
+	 * @param bool   $allowEmpty
 	 *
 	 * @return bool
 	 */
@@ -112,16 +113,17 @@ final class CommerceTheme {
 	}
 
 	/**
-	 * Code participates in Twig ArrayLoader's content cache key; existing DB/OCMOD overrides win.
+	 * Validate a storefront template route without filesystem traversal.
 	 *
-	 * @param mixed  $value
 	 * @param string $route
 	 */
 	public static function routeName(string $route): bool {
 		return strlen($route) <= 165 && (bool)preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $route);
 	}
 
-	/** v2 supports storefront code only, never raw Sass, PHP, admin or executable server files. */
+	/**
+	 * v2 supports storefront code only, never raw Sass, PHP, admin or executable server files.
+	 */
 	public static function packageAsset(string $path): bool {
 		return strlen($path) <= 180 && (in_array($path, ['assets/storefront.css', 'assets/storefront.js', 'assets/custom.css', 'assets/custom.js'], true)
 			|| (bool)preg_match('~^assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js)$~D', $path));
@@ -149,6 +151,7 @@ final class CommerceTheme {
 		}
 		$root = $profile['root'] ?? (DIR_OPENCART . 'catalog/view/theme/');
 		$path = $id . '/' . $asset;
+
 		return self::safeFile($root, $path, 262144, ($profile['schema_version'] ?? 1) === 2) ? (string)file_get_contents($root . $path) : null;
 	}
 
