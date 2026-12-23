@@ -1,6 +1,8 @@
 <?php
 define('DIR_OPENCART', dirname(__DIR__, 2) . '/upload/');
 define('DIR_CONFIG', DIR_OPENCART . 'system/config/');
+// Private theme discovery must not read a developer's installed customer themes.
+define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random_bytes(16)) . '/');
 require DIR_OPENCART . 'system/library/commerce_theme.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
 require DIR_OPENCART . 'system/library/commerce_health.php';

@@ -10,6 +10,9 @@
       <div class="card-header"><i class="fa-solid fa-cogs"></i> {{ text_step_3 }}</div>
       <div class="card-body">
         <form id="form-step-3">
+          {% set labels = language == 'tr-tr' ? ['Başlangıç kataloğu', 'Boş mağaza', 'Stüdyo · 4 örnek ürün ve modern tema'] : (language == 'fr-fr' ? ['Catalogue initial', 'Boutique vide', 'Studio · 4 articles et thème moderne'] : ['Initial catalog', 'Empty store', 'Studio · 4 products and modern theme']) %}
+          <label for="cm-starter" class="form-label fw-bold">{{ labels[0] }}</label>
+          <select id="cm-starter" name="catalog" class="form-select mb-4"><option value="empty">{{ labels[1] }}</option><option value="studio">{{ labels[2] }}</option></select>
           <fieldset>
             <legend>{{ text_db_connection }}</legend>
             <div class="row">

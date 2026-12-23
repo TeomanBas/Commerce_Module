@@ -1,0 +1,2 @@
+.cm-starter-intro { padding: clamp(1.5rem, 5vw, 4rem) 0; border-bottom: 1px solid currentColor; margin-bottom: 2rem; }
+.cm-starter-intro h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2.5rem); }

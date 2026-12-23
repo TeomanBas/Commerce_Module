@@ -57,3 +57,25 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - Native offline payment, shipping selection/checkout, coupon: onay ve teklif doğrulaması, kupon sınırları.
 - Ortak kurulum şeması ve commerce CLI: iki ek tablo, hash-onaylı stok CSV; üçüncü taraf paket sözleşmesi değişmez.
 - Simülasyonlar canlı sağlayıcı değildir; kapsam, legacy restock ve kabul sınırları [TRADE_CORE_PILOT.md](TRADE_CORE_PILOT.md).
+
+### CM-039–057 / 2026-12-23
+- admin/common/header, workspace.js/css ve basic theme form/save. Menü mevcut rol çıktısından türetilir. Tarayıcı tercihleri ve theme_basic_layout eklenir. Geri dönüşte Classic seçilebilir.
+- catalog/common/home, header, product, thumb ve modern tema. Ek ürün sorgusu sadece Modern içindir. Ürün JSON-LD fiyat hesaplamaz.
+- install_language ve üç kurulum yolu. Yeni kurulum profili seçilir. Mevcut mağazalara seed veya migration çalıştırılmaz.
+- scripts/hub isteğe bağlı yerel servis. Mağaza bu servisi çağırmaz. Durdurmak mağazayı etkilemez. Dışa aktarma salt okunur. Yerel veriler ve erişim anahtarları dağıtımın dışında tutulur.
+- Doğrulama, sınırlamalar ve dönüş adımları [pilot rehberinde](EXPERIENCE_HUB.md).
+
+- CM-040/042 düzeltmesi: Tasarım > Tema Düzenleyici artık kaynak dosya ağacı, Twig sandbox, SCSS derleme, canlı CSS/JS sunumu, profil bazlı özel kayıt ve önceki sürüme dönüş sağlar. Admin kabuğu ayrı çalışma alanıdır. Ayrıntılar [Tema çalışma alanı](THEME_WORKSPACE.md).
+
+### CM-039–045 — panel görünüm regresyonu
+- `admin/view/stylesheet/workspace.css`, `admin/view/template/common/{header,language}.twig`, `admin/view/javascript/workspace.js`: yönetim kabuğunda semantik gündüz/gece renkleri, marka/profil boyutu ve etkileşim durumları, ortak Bootstrap bileşenleri ve mobil yerleşim; mağaza görünümü ile ticaret iş mantığı değişmez.
+- `scripts/ci/admin_ui.py`, `check-studio.py` ve Commerce CI: gerçek test kurulumunda salt okunur menü/form/sekme, kontrast ve taşma regresyon taraması.
+- Geri alma: bu görünüm commit'ini geri çevir; veri şeması ve kayıtlı temalar değişmez.
+
+- Yönetim navigasyonu aktif gerçek rotayı izler; doğrudan giriş, yenileme ve form rotalarında önceki oturum menüsü gösterilmez. Mod/geçiş sırasında çizim atomiktir; dashboard harita ve satış grafiği semantik renkler ve kullanılabilir genişlikle uyumlu çizilir. Yerleşik grafik Twig kaynakları dışında vendor JavaScript dosyaları değiştirilmez.
+
+
+### PR #28 — Aktif mağaza tema çalışma alanı / sözleşme v2
+`design/theme` aktif store=0 profilini sunucudan belirler; manager/activate/upload aynı erişim kökü ve değişiklikte iki izin kullanır. Core workspace yalnız storefront source path sözleşmesi, profil/dosya/sürüm hash'i, 10 kayıt geçmişi ve runtime sandbox. Existing view event için bilinçli boş çıktı whitespace ile temsil edilir; Loader sözleşmesi değiştirilmez. Yeni `CommerceThemeArchive` v2 ZIP'i private upload dizinine kurar, imzalı operatör CLI v1 ve v2'yi doğrular. Paket ve kullanıcı kayıtları ayrı, veritabanı şeması değişmez. `catalog/common/header` ve `common/theme_asset` mevcut store varlık zincirine JS ve v2 varlıkları ekler. Menüde exact route önce seçilir; yönetim panelinin genel tasarımı değişmez. Rollback öncesi aktif özel temayı yerleşik temaya döndürün; private upload dizinini silmeyin. Bkz. THEME_WORKSPACE.md, THEME_EXTENSION_SDK.md ve CI smoke/ZIP denetimleri.
+
+- CM-040/052 ZIP uyumluluğu: `CommerceThemeArchive` ve `scripts/platform/theme-package.py` gerçek ZIP araçlarının eklediği boş, bildirilen dosyanın üst dizini olan kayıtları doğrulayıp yok sayar. Dosya, içerik, manifest, storage ve imza sınırları korunur; yeni alan veya migration yok. Python kabul/ret fixture ve HTTP smoke genişletildi. Geri dönüş: ilgili commit revert; önceden kurulmuş tema kaynaklarını etkilemez.

@@ -93,7 +93,7 @@ class Install extends \Opencart\System\Engine\Model {
 		}
 		*/
 		// Shared multilingual data
-		\Opencart\System\Library\InstallLanguage::apply($db, $data['db_prefix'], $statements, $code);
+		\Opencart\System\Library\InstallLanguage::apply($db, $data['db_prefix'], $statements, $code, is_string($data['catalog'] ?? null) ? $data['catalog'] : 'empty');
 
 		$db->query("SET CHARACTER SET utf8mb4");
 

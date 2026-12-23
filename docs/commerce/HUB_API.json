@@ -1,0 +1,419 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Commerce local hub",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8787/v1"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "page": {
+        "name": "page",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000,
+          "default": 1
+        }
+      },
+      "limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 25
+        }
+      }
+    },
+    "responses": {
+      "rows": {
+        "description": "Paginated rows",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/products": {
+      "get": {
+        "summary": "Active product snapshot",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/orders": {
+      "get": {
+        "summary": "Historical order snapshots",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/reports": {
+      "get": {
+        "summary": "Monthly order totals by historical currency and current status",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/events": {
+      "get": {
+        "summary": "Delivery queue",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      },
+      "post": {
+        "summary": "Queue a sandbox event",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "type",
+                  "order_id"
+                ],
+                "properties": {
+                  "order_id": {
+                    "type": "integer"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "channel.order",
+                      "channel.cancel",
+                      "document.issue",
+                      "document.cancel",
+                      "document.refund"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "queued=true for a new event, false for an identical replay"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/packages": {
+      "get": {
+        "summary": "Published manifests",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "theme",
+                "extension"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/download": {
+      "get": {
+        "summary": "Verified archive and signature",
+        "parameters": [
+          {
+            "name": "digest",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Base64 payload and signature"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        }
+      }
+    },
+    "/feed": {
+      "get": {
+        "summary": "Source prices by locale, not checkout quotes",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/seo": {
+      "get": {
+        "summary": "Metadata completeness by locale",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/stock": {
+      "get": {
+        "summary": "Lowest stock first",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    },
+    "/consents": {
+      "get": {
+        "summary": "Last recorded decision per reference and channel",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/rows"
+          },
+          "400": {
+            "description": "Invalid request or version conflict"
+          },
+          "403": {
+            "description": "Insufficient access"
+          },
+          "503": {
+            "description": "Service unavailable"
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/limit"
+          }
+        ]
+      }
+    }
+  }
+}

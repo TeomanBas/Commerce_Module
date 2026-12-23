@@ -48,6 +48,7 @@ class Header extends \Opencart\System\Engine\Controller {
 			$data['home'] = $this->url->link('common/login');
 		} else {
 			$data['logged'] = true;
+			$data['cm_operator'] = (int)$this->user->getId();
 
 			$data['home'] = $this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token']);
 

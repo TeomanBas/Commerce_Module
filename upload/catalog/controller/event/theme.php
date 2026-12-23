@@ -37,15 +37,44 @@ class Theme extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function packaged(string &$route, array &$args, string &$code, string &$output): void {
-		if ($code || $output || str_starts_with($route, 'extension/')) {
+		if ($output) {
 			return;
 		}
 
-		$template = \Opencart\System\Library\CommerceTheme::template($this->config->get('theme_basic_profile'), $route);
+		$workspace = new \Opencart\System\Library\CommerceWorkspace(\Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile')), (int)$this->config->get('config_store_id'));
+		$path = 'templates/' . $route . '.twig';
 
-		if ($template) {
+		if ($workspace->changed($path)) {
 			try {
-				$output = $this->template->render($route, $args, $template);
+				$output = $workspace->render($path, $args);
+
+				// The existing view event contract uses a falsy value for fallback.
+				// A deliberately empty published file is not a missing view.
+				if ($output === '' || $output === '0') {
+					$output .= ' ';
+				}
+
+				return;
+			} catch (\Throwable $error) {
+				// Fall through to the existing theme if the custom source cannot render.
+				$output = '';
+			}
+		}
+
+		if ($code) {
+			return;
+		}
+
+		$profile = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$template = \Opencart\System\Library\CommerceTheme::templateSource($profile, $route);
+
+		if ($template !== null) {
+			try {
+				$manifest = \Opencart\System\Library\CommerceTheme::profiles()[$profile];
+				$output = ($manifest['schema_version'] ?? 1) === 2 ? $workspace->render($path, $args) : $this->template->render($route, $args, $template);
+				if (($manifest['schema_version'] ?? 1) === 2 && ($output === '' || $output === '0')) {
+					$output .= ' ';
+				}
 			} catch (\Throwable $error) {
 				// A broken theme must not hide native storefront controls.
 				$output = '';

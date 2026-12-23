@@ -4,6 +4,12 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 ## Unreleased — v0.0.2 hazırlığı
 
+- CM-040/052: standart ZIP araçlarının eklediği güvenli klasör girdileri tema yükleyicisi ve imzalı doğrulayıcıda kabul edilir; manifest dışı dizin, yol taşması, bağlantı ve yinelenen girdi reddedilir.
+
+- CM-039–045: ayrı tema yönetimi, yalnız aktif mağaza için iç içe kaynak ağacı, boş Twig yayınlama, 10 kayıt geçmişi, v2 storefront tema ZIP yüklemesi ve sandbox render; admin kabuğu korunur.
+
+- CM-039–045: yönetim panelinde gündüz/gece bileşenleri, profil/marka üst çubuğu ve gerçek tarayıcı regresyon denetimi.
+
 - CM-002: Yerel PHP/Apache ve MariaDB Docker ortamı, güvenli yerel hazırlık ve kontrol betikleri; temiz kurulum doğrulaması bekleniyor.
 - CM-002A: Kurulum DB host, kullanıcı ve veritabanı varsayılanları ortamdan alınır; parola otomatik doldurulmaz ve root varsayılanı kaldırılır.
 - CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.

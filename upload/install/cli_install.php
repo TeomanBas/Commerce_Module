@@ -349,7 +349,7 @@ class CliInstall extends \Opencart\System\Engine\Controller {
 		}
 
 		// Shared multilingual data
-		\Opencart\System\Library\InstallLanguage::apply($db, $db_prefix, $statements, $option['language']);
+		\Opencart\System\Library\InstallLanguage::apply($db, $db_prefix, $statements, $option['language'], $option['catalog'] ?? 'empty');
 
 		$db->query("SET CHARACTER SET utf8mb4");
 

@@ -1,18 +1,27 @@
 <?php
 namespace Opencart\System\Library;
 
-/** Resolve operator-owned theme manifests; invalid themes always fall back to native views. */
+/** Resolve installed storefront theme manifests; invalid themes always fall back to native views. */
 final class CommerceTheme {
 	/**
-	 * @return array<string, array{name: string, version: string, stylesheet: string, templates: array<int, string>}>
+	 * @return array<string, array<string, mixed>>
 	 */
 	public static function profiles(): array {
-		$profiles = ['classic' => ['name' => 'Classic', 'version' => '1.0.0', 'stylesheet' => '', 'templates' => []]];
-		$root = DIR_OPENCART . 'catalog/view/theme/';
+		static $cached = null;
+		if ($cached !== null) {
+			return $cached;
+		}
+		$profiles = ['classic' => ['name' => 'Classic', 'version' => '1.0.0', 'stylesheet' => '', 'templates' => [], 'assets' => [], 'schema_version' => 1]];
+		$builtin = DIR_OPENCART . 'catalog/view/theme/';
+		$private = DIR_UPLOAD . 'theme-packages/';
 		$contract = require DIR_CONFIG . 'commerce_themes.php';
 
-		foreach (glob($root . '*/theme.json') ?: [] as $file) {
+		foreach (array_merge(glob($builtin . '*/theme.json') ?: [], glob($private . '*/theme.json') ?: []) as $file) {
 			$id = basename(dirname($file));
+			$root = dirname($file, 2) . '/';
+			if ($root === $private && (isset($profiles[$id]) || in_array($id, ['classic', 'modern'], true))) {
+				continue;
+			}
 
 			if (!preg_match('/^[a-z][a-z0-9_-]{0,47}$/D', $id) || !self::safeFile($root, $id . '/theme.json', 65536)) {
 				continue;
@@ -20,11 +29,12 @@ final class CommerceTheme {
 
 			$data = json_decode((string)file_get_contents($file), true);
 
-			if (!is_array($data) || ($data['schema_version'] ?? null) !== 1 || ($data['core_api'] ?? null) !== $contract['core_api']
+			if (!is_array($data) || !in_array($data['schema_version'] ?? null, [1, 2], true) || ($data['core_api'] ?? null) !== $contract['core_api']
 				|| ($data['id'] ?? '') !== $id || !is_string($data['version'] ?? null) || !preg_match('/^\d+\.\d+\.\d+$/D', $data['version'])
 				|| !is_string($data['name'] ?? null) || !preg_match('/^[a-zA-Z0-9 _-]{1,60}$/D', $data['name'])
+				|| ($root === $private && $data['schema_version'] !== 2)
 				|| !in_array($data['stylesheet'] ?? null, ['', 'assets/theme.css'], true) || !is_array($data['templates'] ?? null)
-				|| !array_is_list($data['templates']) || !$data['templates']) {
+				|| !array_is_list($data['templates']) || !$data['templates'] || count($data['templates']) > 1000) {
 				continue;
 			}
 
@@ -32,8 +42,8 @@ final class CommerceTheme {
 			$routes = [];
 
 			foreach ($data['templates'] as $route) {
-				if (!is_string($route) || !in_array($route, $contract['routes'], true) || in_array($route, $routes, true)
-					|| !self::safeFile($root, $id . '/templates/' . $route . '.twig', 262144)) {
+				if (!is_string($route) || !(($data['schema_version'] === 1 && in_array($route, $contract['routes'], true)) || ($data['schema_version'] === 2 && self::routeName($route))) || in_array($route, $routes, true)
+					|| !self::safeFile($root, $id . '/templates/' . $route . '.twig', 262144, $data['schema_version'] === 2)) {
 					$valid = false;
 
 					break;
@@ -42,34 +52,52 @@ final class CommerceTheme {
 				$routes[] = $route;
 			}
 
-			if (!$valid || ($data['stylesheet'] && !self::safeFile($root, $id . '/' . $data['stylesheet'], 262144))) {
+			$assets = $data['schema_version'] === 2 ? ($data['assets'] ?? []) : [];
+			if (!is_array($assets) || !array_is_list($assets) || count($assets) > 500) {
+				continue;
+			}
+			$seen = [];
+			foreach ($assets as $asset) {
+				if (!is_string($asset) || !self::packageAsset($asset) || isset($seen[$asset]) || !self::safeFile($root, $id . '/' . $asset, 262144, true)) {
+					$valid = false;
+					break;
+				}
+				$seen[$asset] = true;
+			}
+
+			if (!$valid || ($data['stylesheet'] && !self::safeFile($root, $id . '/' . $data['stylesheet'], 262144, $data['schema_version'] === 2))) {
 				continue;
 			}
 
 			$profiles[$id] = [
-				'name'       => $data['name'],
-				'version'    => $data['version'],
-				'stylesheet' => $data['stylesheet'] ? 'catalog/view/theme/' . $id . '/' . $data['stylesheet'] : '',
-				'templates'  => $routes
+				'name'           => $data['name'],
+				'version'        => $data['version'],
+				'stylesheet'     => $data['stylesheet'] && $root === $builtin ? 'catalog/view/theme/' . $id . '/' . $data['stylesheet'] : '',
+				'has_stylesheet' => (bool)$data['stylesheet'],
+				'root'           => $root,
+				'templates'      => $routes,
+				'assets'         => $assets,
+				'schema_version' => $data['schema_version']
 			];
 		}
 
-		return $profiles;
+		return $cached = $profiles;
 	}
 
 	/**
 	 * @param string $root
 	 * @param string $relative
 	 * @param int    $limit
+	 * @param bool   $allowEmpty
 	 *
 	 * @return bool
 	 */
-	private static function safeFile(string $root, string $relative, int $limit): bool {
+	private static function safeFile(string $root, string $relative, int $limit, bool $allowEmpty = false): bool {
 		$base = realpath($root);
 		$file = realpath($root . $relative);
 
 		return $base && $file === $base . DIRECTORY_SEPARATOR . $relative && is_file($file) && is_readable($file)
-			&& filesize($file) > 0 && filesize($file) <= $limit;
+			&& ($allowEmpty || filesize($file) > 0) && filesize($file) <= $limit;
 	}
 
 	public static function valid(mixed $value): bool {
@@ -85,29 +113,48 @@ final class CommerceTheme {
 	}
 
 	/**
-	 * Code participates in Twig ArrayLoader's content cache key; existing DB/OCMOD overrides win.
+	 * Validate a storefront template route without filesystem traversal.
 	 *
-	 * @param mixed  $value
 	 * @param string $route
 	 */
+	public static function routeName(string $route): bool {
+		return strlen($route) <= 165 && (bool)preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $route);
+	}
+
+	/**
+	 * v2 supports storefront code only, never raw Sass, PHP, admin or executable server files.
+	 *
+	 * @param string $path
+	 */
+	public static function packageAsset(string $path): bool {
+		return strlen($path) <= 180 && (in_array($path, ['assets/storefront.css', 'assets/storefront.js', 'assets/custom.css', 'assets/custom.js'], true)
+			|| (bool)preg_match('~^assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js)$~D', $path));
+	}
+
 	public static function template(mixed $value, string $route): string {
-		$contract = require DIR_CONFIG . 'commerce_themes.php';
+		return self::templateSource(self::selected($value), $route) ?? '';
+	}
 
-		if (!in_array($route, $contract['routes'], true)) {
-			return '';
+	public static function templateSource(string $id, string $route): ?string {
+		$profile = self::profiles()[$id] ?? null;
+		if (!$profile || !in_array($route, $profile['templates'], true)) {
+			return null;
 		}
-
-		$id = self::selected($value);
-		$profile = self::profiles()[$id];
-
-		if (!in_array($route, $profile['templates'], true)) {
-			return '';
-		}
-
-		$root = DIR_OPENCART . 'catalog/view/theme/';
+		$root = $profile['root'] ?? (DIR_OPENCART . 'catalog/view/theme/');
 		$path = $id . '/templates/' . $route . '.twig';
 
-		return self::safeFile($root, $path, 262144) ? (string)file_get_contents($root . $path) : '';
+		return self::safeFile($root, $path, 262144, ($profile['schema_version'] ?? 1) === 2) ? (string)file_get_contents($root . $path) : null;
+	}
+
+	public static function assetSource(string $id, string $asset): ?string {
+		$profile = self::profiles()[$id] ?? null;
+		if (!$profile || !(in_array($asset, $profile['assets'] ?? [], true) || ($asset === 'assets/theme.css' && !empty($profile['has_stylesheet'])))) {
+			return null;
+		}
+		$root = $profile['root'] ?? (DIR_OPENCART . 'catalog/view/theme/');
+		$path = $id . '/' . $asset;
+
+		return self::safeFile($root, $path, 262144, ($profile['schema_version'] ?? 1) === 2) ? (string)file_get_contents($root . $path) : null;
 	}
 
 	/**

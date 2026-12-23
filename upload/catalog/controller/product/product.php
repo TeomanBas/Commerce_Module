@@ -234,6 +234,13 @@ class Product extends \Opencart\System\Engine\Controller {
 			$this->document->addStyle('catalog/view/javascript/jquery/magnific/magnific-popup.css');
 
 			$data['heading_title'] = $product_info['name'];
+			$data['cm_product_schema'] = json_encode([
+				'@context'    => 'https://schema.org',
+				'@type'       => 'Product',
+				'name'        => html_entity_decode($product_info['name'], ENT_QUOTES, 'UTF-8'),
+				'model'       => $product_info['model'],
+				'description' => trim(strip_tags(html_entity_decode($product_info['description'], ENT_QUOTES, 'UTF-8')))
+			], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
 
 			$data['text_minimum'] = sprintf($this->language->get('text_minimum'), $product_info['minimum']);
 			$data['text_login'] = sprintf($this->language->get('text_login'), $this->url->link('account/login', 'language=' . $this->config->get('config_language')), $this->url->link('account/register', 'language=' . $this->config->get('config_language')));

@@ -25,7 +25,9 @@
   {% if commerce_theme_appearance.density == 'compact' %}
     <style>.product-thumb .description { padding: .5rem; } .cm-modern-home .row { --bs-gutter-y: .75rem; }</style>
   {% endif %}
-  <script src="catalog/view/javascript/common.js" type="text/javascript"></script>
+  {% for asset in cm_custom_styles %}<link rel="stylesheet" href="{{ asset }}"/>{% endfor %}
+  {% for asset in cm_custom_scripts %}<script defer src="{{ asset }}"></script>{% endfor %}
+  <script src="{{ cm_storefront_js|e('html_attr') }}" type="text/javascript"></script>
   {% if icon %}
     <link rel="icon" href="{{ icon|e('html_attr') }}">
   {% endif %}
@@ -43,6 +45,7 @@
   {% endfor %}
 </head>
 <body data-cm-theme="{{ commerce_theme_id|e('html_attr') }}">
+<a class="visually-hidden-focusable" href="#cm-main">{{ lang == 'tr' ? 'İçeriğe geç' : (lang == 'fr' ? 'Aller au contenu' : 'Skip to content') }}</a>
 <div id="container">
   <div id="alert"></div>
   <nav id="top">
@@ -59,7 +62,7 @@
             <li class="list-inline-item"><a href="{{ contact }}"><i class="fa-solid fa-phone"></i> <span class="d-none d-lg-inline">{{ telephone }}</span></a></li>
             <li class="list-inline-item">
               <div class="dropdown">
-                <span role="button" class="dropdown-toggle" data-bs-toggle="dropdown"><i class="fa-solid fa-user"></i> <span class="d-none d-lg-inline">{{ text_account }}</span> <i class="fa-solid fa-caret-down"></i></span>
+                <button type="button" aria-label="{{ text_account|e('html_attr') }}" class="btn btn-link dropdown-toggle" data-bs-toggle="dropdown"><i class="fa-solid fa-user"></i> <span class="d-none d-lg-inline">{{ text_account }}</span> <i class="fa-solid fa-caret-down"></i></button>
                 <ul class="dropdown-menu dropdown-menu-right">
                   {% if not logged %}
                     <li><a href="{{ register }}" class="dropdown-item">{{ text_register }}</a></li>
@@ -99,5 +102,5 @@
       </div>
     </div>
   </header>
-  <main>
+  <main id="cm-main" tabindex="-1">
     {{ menu }}
