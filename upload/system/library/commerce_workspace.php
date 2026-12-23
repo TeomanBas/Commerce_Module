@@ -119,6 +119,11 @@ final class CommerceWorkspace {
 		];
 	}
 
+	/**
+	 * @param array<string, mixed>|null $record
+	 *
+	 * @return array<array-key, mixed>
+	 */
 	private function history(?array $record): array {
 		if (is_array($record['history'] ?? null)) {
 			return $record['history'];
