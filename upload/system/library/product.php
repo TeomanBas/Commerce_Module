@@ -62,4 +62,34 @@ final class Product {
 
 		return rtrim($base, '/') . '/' . $path;
 	}
+
+	/** Return a relative catalog raster path only when the original file is safe to serve. */
+	public static function adminLogoPath(mixed $value): ?string {
+		if (!is_string($value) || strlen($value) > 240) {
+			return null;
+		}
+		$path = html_entity_decode($value, ENT_QUOTES, 'UTF-8');
+		if (!preg_match('~^catalog/(?:[a-zA-Z0-9_ -]+/)*[a-zA-Z0-9_. -]+\.(?:png|jpe?g|webp|gif)$~iD', $path)) {
+			return null;
+		}
+		$root = realpath(DIR_IMAGE);
+		$file = realpath(DIR_IMAGE . $path);
+		if (!$root || $file !== $root . DIRECTORY_SEPARATOR . $path || !is_file($file) || filesize($file) > 5242880) {
+			return null;
+		}
+		$info = @getimagesize($file);
+		$allowed = ['png' => IMAGETYPE_PNG, 'jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG, 'webp' => IMAGETYPE_WEBP, 'gif' => IMAGETYPE_GIF];
+		$extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+		if (!$info || ($info[2] ?? null) !== $allowed[$extension] || $info[0] > 4096 || $info[1] > 4096) {
+			return null;
+		}
+		return $path;
+	}
+
+	public static function adminLogo(mixed $value, string $base): string {
+		$path = self::adminLogoPath($value);
+		return $path === null ? (self::asset('logo', $base) ?: self::asset('logo_compact', $base))
+			: rtrim($base, '/') . '/image/' . implode('/', array_map('rawurlencode', explode('/', $path)));
+	}
 }
+

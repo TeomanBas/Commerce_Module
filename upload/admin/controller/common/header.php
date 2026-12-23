@@ -37,7 +37,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		// Product identity is distinct from configurable store branding.
 		$data['product_name'] = \Opencart\System\Library\Product::name();
 		$data['product_logo'] = \Opencart\System\Library\Product::asset('logo', HTTP_CATALOG);
-		$data['product_logo_compact'] = \Opencart\System\Library\Product::asset('logo_compact', HTTP_CATALOG);
+		$data['admin_logo'] = \Opencart\System\Library\Product::adminLogo($this->config->get('config_admin_logo'), HTTP_CATALOG);
 		$data['icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_CATALOG);
 
 		$this->load->language('common/header');
@@ -54,27 +54,32 @@ class Header extends \Opencart\System\Engine\Controller {
 
 			$data['language'] = $this->load->controller('common/language');
 
-			// Notifications
-			$filter_data = [
-				'start' => 0,
-				'limit' => 5
-			];
-
-			$data['notifications'] = [];
-
-			$this->load->model('tool/notification');
-
-			$results = $this->model_tool_notification->getNotifications($filter_data);
-
-			foreach ($results as $result) {
-				$data['notifications'][] = [
-					'title' => $result['title'],
-					'href'  => $this->url->link('tool/notification.info', 'user_token=' . $this->session->data['user_token'] . '&notification_id=' . $result['notification_id'])
+			$data['notification_allowed'] = $this->user->hasActionPermission('tool/notification', 'GET')
+				&& $this->user->hasActionPermission('tool/notification.info', 'GET');
+			if ($data['notification_allowed']) {
+				// Notifications
+				$filter_data = [
+					'start' => 0,
+					'limit' => 5
 				];
-			}
 
-			$data['notification_all'] = $this->url->link('tool/notification', 'user_token=' . $this->session->data['user_token']);
-			$data['notification_total'] = $this->model_tool_notification->getTotalNotifications(['filter_status' => 0]);
+				$data['notifications'] = [];
+
+				$this->load->model('tool/notification');
+
+				$results = $this->model_tool_notification->getNotifications($filter_data);
+
+				foreach ($results as $result) {
+					$data['notifications'][] = [
+						'title' => $result['title'],
+						'href'  => $this->url->link('tool/notification.info', 'user_token=' . $this->session->data['user_token'] . '&notification_id=' . $result['notification_id'])
+					];
+				}
+
+				$data['notification_all'] = $this->url->link('tool/notification', 'user_token=' . $this->session->data['user_token']);
+				$data['notification_total'] = $this->model_tool_notification->getTotalNotifications(['filter_status' => 0]);
+
+			}
 
 			$data['profile'] = $this->url->link('user/profile', 'user_token=' . $this->session->data['user_token']);
 
@@ -118,3 +123,4 @@ class Header extends \Opencart\System\Engine\Controller {
 		return $this->load->view('common/header', $data);
 	}
 }
+

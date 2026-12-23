@@ -708,7 +708,7 @@ def check_commerce_cart(client, user_token):
         return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
 
     page = client.request(admin("catalog/product.form", product_id=43))
-    require("cm-brand-name" in page and "product-logo-compact.png" in page
+    require("cm-brand-name" not in page and "product-logo.png" in page and 'id="stats"' not in page
             and page.index('id="button-menu"') < page.index('class="navbar-brand product-brand'),
             "Responsive brand or menu order missing.")
     require("input-price-currency" in page and "input-tax-class" in page
@@ -717,7 +717,7 @@ def check_commerce_cart(client, user_token):
     require("menu-commerce-finance" not in page and "localisation/currency" in unescape(page)
             and "localisation/tax_class" in unescape(page), "Original localization menus missing.")
     role = client.request(admin("user/user_permission.form"))
-    require("input-cm-role" in role, "Role templates missing.")
+    require("input-cm-role" in role and "input-cm-actions" in role, "Role templates/action policy missing.")
     denied = json.loads(client.request(admin("user/user_permission.save"), {
         "name": "CI invalid role",
         "permission[access][]": "catalog/product",
@@ -1222,3 +1222,4 @@ if __name__ == "__main__":
         message = str(error) if isinstance(error, Failure) else type(error).__name__
         print(f"Smoke test failed: {message}", file=sys.stderr)
         sys.exit(1)
+
