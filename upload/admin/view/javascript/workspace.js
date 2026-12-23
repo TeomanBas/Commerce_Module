@@ -88,11 +88,13 @@
  const labels=({tr:['Menüyü daralt','Menüyü genişlet','Gece moduna geç','Gündüz moduna geç'],fr:['Réduire le menu','Développer le menu','Mode sombre','Mode clair']})[root.lang.slice(0,2)]||['Collapse menu','Expand menu','Switch to dark mode','Switch to light mode'];
  function buttonLabel(button,label){button.title=label;button.setAttribute('aria-label',label);}
  function setMode(dark){
+   root.classList.add('cm-mode-switch');
    root.dataset.cmMode=dark?'dark':'light';root.dataset.bsTheme=root.dataset.cmMode;
    buttonLabel(mode,dark?labels[3]:labels[2]);mode.querySelector('i').className=dark?'fa-regular fa-sun':'fa-regular fa-moon';
    mode.setAttribute('aria-pressed',String(dark));
    try{localStorage.setItem('cm-admin-mode',root.dataset.cmMode);}catch{}
    document.dispatchEvent(new Event('cm-mode'));
+   requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('cm-mode-switch')));
  }
  mode.addEventListener('click',()=>setMode(root.dataset.cmMode!=='dark'));
  setMode(root.dataset.cmMode==='dark');

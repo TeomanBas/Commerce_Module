@@ -71,3 +71,5 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - `admin/view/stylesheet/workspace.css`, `admin/view/template/common/{header,language}.twig`, `admin/view/javascript/workspace.js`: yönetim kabuğunda semantik gündüz/gece renkleri, marka/profil boyutu ve etkileşim durumları, ortak Bootstrap bileşenleri ve mobil yerleşim; mağaza görünümü ile ticaret iş mantığı değişmez.
 - `scripts/ci/admin_ui.py`, `check-studio.py` ve Commerce CI: gerçek test kurulumunda salt okunur menü/form/sekme, kontrast ve taşma regresyon taraması.
 - Geri alma: bu görünüm commit'ini geri çevir; veri şeması ve kayıtlı temalar değişmez.
+
+- Yönetim navigasyonu aktif gerçek rotayı izler; doğrudan giriş, yenileme ve form rotalarında önceki oturum menüsü gösterilmez. Mod/geçiş sırasında çizim atomiktir; dashboard harita ve satış grafiği semantik renkler ve kullanılabilir genişlikle uyumlu çizilir. Yerleşik grafik Twig kaynakları dışında vendor JavaScript dosyaları değiştirilmez.

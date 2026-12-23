@@ -73,7 +73,7 @@ html,body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sa
 .cm-icon-button:is(:hover,:focus-visible,:active),#header #button-menu:is(:hover,:focus-visible,:active){
  background:var(--hover);border-color:var(--line);color:var(--ink)
 }
-#column-left{width:var(--cm-shell);height:calc(100dvh - var(--cm-header));position:fixed;top:var(--cm-header);left:0;padding-top:12px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:var(--surface);color:var(--ink);border-right:1px solid var(--line);z-index:995;transition:width .18s,left .18s}
+#column-left{width:var(--cm-shell);height:calc(100dvh - var(--cm-header));position:fixed;top:var(--cm-header);left:0;padding-top:12px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;background:var(--surface);color:var(--ink);border-right:1px solid var(--line);z-index:995;transition:width .18s}
 #column-left #navigation{background:transparent;color:var(--muted);padding:9px 17px;font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase}
 #navigation>span{display:none}
 #column-left #menu>li{border:0;margin:2px 9px}
@@ -218,6 +218,8 @@ div.required .col-form-label:not(span)::before,div.required .form-label::before,
 .tooltip{--bs-tooltip-bg:#263448;--bs-tooltip-color:#fff}
 #content .row>*{min-width:0}
 #content .table-responsive{max-width:100%;overflow-x:auto}
+#product .table :is(th,td):nth-child(3){min-width:140px}
+#product .table :is(th,td):nth-child(4){min-width:85px}
 #content .page-header .float-end{display:flex;flex-wrap:wrap;gap:5px;max-width:100%}
 #content .input-group>.form-control,#content .input-group>.form-select{min-width:0}
 #content :is(.card,.tab-content,.card-body,.row,.table-responsive){min-width:0}
@@ -231,7 +233,19 @@ div.required .col-form-label:not(span)::before,div.required .form-label::before,
 [data-cm-mode=dark] :is(.cke_dialog_ui_input_text,.cke_dialog_ui_input_textarea,.cke_dialog_ui_input_select){background:var(--surface);color:var(--ink);border-color:var(--line)}
 [data-cm-mode=dark] :is(.ui-widget,.ui-widget-content,.ui-widget-header,.ui-state-default,.ui-datepicker,.bootstrap-datetimepicker-widget){background:var(--surface);color:var(--ink);border-color:var(--line)}
 [data-cm-mode=dark] :is(.ui-state-hover,.ui-state-active,.ui-state-highlight){background:var(--selected);color:var(--ink);border-color:var(--line)}
-[data-cm-mode=dark] :is(.flot-tick-label,.jqvmap-label){color:var(--ink)}
+#chart-sale,#vmap{max-width:100%;overflow:hidden}
+#chart-sale .flot-tick-label{color:var(--muted)}
+#chart-sale .legend table{color:var(--ink)}
+#vmap .jqvmap-region{stroke:var(--surface)}
+.jqvmap-label{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+#content .tile .tile-body h2{font-size:clamp(24px,3vw,42px)}
+#content .cm-tools{padding:12px 14px;margin-bottom:0}
+#content .cm-tools:has(+ #product){border-bottom:1px solid var(--line)}
+#content .cm-tools .btn{font-size:13px}
+#footer{height:auto;min-height:64px;padding:20px 12px;text-align:center}
+#column-left #menu a[aria-current=page]{font-weight:650;background:var(--selected);color:var(--ink)}
+#column-left #menu>li.active>a:not([aria-current=page]){background:var(--hover);color:var(--ink)}
+
 .cm-menu-backdrop{position:fixed;inset:var(--cm-header) 0 0;background:#11182780;border:0;z-index:990}
 .cm-menu-backdrop[hidden]{display:none}
 @media(min-width:992px){
@@ -255,7 +269,7 @@ div.required .col-form-label:not(span)::before,div.required .form-label::before,
  #header #nav-profile img{width:25px;height:25px}
  #column-left{width:min(270px,85vw);left:-285px}
  #column-left.active{left:0;box-shadow:8px 0 40px #0002}
- #column-left + #content,#column-left + #content + #footer,#column-left.active + #content,#column-left.active + #content + #footer{margin-left:0;left:0}
+ #column-left + #content,#column-left + #content + #footer,#column-left.active + #content,#column-left.active + #content + #footer{margin-left:0;left:0;transition:none}
  #alert{width:min(90vw,400px);margin-left:0;left:50%;transform:translateX(-50%)}
 }
 @media(max-width:575px){
@@ -268,6 +282,7 @@ div.required .col-form-label:not(span)::before,div.required .form-label::before,
  #content .table-responsive{max-width:100%;overflow:auto}
  #content .nav-tabs .nav-link{padding:8px 10px}
 }
+html.cm-mode-switch *,html.cm-mode-switch *::before,html.cm-mode-switch *::after{transition:none!important;animation-duration:0s!important}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
 /* File editor */
 .cm-eyebrow{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:5px}

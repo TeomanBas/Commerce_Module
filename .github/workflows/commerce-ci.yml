@@ -45,6 +45,7 @@ jobs:
           python3 scripts/ci/check-platform-operations.py
           python3 scripts/ci/check-theme-package.py
           python3 scripts/hub/test_hub.py
+          node --check upload/admin/view/javascript/common.js
           node --check upload/admin/view/javascript/workspace.js
           node --check upload/admin/view/javascript/workspace-mode.js
           node --check upload/admin/view/javascript/theme-workspace.js
