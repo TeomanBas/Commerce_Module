@@ -59,6 +59,8 @@ final class CommerceShipping {
 	 *
 	 * @param mixed $raw
 	 * @param mixed $weight
+	 *
+	 * @return array{covered: bool, limit: float|null, cost: float|null}|null
 	 */
 	public static function preview(mixed $raw, mixed $weight): ?array {
 		if (!is_string($raw) || (!is_string($weight) && !is_int($weight) && !is_float($weight))

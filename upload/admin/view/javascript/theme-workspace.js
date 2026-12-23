@@ -10,7 +10,11 @@
   const $ = id => root.querySelector('#cm-'+id);
   const search = $('file-search'), tree = $('file-tree'), textarea = $('source');
   const save = $('save'), undo = $('undo'), restore = $('restore'), status = $('studio-status');
-  const canEdit = root.dataset.modify === '1';
+  const canEdit = root.dataset.modify === '1' && !!root.dataset.draftEndpoint;
+  const canPublish = root.dataset.canPublish === '1';
+  const publishDraft = $('publish-draft'), discardDraft = $('discard-draft');
+  const draftText = {tr:['Taslağı kaydet','Yayınla','Taslağı sil','Taslak — yayında değil','Yayındaki dosya değişmiş; taslağı silip tekrar başlayın.','Bu dosyayı yayına al?','Yayınlanmamış taslak silinsin mi?','Taslak düzenlemeleri canlı mağazayı değiştirmez. Yayınlama tek dosya için doğrulama ve çakışma kontrolü yapar.'],en:['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Drafts do not change the live store. Publishing validates and checks conflicts for one file.'],fr:['Enregistrer le brouillon','Publier','Supprimer le brouillon','Brouillon non publié','Le fichier publié a changé ; abandonnez le brouillon.','Publier ce fichier ?','Supprimer le brouillon non publié ?','Le brouillon ne modifie pas la boutique. La publication vérifie chaque fichier.']}[root.dataset.locale] || ['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Publishing validates one file.'];
+  publishDraft.textContent=draftText[1]; discardDraft.textContent=draftText[2];
   const selected = root.dataset.active;
   const publicNote = {tr:'Herkese açık tema verisi; parola, anahtar veya kişisel veri eklemeyin. Twig: cm_theme_config / cm_theme_data.',en:'Public theme data; do not enter passwords, keys or personal data. Twig: cm_theme_config / cm_theme_data.',fr:'Données publiques du thème ; aucun mot de passe, clé ou donnée personnelle. Twig : cm_theme_config / cm_theme_data.'}[root.dataset.locale] || 'Public theme data; no secrets.';
   let current = null, files = {}, busy = false, dirty = false, editor;
@@ -18,8 +22,8 @@
   const newForm = $('new-file'), newPath = $('new-path');
   $('file-title').textContent = t[0]; search.placeholder = t[1]; search.setAttribute('aria-label', t[1]);
   $('add-partial').title = t[2]; $('add-partial').setAttribute('aria-label', t[2]);
-  $('file-path').textContent = t[3]; save.querySelector('span').textContent = t[4];
-  undo.textContent = t[5]; restore.textContent = t[6]; $('studio-note').textContent = t[19];
+  $('file-path').textContent = t[3]; save.querySelector('span').textContent = draftText[0];
+  undo.textContent = t[5]; restore.textContent = t[6]; $('studio-note').textContent = draftText[7];
   $('new-label').textContent=extra[0]; $('new-create').textContent=extra[1]; $('new-cancel').textContent=extra[2]; $('blank').textContent=extra[3];
   textarea.setAttribute('aria-label', t[0]+' — source');
   if (window.CodeMirror) {
@@ -33,8 +37,10 @@
     $('profile-state').textContent = t[7];
     $('profile-state').classList.toggle('is-live',true);
     save.disabled = busy || !current || (!dirty && current.exists) || !canEdit;
-    undo.disabled = busy || !current?.previous || !canEdit || dirty;
-    restore.disabled = busy || !current?.modified || !canEdit || dirty;
+    undo.disabled = busy || !current?.previous || !canPublish || dirty || current?.draft_exists;
+    restore.disabled = busy || !current?.modified || !canPublish || dirty || current?.draft_exists;
+    publishDraft.disabled = busy || !canPublish || !current?.draft_exists || dirty || current?.conflict;
+    discardDraft.disabled = busy || !canEdit || !current?.draft_exists || dirty;
     $('blank').disabled = busy || !current || !canEdit || !value();
     restore.textContent = current?.modified && current.created ? extra[7] : t[6];
     undo.textContent = t[5]+(current?.history ? ' ('+current.history+')' : '');
@@ -42,7 +48,7 @@
     if (editor) editor.setOption('readOnly',busy || !current || !canEdit);
     else textarea.readOnly = busy || !current || !canEdit;
     root.classList.toggle('cm-busy',busy);
-    $('source-info').textContent = current ? [current.exists ? (current.modified?t[13]:t[14]) : extra[6], !canEdit?t[15]:dirty?t[20]:'', current.path.endsWith('.scss')?t[21]:current.path.endsWith('.json')?publicNote:''].filter(Boolean).join(' · ') : t[3];
+    $('source-info').textContent = current ? [current.conflict ? draftText[4] : current.draft_exists ? draftText[3] : current.exists ? (current.modified?t[13]:t[14]) : extra[6], !canEdit?t[15]:dirty?t[20]:'', current.path.endsWith('.scss')?t[21]:current.path.endsWith('.json')?publicNote:''].filter(Boolean).join(' · ') : t[3];
   }
   function changed(){dirty=!!current && value()!==current.source;ui();}
   function say(message,error=false){status.textContent=message;status.classList.toggle('cm-error',error);}
@@ -72,8 +78,8 @@
       button.addEventListener('click',()=>open(path));parent.append(button);
     }
   }
-  async function request(path='',body){
-    const url=new URL(root.dataset.endpoint.replace(/&amp;/g,'&'),document.baseURI);
+  async function request(path='',body,endpoint=root.dataset.draftEndpoint || root.dataset.endpoint){
+    const url=new URL(endpoint.replace(/&amp;/g,'&'),document.baseURI);
     url.searchParams.set('profile',selected);if(path)url.searchParams.set('path',path);
     const response=await fetch(url,{method:body?'POST':'GET',body:body?new URLSearchParams(body):undefined,credentials:'same-origin',cache:'no-store'});
     const result=await response.json();
@@ -82,7 +88,7 @@
   }
   function setFile(file){
     current=file;dirty=false;
-    if(file.exists)files[file.path]=file.modified; else delete files[file.path];
+    if(file.exists)files[file.path]=file.modified || file.draft_exists; else delete files[file.path];
     const parts=file.path.split('/');parts.pop();let dir='';for(const part of parts){dir+=(dir?'/':'')+part;expanded.add(dir);}
     $('file-path').textContent=file.path;
     if(editor){editor.setOption('mode',file.path.endsWith('.twig')?'twig':file.path.endsWith('.json')?{name:'javascript',json:true}:file.path.endsWith('.js')?'javascript':file.path.endsWith('.scss')?'text/x-scss':'css');editor.setValue(file.source);editor.clearHistory();}
@@ -105,14 +111,24 @@
   }
   function encode(source){const bytes=new TextEncoder().encode(source);let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str);}
   async function publish(action){
-    if(busy||!canEdit||!current|| (action==='save'&&!dirty&&current.exists))return;
+    if(busy||!current||(action==='save'?!canEdit:!canPublish)|| (action==='save'&&!dirty&&current.exists))return;
     if(action!=='save'&&!confirm(action==='restore'?t[17]:t[18]))return;
     busy=true;say(t[10]);ui();
-    try{const file=(await request(current.path,{source64:encode(value()),revision:current.revision,action})).file;setFile(file);if(!file.exists){current=null;dirty=false; $('file-path').textContent=t[3]; if(editor)editor.setValue('');else textarea.value='';renderTree();}say(t[11]);}
+    try{const body=action==='save'?{source64:encode(value()),draft_revision:current.draft_revision || '',live_revision:current.live_revision || current.revision,action}:{source64:encode(value()),revision:current.revision,action};
+      const file=(await request(current.path,body,action==='save'?root.dataset.draftEndpoint:root.dataset.endpoint)).file;setFile(file);if(!file.exists){current=null;dirty=false; $('file-path').textContent=t[3]; if(editor)editor.setValue('');else textarea.value='';renderTree();}say(t[11]);}
     catch(e){say(e.message,true);}finally{busy=false;ui();}
   }
   search.addEventListener('input',renderTree);
   save.onclick=()=>publish('save');undo.onclick=()=>publish('undo');restore.onclick=()=>publish('restore');
+  async function draftAction(discard){
+    if(busy||!current?.draft_exists||dirty||!(discard?canEdit:canPublish)||(!discard&&current.conflict)||!confirm(draftText[discard?6:5]))return;
+    busy=true;say(t[10]);ui();
+    try{
+      const file=(await request(current.path,{action:discard?'discard':'publish',draft_revision:current.draft_revision},discard?root.dataset.draftEndpoint:root.dataset.publishEndpoint)).file;
+      setFile(file);say(t[11]);
+    }catch(error){say(error.message,true);}finally{busy=false;ui();}
+  }
+  publishDraft.onclick=()=>draftAction(false);discardDraft.onclick=()=>draftAction(true);
   $('add-partial').onclick=()=>{newForm.hidden=false;newPath.focus();};
   $('new-cancel').onclick=()=>{newForm.hidden=true;};
   newForm.addEventListener('submit', event=>{

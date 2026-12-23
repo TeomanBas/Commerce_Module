@@ -21,7 +21,9 @@ final class CommerceAccess {
 	 * Return null on any invalid entry; never silently grant a broader policy.
 	 *
 	 * @param mixed $source
-	 * @param array $access
+	 * @param array<array-key, mixed> $access
+	 *
+	 * @return list<string>|null
 	 */
 	public static function parse(mixed $source, array $access): ?array {
 		if (!is_string($source) || strlen($source) > 100000) {
@@ -49,6 +51,11 @@ final class CommerceAccess {
 		return $keys;
 	}
 
+	/**
+	 * @param array<string, mixed> $permissions
+	 * @param string               $route
+	 * @param string               $method
+	 */
 	public static function allows(array $permissions, string $route, string $method): bool {
 		$key = self::key($route, $method);
 		if ($key === null || !is_array($permissions['access'] ?? null)

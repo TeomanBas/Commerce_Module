@@ -5,6 +5,11 @@ namespace Opencart\System\Library;
 final class CommerceThemeData {
 	public const FILES = ['config.json', 'data.json'];
 
+	/**
+	 * @param string $source
+	 *
+	 * @return array<string, mixed>
+	 */
 	public static function decode(string $source): array {
 		if (strlen($source) > 65536) {
 			throw new \InvalidArgumentException('Theme JSON is too large.');

@@ -403,6 +403,21 @@ def check_theme_workspace(client, user_token):
     path = "templates/common/home.twig"
     original = read(path)
     require("{{ header }}" in original["source"], "Native Twig missing.")
+    def draft_request(file_path, form=None, route="design/theme.draft"):
+        return json.loads(client.request(url(file_path, route=route), form=form))
+    snapshot = draft_request(path)["file"]
+    draft_saved = draft_request(path, {"action":"save", "source64":base64.b64encode((original["source"] + "\n<!-- cm-draft-smoke -->").encode()).decode(),
+                                      "draft_revision":snapshot["draft_revision"], "live_revision":snapshot["live_revision"]})["file"]
+    require(draft_saved["draft_exists"] and "cm-draft-smoke" not in storefront.request("/"), "Draft leaked into published page.")
+    require(draft_request(path, {"action":"save","source64":"", "draft_revision":"", "live_revision":snapshot["live_revision"]}).get("error"), "Stale draft write accepted.")
+    published = draft_request(path, {"draft_revision":draft_saved["draft_revision"]}, "design/theme.publish")
+    require(published.get("file") and not published["file"]["draft_exists"] and "cm-draft-smoke" in storefront.request("/"), "Explicit draft publish failed.")
+    require(write(path, read(path), "", "restore").get("file"), "Published draft restoration failed.")
+    snapshot = draft_request(path)["file"]
+    invalid_draft = draft_request(path, {"action":"save","source64":base64.b64encode(b"{% if broken %}").decode(), "draft_revision":snapshot["draft_revision"], "live_revision":snapshot["live_revision"]})["file"]
+    require(draft_request(path, {"draft_revision":invalid_draft["draft_revision"]}, "design/theme.publish").get("error"), "Invalid draft published.")
+    require(draft_request(path, {"action":"discard", "draft_revision":invalid_draft["draft_revision"]}).get("file"), "Discard draft failed.")
+    original = read(path)
     updated = write(path, original, original["source"] + "\n<!-- cm-workspace-smoke -->\n")
     require(updated.get("file", {}).get("modified"), "Could not publish workspace Twig.")
     require("cm-workspace-smoke" in storefront.request("/"), "Twig edit was not rendered.")

@@ -89,3 +89,5 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 
 - Native extension.json isteğe bağlı permissions listesi kendi eklenti controller dosyalarına scope edilir; metadata hiçbir gruba otomatik izin vermez. Diğer lifecycle ve migration sınırları değişmedi. BUILTIN_EXTENSION_INVENTORY.md geçiş kontrol listesi, otomatik toplu namespace taşıması değildir.
 - Weight shipping admin: kaydetmeden salt okunur tarife hesaplama ve POST save/preview denetimi. Preview vergisiz referans para biriminde, mağaza ağırlık birimindeki ücretlendirilebilir ağırlıkla çalışır; sağlayıcı API veya takip sistemi değildir.
+
+- Private theme-drafts kaynakları, dosya bazlı draft_revision ve live base revision ile saklanır; draft endpoint ve publish ayrı HTTP action izinleridir. Yayın sırasında mevcut workspace save doğrulama/lock/revision koruması kullanılır. Storefront preview ve multi-file atomic publish henüz yok.

@@ -438,6 +438,8 @@ final class CommerceWorkspace {
 
 	/**
 	 * @param array<string, mixed> $data
+	 *
+	 * @return array<string, mixed>
 	 */
 	public function withPublicData(array $data): array {
 		foreach (['config.json' => 'cm_theme_config', 'data.json' => 'cm_theme_data'] as $file => $key) {

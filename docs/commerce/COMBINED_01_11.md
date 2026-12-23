@@ -8,7 +8,7 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 | 02 Admin | Bağımsız değiştirilebilir logo, harita ve sidebar istatistiği çıkarıldı | Canlı görünüm ve rol regresyonu, ek panel kullanım kolaylığı |
 | 03 Config/data | Tema public config.json/data.json, sınırlı site context | Merkezi mağaza ayarlarının tam tipli envanteri, import/export, secrets yönetimi ve migration |
 | 04 Theme package | V2 ZIP upload + public JSON ve paket/override snapshot export | Tam medya/SCSS kaynak round-trip, bağımlılıklar, tüm yerleşik fallback dosya ağacı ve sınırlar |
-| 05 Draft | Mevcut canlı kayıt ve geçmiş devam eder | İzole draft, doğrulanmış preview, atomik publish, geri dönüş |
+| 05 Draft | İzole per-file draft, ayrı GET/POST ve publish izinleri, optimistic conflict ve doğrulanan tek dosya yayını | Gerçek storefront preview, tüm tema atomik publish, draft backup/migration |
 | 06 Lifecycle | Mevcut dosya restore/undo | Tema upgrade/delete, aktif tema koruması, media/SCSS hiyerarşisi |
 | 07 Storefront | Önceki Modern/Classic ve demo mevcut | Orijinal profesyonel storefront, tamamen yeni örnek veri |
 | 08 Extensions | Native manifest v1 isteğe bağlı namespaced HTTP action beyanı doğrulanır; otomatik yetki vermez | Bağımsız SDK, event/permissions/lifecycle/compatibility ve güvenli migrations |
@@ -35,3 +35,5 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 ## Test
 - PHP ve Docker yerel yürütücüde yok. Python statik derleme, Node sözdizimi ve imzalı ZIP fixture'ları yerel çalıştırılır; gerçek PHP ve Docker GitHub Actions'ta doğrulanır.
 - Geliştirme sırasında CI sonuçları yalnız ilgili commit için geçerlidir. PR son SHA tüm zorunlu işler başarılı olmadan ve açık kabul maddeleri kapanmadan hazır değildir.
+
+- Taslak kayıtları ayrı private theme-drafts dizininde tutulur. Yayınlanana kadar runtime ve ZIP dışa aktarımı yalnız live kaynakları okur. Doğrulama tek dosya yayını sırasında gerçekleşir; bütün temayı bir işlemde yayınlama, mağaza preview ve taşınabilir yedek henüz açık.

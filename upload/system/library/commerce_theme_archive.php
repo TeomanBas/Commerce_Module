@@ -70,9 +70,11 @@ final class CommerceThemeArchive {
 					}
 				}
 			} finally {
-				if (!$zip->close()) {
-					throw new \RuntimeException('Theme export failed.');
-				}
+				$closed = $zip->close();
+			}
+
+			if (!$closed) {
+				throw new \RuntimeException('Theme export failed.');
 			}
 
 			clearstatcache(true, $temp);

@@ -60,3 +60,4 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Kalan hedefler ve kabul sınırları: docs/commerce/COMBINED_01_11.md.
 - Native SDK isteğe bağlı eklentiye ait işlem izinleri metadata doğrulaması; mevcut yerleşik eklenti envanteri.
 - Ağırlık/desi tarifesi için kaydetmeden önizleme ve negatif doğrulama testleri.
+- Tema editor per-file draft, açık yayınlama, discard ve stale revision kontrolü; henüz tüm tema preview ve çok dosyalı atomik publish yok.
