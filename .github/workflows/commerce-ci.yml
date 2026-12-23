@@ -46,6 +46,9 @@ jobs:
           python3 scripts/ci/check-theme-package.py
           python3 scripts/hub/test_hub.py
           node --check upload/admin/view/javascript/workspace.js
+          node --check upload/admin/view/javascript/workspace-mode.js
+          node --check upload/admin/view/javascript/theme-workspace.js
+          python3 -m py_compile scripts/ci/check-studio.py
           node --check upload/admin/view/javascript/layout-editor.js
           bash -n scripts/ci/check-platform-db.sh
           php scripts/ci/check-locales.php tr-tr --complete

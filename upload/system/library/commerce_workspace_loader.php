@@ -3,8 +3,7 @@ namespace Opencart\System\Library;
 
 /** Includes and inheritance resolve only through the workspace's approved source names. */
 final class CommerceWorkspaceLoader implements \Twig\Loader\LoaderInterface {
-	public function __construct(private CommerceWorkspace $workspace, private string $path, private string $source) {
-	}
+	public function __construct(private CommerceWorkspace $workspace, private string $path, private string $source) {}
 
 	private function resolve(string $name): ?string {
 		if (!str_starts_with($name, 'templates/')) {

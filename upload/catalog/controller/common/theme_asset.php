@@ -13,12 +13,12 @@ class ThemeAsset extends \Opencart\System\Engine\Controller {
 		if ($source === null) {
 			$this->response->addHeader('HTTP/1.1 404 Not Found');
 			$this->response->addHeader('Content-Type: text/plain; charset=utf-8');
-			$this->response->setOutput('');
+			$this->response->setOutput('Theme asset not found.');
 
 			return;
 		}
 
 		$this->response->addHeader(str_ends_with((string)$asset, '.js') ? 'Content-Type: application/javascript; charset=utf-8' : 'Content-Type: text/css; charset=utf-8');
-		$this->response->setOutput($source);
+		$this->response->setOutput($source !== '' ? $source : '/* Empty theme asset */');
 	}
 }

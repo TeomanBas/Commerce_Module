@@ -32,7 +32,7 @@ final class CommerceWorkspace {
 			$file = match ($path) {
 				'assets/storefront.css' => self::native(DIR_OPENCART . 'catalog/view/stylesheet', 'stylesheet.css'),
 				'assets/theme.css'      => self::native(DIR_OPENCART . 'catalog/view/theme/' . $this->profile, 'assets/theme.css'),
-				default                => null
+				default                 => null
 			};
 
 			return $file ? (string)file_get_contents($file) : '';
@@ -69,7 +69,9 @@ final class CommerceWorkspace {
 		return $this->directory() . hash('sha256', $path) . '.json';
 	}
 
-	/** @return array<string, mixed>|null */
+	/**
+	 * @return array<string, mixed>|null
+	 */
 	private function record(string $path): ?array {
 		$file = $this->filename($path);
 
@@ -82,7 +84,9 @@ final class CommerceWorkspace {
 		return is_array($data) && ($data['path'] ?? null) === $path ? $data : null;
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 */
 	public function read(string $path): array {
 		$base = $this->base($path);
 
@@ -103,7 +107,9 @@ final class CommerceWorkspace {
 		];
 	}
 
-	/** @return array<string, mixed> */
+	/**
+	 * @return array<string, mixed>
+	 */
 	public function save(string $path, string $source, string $revision, string $action = 'save'): array {
 		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || !in_array($action, ['save', 'restore', 'undo'], true)) {
 			throw new \InvalidArgumentException('Invalid theme source.');
@@ -154,7 +160,7 @@ final class CommerceWorkspace {
 				}
 
 				$compiler = new \ScssPhp\ScssPhp\Compiler();
-				$compiler->setImportPaths([static function (string $path): ?string {
+				$compiler->setImportPaths([static function(string $path): ?string {
 					throw new \InvalidArgumentException('Sass file imports are disabled.');
 				}]);
 				$compiled = $compiler->compileString($next)->getCss();
@@ -190,7 +196,9 @@ final class CommerceWorkspace {
 		}
 	}
 
-	/** @return array<string, bool> */
+	/**
+	 * @return array<string, bool>
+	 */
 	public function files(): array {
 		$files = array_fill_keys(self::ASSETS, false);
 		$roots = ['templates/' => DIR_OPENCART . 'catalog/view/template'];
@@ -231,7 +239,9 @@ final class CommerceWorkspace {
 		return $files;
 	}
 
-	/** @return list<string> */
+	/**
+	 * @return list<string>
+	 */
 	public function assets(): array {
 		$assets = self::ASSETS;
 
@@ -278,7 +288,9 @@ final class CommerceWorkspace {
 		$policy = new \Twig\Sandbox\SecurityPolicy(
 			['if', 'for', 'set', 'block', 'extends', 'include', 'macro', 'import', 'from', 'apply', 'with', 'autoescape', 'filter'],
 			['escape', 'e', 'raw', 'default', 'length', 'join', 'split', 'replace', 'lower', 'upper', 'title', 'capitalize', 'trim', 'slice', 'first', 'last', 'keys', 'merge', 'reverse', 'date', 'date_modify', 'number_format', 'format', 'round', 'abs', 'nl2br', 'striptags', 'url_encode', 'json_encode', 'batch', 'column', 'spaceless'],
-			[], [], ['range', 'cycle', 'min', 'max', 'include', 'date']
+			[],
+			[],
+			['range', 'cycle', 'min', 'max', 'include', 'date']
 		);
 		// No access to object methods/properties, PHP callbacks or arbitrary filesystem loaders.
 		$twig->addExtension(new \Twig\Extension\SandboxExtension($policy, true));
@@ -286,7 +298,9 @@ final class CommerceWorkspace {
 		return $twig;
 	}
 
-	/** @param array<string, mixed> $data */
+	/**
+	 * @param array<string, mixed> $data
+	 */
 	public function render(string $path, array $data): string {
 		$source = $this->source($path);
 

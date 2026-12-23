@@ -70,6 +70,68 @@ with subprocess.Popen(["chromedriver", "--port=9515", "--allowed-ips=127.0.0.1"]
         """
         result = call(session+"execute/sync", {"script": fixture, "args":[]})
         assert result == ["Ürünler", "top,focus,bottom", "focus,top,bottom", "Image", "sample", "ASC"], result
+        # Real authenticated panel, using only temporary CI credentials.
+        auth_path = Path(os.environ["RUNNER_TEMP"]) / "cm-studio-auth.json"
+        auth = json.loads(auth_path.read_text())
+        auth_path.unlink()
+        def script(source, args=None):
+            return call(session+"execute/sync", {"script":source, "args":args or []})
+
+        def until(source):
+            for _ in range(100):
+                value = script(source)
+                if value:
+                    return value
+                time.sleep(.1)
+            raise AssertionError("Admin browser stage timed out")
+
+        def width(px):
+            call(session+"goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                 "params":{"width":px,"height":900,"deviceScaleFactor":1,"mobile":px<768}})
+
+        base = "http://127.0.0.1:"+str(int(os.environ["DEV_HTTP_PORT"]))
+        width(1440)
+        call(session+"url", {"url":base+"/admin/"})
+        until("return !!document.querySelector('#form-login')")
+        script("""
+            const form=document.querySelector('#form-login');
+            form.querySelector('[name=username]').value=arguments[0].username;
+            form.querySelector('[name=password]').value=arguments[0].password;
+            form.querySelector('button[type=submit]').click();
+        """,[auth])
+        del auth
+        until("return !!document.querySelector('#cm-menu-collapse')")
+        token=script("return new URL(location.href).searchParams.get('user_token')")
+        assert token
+        call(session+"url", {"url":base+"/admin/index.php?route=design/theme&user_token="+token})
+        until("return !!document.querySelector('#cm-file-tree .cm-file.selected') && !!document.querySelector('.CodeMirror')")
+        assert script("return document.querySelector('#cm-file-path').textContent") == "templates/common/home.twig"
+        script("document.querySelector('#cm-menu-collapse').click()")
+        until("return document.querySelector('#column-left').getBoundingClientRect().width < 80")
+        script("document.querySelector('#cm-mode-toggle').click()")
+        assert script("return document.documentElement.dataset.cmMode") in ("light","dark")
+        before = script("return document.documentElement.dataset.cmMode")
+        call(session+"refresh", {})
+        until("return !!document.querySelector('#cm-file-tree .cm-file.selected')")
+        assert script("return document.documentElement.dataset.cmMode") == before
+        assert script("return document.documentElement.dataset.cmCompact") == "1"
+        if before != "dark":
+            script("document.querySelector('#cm-mode-toggle').click()")
+        assert script("return document.documentElement.dataset.cmMode") == "dark"
+        # The active CodeMirror source must remain legible/editable after the mode switch.
+        assert script("return document.querySelector('.CodeMirror').classList.contains('cm-s-monokai')")
+        for px in (320,390,768,1440):
+            width(px)
+            time.sleep(.25)
+            sizes=script("return [document.documentElement.clientWidth,document.documentElement.scrollWidth,document.querySelector('#content').getBoundingClientRect().width]")
+            print("Admin editor viewport", px, sizes)
+            assert sizes[1] <= px+1 and sizes[2] > 0
+        width(390)
+        script("document.querySelector('#button-menu').click()")
+        until("return !document.querySelector('.cm-menu-backdrop').hidden")
+        script("document.querySelector('.cm-menu-backdrop').click()")
+        until("return document.querySelector('.cm-menu-backdrop').hidden")
+        print("Real admin editor, collapsed rail, persisted dark mode and mobile overlay OK")
     finally:
         try:
             if session:

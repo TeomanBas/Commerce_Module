@@ -402,6 +402,8 @@ def check_theme_workspace(client, user_token):
     require(write(path, original, "stale").get("error"), "Stale edit accepted.")
     invalid = write(path, updated["file"], "{% if broken %}")
     require(invalid.get("error") and "cm-workspace-smoke" in storefront.request("/"), "Invalid Twig replaced live source.")
+    forbidden = write(path, updated["file"], "{{ constant('DB_PASSWORD') }}")
+    require(forbidden.get("error"), "Twig forbidden function accepted.")
     bad_path = json.loads(client.request(url("templates/../config.php")))
     require(bad_path.get("error"), "Workspace traversal accepted.")
     require(write(path, updated["file"], "", "restore").get("file"), "Restore default failed.")
@@ -1065,6 +1067,12 @@ def main():
             pid = scalar("SELECT MIN(product_id) FROM cm_product")
             product = client.request(f"/index.php?route=product/product&language=tr-tr&product_id={pid}")
             require("application/ld+json" in product, "Product metadata missing.")
+            # Short-lived disposable account for the real browser admin check.
+            if os.environ.get("RUNNER_TEMP"):
+                auth = Path(os.environ["RUNNER_TEMP"]) / "cm-studio-auth.json"
+                fd = os.open(auth, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                with os.fdopen(fd, "w") as stream:
+                    json.dump({"username": "ci-admin", "password": password}, stream)
         print("Starter profile OK", args.catalog)
         return
     check_multilingual_seed(default_code)

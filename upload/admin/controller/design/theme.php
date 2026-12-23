@@ -31,7 +31,9 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('design/theme_workspace', $data));
 	}
 
-	/** Read or modify the isolated theme workspace. */
+	/**
+	 * Read or modify the isolated theme workspace.
+	 */
 	public function workspace(): void {
 		$this->load->language('design/theme');
 		$json = [];
@@ -82,7 +84,9 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
 	}
 
-	/** Retain existing database overrides for compatibility. */
+	/**
+	 * Retain existing database overrides for compatibility.
+	 */
 	public function legacy(): void {
 		$this->load->language('design/theme');
 
