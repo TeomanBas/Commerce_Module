@@ -4,6 +4,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 ## Unreleased — v0.0.2 hazırlığı
 
+- CM-039–045: yönetim panelinde gündüz/gece bileşenleri, profil/marka üst çubuğu ve gerçek tarayıcı regresyon denetimi.
+
 - CM-002: Yerel PHP/Apache ve MariaDB Docker ortamı, güvenli yerel hazırlık ve kontrol betikleri; temiz kurulum doğrulaması bekleniyor.
 - CM-002A: Kurulum DB host, kullanıcı ve veritabanı varsayılanları ortamdan alınır; parola otomatik doldurulmaz ve root varsayılanı kaldırılır.
 - CM-003: GitHub Actions PHP syntax, Composer lock audit, izole Docker temiz kurulum, yönetim oturumu ve kalıcılık smoke kontrolleri.

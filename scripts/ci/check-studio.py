@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import time
+from admin_ui import audit
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -132,6 +133,7 @@ with subprocess.Popen(["chromedriver", "--port=9515", "--allowed-ips=127.0.0.1"]
         script("document.querySelector('.cm-menu-backdrop').click()")
         until("return document.querySelector('.cm-menu-backdrop').hidden")
         print("Real admin editor, collapsed rail, persisted dark mode and mobile overlay OK")
+        audit(call, session, base, token, width, script, until)
     finally:
         try:
             if session:

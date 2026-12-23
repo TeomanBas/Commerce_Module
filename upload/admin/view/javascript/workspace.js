@@ -84,16 +84,9 @@
 (() => {
  const root=document.documentElement, side=document.querySelector('#column-left');
  const toggle=document.querySelector('#cm-menu-collapse'), mobile=document.querySelector('#button-menu'), mode=document.querySelector('#cm-mode-toggle');
- if(!side||!toggle||!mode)return;
+ if(!mode)return;
  const labels=({tr:['Menüyü daralt','Menüyü genişlet','Gece moduna geç','Gündüz moduna geç'],fr:['Réduire le menu','Développer le menu','Mode sombre','Mode clair']})[root.lang.slice(0,2)]||['Collapse menu','Expand menu','Switch to dark mode','Switch to light mode'];
- const mq=matchMedia('(min-width: 992px)');
- const overlay=document.createElement('button');overlay.type='button';overlay.className='cm-menu-backdrop';overlay.hidden=true;overlay.setAttribute('aria-label',labels[0]);document.body.append(overlay);
  function buttonLabel(button,label){button.title=label;button.setAttribute('aria-label',label);}
- function compact(value){
-   root.dataset.cmCompact=value?'1':'0';toggle.setAttribute('aria-expanded',String(!value));buttonLabel(toggle,value?labels[1]:labels[0]);
-   toggle.querySelector('i').className=value?'fa-solid fa-bars':'fa-solid fa-bars-staggered';
-   try{localStorage.setItem('cm-admin-compact',value?'1':'0');}catch{}
- }
  function setMode(dark){
    root.dataset.cmMode=dark?'dark':'light';root.dataset.bsTheme=root.dataset.cmMode;
    buttonLabel(mode,dark?labels[3]:labels[2]);mode.querySelector('i').className=dark?'fa-regular fa-sun':'fa-regular fa-moon';
@@ -101,17 +94,26 @@
    try{localStorage.setItem('cm-admin-mode',root.dataset.cmMode);}catch{}
    document.dispatchEvent(new Event('cm-mode'));
  }
+ mode.addEventListener('click',()=>setMode(root.dataset.cmMode!=='dark'));
+ setMode(root.dataset.cmMode==='dark');
+ if(!side||!toggle)return;
+ const mq=matchMedia('(min-width: 992px)');
+ const overlay=document.createElement('button');overlay.type='button';overlay.className='cm-menu-backdrop';overlay.hidden=true;overlay.setAttribute('aria-label',labels[0]);document.body.append(overlay);
+ function compact(value){
+   root.dataset.cmCompact=value?'1':'0';toggle.setAttribute('aria-expanded',String(!value));buttonLabel(toggle,value?labels[1]:labels[0]);
+   toggle.querySelector('i').className=value?'fa-solid fa-bars':'fa-solid fa-bars-staggered';
+   try{localStorage.setItem('cm-admin-compact',value?'1':'0');}catch{}
+ }
  function mobileState(){
    const open=!mq.matches&&side.classList.contains('active');overlay.hidden=!open;
    mobile?.setAttribute('aria-expanded',String(open));
  }
  toggle.addEventListener('click',()=>compact(root.dataset.cmCompact!=='1'));
- mode.addEventListener('click',()=>setMode(root.dataset.cmMode!=='dark'));
  // Opening a section from the icon rail reveals its original authorized submenu.
  side.querySelectorAll('#menu > li > a.parent').forEach(link=>link.addEventListener('click',()=>{if(mq.matches&&root.dataset.cmCompact==='1')compact(false);}));
  overlay.onclick=()=>{side.classList.remove('active');mobileState();mobile?.focus();};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!overlay.hidden)overlay.click();});
  new MutationObserver(mobileState).observe(side,{attributes:true,attributeFilter:['class']});
  mq.addEventListener('change',()=>{side.classList.remove('active');mobileState();});
- compact(root.dataset.cmCompact==='1');setMode(root.dataset.cmMode==='dark');mobileState();
+ compact(root.dataset.cmCompact==='1');mobileState();
 })();

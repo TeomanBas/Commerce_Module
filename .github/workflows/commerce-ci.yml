@@ -48,7 +48,7 @@ jobs:
           node --check upload/admin/view/javascript/workspace.js
           node --check upload/admin/view/javascript/workspace-mode.js
           node --check upload/admin/view/javascript/theme-workspace.js
-          python3 -m py_compile scripts/ci/check-studio.py
+          python3 -m py_compile scripts/ci/check-studio.py scripts/ci/admin_ui.py
           node --check upload/admin/view/javascript/layout-editor.js
           bash -n scripts/ci/check-platform-db.sh
           php scripts/ci/check-locales.php tr-tr --complete
@@ -137,6 +137,14 @@ jobs:
       - name: Check Studio in Chrome at four widths
         if: matrix.mode == 'web-tr'
         run: python3 scripts/ci/check-studio.py
+      - name: Upload admin UI sample screenshots
+        if: always() && matrix.mode == 'web-tr'
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-ui-samples
+          path: ${{ runner.temp }}/cm-admin-ui/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Service status
         if: always()
         run: docker compose ps

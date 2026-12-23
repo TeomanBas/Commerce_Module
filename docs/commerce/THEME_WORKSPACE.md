@@ -32,3 +32,9 @@ Değişiklikler `DIR_UPLOAD/theme-workspaces/<store_id>/<profile>/` altında iç
 - İki profilin kayıtları birbirinden izole edilir; geri alma ve varsayılan dönüşü sınanır.
 - Masaüstünde menü ikonlara daraltılabilir; mobilde overlay ile kapatılır. Gündüz/gece modu yalnız admin görünümünü değiştirir.
 - Kapsamlı görsel regresyon, tüm ödeme akışlarının farklı tema kaynaklarıyla denetimi ve çok sürümlü tema geçmişi takip işidir.
+
+## Yönetim paneli görünüm regresyonu
+
+Gündüz/gece renkleri ortak CSS değişkenlerinden Bootstrap ve eski yönetim bileşenlerine aktarılır. Yönetim kimliği şeffaf kompakt ikon ve okunabilir metin olarak çizilir; mağaza logosu ve mağaza teması değiştirilmez. Üst çubuk profil/dil/bildirim açılır menüleri, normal/hover/focus/açık durumları, kart, form, sekme, tablo, sayfalama, uyarı, modal ve seçim kontrolleri aynı renk sözleşmesini kullanır. Zengin metin editörünün içerik tuvali mağazada yayımlanacak belgeyi temsil eder; panel çerçevesinin rengiyle aynı olmak zorunda değildir.
+
+CI'daki `scripts/ci/admin_ui.py` gerçek izole Studio yönetim oturumunda menüdeki yetkili index rotalarını ve bulunan güvenli ekleme/düzenleme/bilgi formlarını keşfeder. Her sayfada iki renk modunu, mevcut Bootstrap sekmelerini, masaüstü ve mobil görünümü, görünür ortak bileşenlerin kontrastını ve taşmayı denetler. Kritik regresyonlar CI'ı durdurur; düşük kontrast adayları rota ve durumla raporlanır. Seçili örneklerin ekran görüntüleri Actions çıktısında tutulur. Kontrol form kaydetmez, silmez, dış sağlayıcıya bağlanmaz, gizli kimlik bilgilerini raporlamaz. Kurulu olmayan üçüncü taraf eklentileri, harici servis akışları, editörün tüm içerik stilleri ve bütün olası veri kombinasyonları ayrıca doğrulanmalıdır.

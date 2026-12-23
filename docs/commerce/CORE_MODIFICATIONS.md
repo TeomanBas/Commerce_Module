@@ -66,3 +66,8 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - Doğrulama, sınırlamalar ve dönüş adımları [pilot rehberinde](EXPERIENCE_HUB.md).
 
 - CM-040/042 düzeltmesi: Tasarım > Tema Düzenleyici artık kaynak dosya ağacı, Twig sandbox, SCSS derleme, canlı CSS/JS sunumu, profil bazlı özel kayıt ve önceki sürüme dönüş sağlar. Admin kabuğu ayrı çalışma alanıdır. Ayrıntılar [Tema çalışma alanı](THEME_WORKSPACE.md).
+
+### CM-039–045 — panel görünüm regresyonu
+- `admin/view/stylesheet/workspace.css`, `admin/view/template/common/{header,language}.twig`, `admin/view/javascript/workspace.js`: yönetim kabuğunda semantik gündüz/gece renkleri, marka/profil boyutu ve etkileşim durumları, ortak Bootstrap bileşenleri ve mobil yerleşim; mağaza görünümü ile ticaret iş mantığı değişmez.
+- `scripts/ci/admin_ui.py`, `check-studio.py` ve Commerce CI: gerçek test kurulumunda salt okunur menü/form/sekme, kontrast ve taşma regresyon taraması.
+- Geri alma: bu görünüm commit'ini geri çevir; veri şeması ve kayıtlı temalar değişmez.

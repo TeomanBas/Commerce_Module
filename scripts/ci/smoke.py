@@ -620,7 +620,7 @@ def check_commerce_cart(client, user_token):
         return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
 
     page = client.request(admin("catalog/product.form", product_id=43))
-    require("product-logo.png" in page and "product-logo-compact.png" in page
+    require("cm-brand-name" in page and "product-logo-compact.png" in page
             and page.index('id="button-menu"') < page.index('class="navbar-brand product-brand'),
             "Responsive brand or menu order missing.")
     require("input-price-currency" in page and "input-tax-class" in page
