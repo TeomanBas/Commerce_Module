@@ -70,6 +70,8 @@ final class CommerceWorkspace {
 	}
 
 	/**
+	 * @param string $path
+	 *
 	 * @return array<string, mixed>|null
 	 */
 	private function record(string $path): ?array {
@@ -85,6 +87,8 @@ final class CommerceWorkspace {
 	}
 
 	/**
+	 * @param string $path
+	 *
 	 * @return array<string, mixed>
 	 */
 	public function read(string $path): array {
@@ -108,6 +112,11 @@ final class CommerceWorkspace {
 	}
 
 	/**
+	 * @param string $path
+	 * @param string $source
+	 * @param string $revision
+	 * @param string $action
+	 *
 	 * @return array<string, mixed>
 	 */
 	public function save(string $path, string $source, string $revision, string $action = 'save'): array {
@@ -121,7 +130,7 @@ final class CommerceWorkspace {
 			throw new \RuntimeException('Workspace unavailable.');
 		}
 
-		$lock = fopen(DIR_CACHE . 'theme-workspace-' . hash('sha256', $dir) . '.lock', 'c');
+		$lock = fopen($dir . 'workspace.lock', 'c');
 
 		if (!$lock) {
 			throw new \RuntimeException('Workspace unavailable.');
@@ -152,7 +161,7 @@ final class CommerceWorkspace {
 			$compiled = null;
 
 			if ($next !== null && str_ends_with($path, '.twig')) {
-				$this->environment($path, $next)->load($path);
+				$this->environment($path, $next)->load($path)->unwrap()->ensureSecurityChecked();
 			} elseif ($next !== null && str_ends_with($path, '.scss')) {
 				// The editable entry is self-contained. Do not let Sass read server files.
 				if (str_contains($next, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $next)) {
@@ -299,6 +308,7 @@ final class CommerceWorkspace {
 	}
 
 	/**
+	 * @param string               $path
 	 * @param array<string, mixed> $data
 	 */
 	public function render(string $path, array $data): string {
