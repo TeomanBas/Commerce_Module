@@ -8,6 +8,8 @@ final class CommerceThemeArchive {
 	private const FILE_LIMIT = 262144;
 
 	/**
+	 * @param string $file
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function install(string $file): array {

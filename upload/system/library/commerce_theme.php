@@ -123,6 +123,8 @@ final class CommerceTheme {
 
 	/**
 	 * v2 supports storefront code only, never raw Sass, PHP, admin or executable server files.
+	 *
+	 * @param string $path
 	 */
 	public static function packageAsset(string $path): bool {
 		return strlen($path) <= 180 && (in_array($path, ['assets/storefront.css', 'assets/storefront.js', 'assets/custom.css', 'assets/custom.js'], true)

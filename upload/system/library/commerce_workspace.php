@@ -33,6 +33,8 @@ final class CommerceWorkspace {
 
 	/**
 	 * Null means a new file, rather than a native or packaged source.
+	 *
+	 * @param string $path
 	 */
 	private function base(string $path): ?string {
 		if (!self::validPath($path)) {
