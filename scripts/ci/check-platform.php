@@ -121,4 +121,22 @@ try {
 	unlink($healthdir . '/commerce-rate-health.json');
 	rmdir($healthdir);
 }
+// Action ACL: legacy compatibility, strict verb/method, deny-by-default and invalid input.
+require DIR_OPENCART . 'system/library/commerce_access.php';
+$acl = '\\Opencart\\System\\Library\\CommerceAccess';
+$legacy = ['access' => ['catalog/product'], 'modify' => ['catalog/product']];
+check($acl::allows($legacy, 'catalog/product.save', 'POST'), 'Legacy action access lost');
+check(!$acl::allows($legacy, 'catalog/category', 'GET'), 'Missing route access granted');
+$actions = $acl::parse("GET catalog/product\nPOST catalog/product.save\nGET catalog/product.index", $legacy['access']);
+check($actions === ['GET catalog/product.index', 'POST catalog/product.save'], 'Action normalization');
+$strict = $legacy + ['action' => $actions];
+check($acl::allows($strict, 'catalog/product', 'GET'), 'Granted list action denied');
+check($acl::allows($strict, 'catalog/product.SAVE', 'POST'), 'PHP method alias denied');
+check(!$acl::allows($strict, 'catalog/product.save', 'GET'), 'Verb bypass');
+check(!$acl::allows($strict, 'catalog/product.delete', 'POST'), 'Unlisted action allowed');
+check(!$acl::allows($legacy + ['action' => []], 'catalog/product', 'GET'), 'Empty strict policy granted');
+check(!$acl::allows($legacy + ['action' => 'GET catalog/product.index'], 'catalog/product', 'GET'), 'Malformed strict policy granted');
+check($acl::parse('GET catalog/category', $legacy['access']) === null, 'Action outside access ceiling allowed');
+check($acl::parse('POST catalog/product.*', $legacy['access']) === null, 'Wildcard allowed');
+check(!$acl::allows($strict, 'catalog/product../save', 'POST'), 'Malformed route allowed');
 echo "Platform contract checks passed.\n";

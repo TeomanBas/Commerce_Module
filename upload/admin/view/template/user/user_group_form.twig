@@ -97,6 +97,17 @@
               </div>
             </div>
           </div>
+          <div class="row mb-3">
+            <label for="input-cm-action-policy" class="col-sm-2 col-form-label">{{ entry_cm_action_policy }}</label>
+            <div class="col-sm-10">
+              <div class="form-check">
+                <input type="checkbox" name="cm_action_policy" value="1" id="input-cm-action-policy" class="form-check-input"{% if cm_action_policy %} checked{% endif %}/>
+                <label for="input-cm-action-policy" class="form-check-label">{{ text_cm_action_policy }}</label>
+              </div>
+              <textarea name="cm_actions" id="input-cm-actions" rows="8" class="form-control font-monospace" spellcheck="false" placeholder="GET catalog/product.index&#10;GET catalog/product.form&#10;POST catalog/product.save">{{ cm_actions|e }}</textarea>
+              <div class="form-text">{{ help_cm_action_policy }}</div>
+            </div>
+          </div>
           <input type="hidden" name="user_group_id" value="{{ user_group_id }}" id="input-user-group-id"/>
         </form>
       </div>

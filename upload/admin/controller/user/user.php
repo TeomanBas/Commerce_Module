@@ -513,7 +513,7 @@ class User extends \Opencart\System\Engine\Controller {
 
 		$json = [];
 
-		if (!$this->user->hasPermission('modify', 'user/user')) {
+		if ($this->user->getGroupId() !== 1 || !$this->user->hasPermission('modify', 'user/user')) {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
@@ -531,6 +531,11 @@ class User extends \Opencart\System\Engine\Controller {
 		];
 
 		$post_info = $this->request->post + $required;
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST'
+			|| ((int)$post_info['user_id'] === $this->user->getId() && ((int)$post_info['user_group_id'] !== 1 || !(int)$post_info['status']))) {
+			$json['error']['warning'] = $this->language->get('error_permission');
+		}
+
 
 		if (!oc_validate_length($post_info['username'], 3, 20)) {
 			$json['error']['username'] = $this->language->get('error_username');
@@ -626,7 +631,7 @@ class User extends \Opencart\System\Engine\Controller {
 			$selected = [];
 		}
 
-		if (!$this->user->hasPermission('modify', 'user/user')) {
+		if ($this->user->getGroupId() !== 1 || !$this->user->hasPermission('modify', 'user/user')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
@@ -732,7 +737,7 @@ class User extends \Opencart\System\Engine\Controller {
 			$token = '';
 		}
 
-		if (!$this->user->hasPermission('modify', 'user/user')) {
+		if ($this->user->getGroupId() !== 1 || !$this->user->hasPermission('modify', 'user/user')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
@@ -872,3 +877,4 @@ class User extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 }
+
