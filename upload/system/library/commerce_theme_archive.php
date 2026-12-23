@@ -19,9 +19,10 @@ final class CommerceThemeArchive {
 		}
 
 		$files = [];
+		$directories = [];
 		$size = 0;
 		try {
-			if ($zip->numFiles < 2 || $zip->numFiles > 1502) {
+			if ($zip->numFiles < 2 || $zip->numFiles > 3502) {
 				throw new \InvalidArgumentException('Invalid entry count.');
 			}
 			for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -33,8 +34,19 @@ final class CommerceThemeArchive {
 					throw new \InvalidArgumentException('Invalid entry attributes.');
 				}
 				$kind = ($flags >> 16) & 0170000;
+				// Common ZIP utilities include explicit directory entries. Accept only
+				// zero-length real directories, and later require declared file ancestry.
+				if (str_ends_with($name, '/')) {
+					if ($length !== 0 || strlen($name) > 180 || isset($directories[$name])
+						|| !in_array($kind, [0, 0040000], true)
+						|| !preg_match('~^(?:templates|assets)/(?:[a-zA-Z0-9_-]+/)*$~D', $name)) {
+						throw new \InvalidArgumentException('Invalid theme directory.');
+					}
+					$directories[$name] = true;
+					continue;
+				}
 				$twig = str_starts_with($name, 'templates/') && str_ends_with($name, '.twig') && CommerceTheme::routeName(substr($name, 10, -5));
-				if (isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
+				if (count($files) >= 1502 || isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
 					|| !in_array($kind, [0, 0100000], true) || !($name === 'theme.json' || $name === 'assets/theme.css' || $twig || CommerceTheme::packageAsset($name))) {
 					throw new \InvalidArgumentException('Invalid theme entry.');
 				}
@@ -82,6 +94,17 @@ final class CommerceThemeArchive {
 		}
 		if (array_diff_key($expected, $files) || array_diff_key($files, $expected)) {
 			throw new \InvalidArgumentException('Undeclared or missing source.');
+		}
+
+		$parents = [];
+		foreach (array_keys($expected) as $path) {
+			while (($slash = strrpos($path, '/')) !== false) {
+				$parents[substr($path, 0, $slash + 1)] = true;
+				$path = substr($path, 0, $slash);
+			}
+		}
+		if (array_diff_key($directories, $parents)) {
+			throw new \InvalidArgumentException('Undeclared theme directory.');
 		}
 
 		// Validate each Twig's compiled syntax and sandbox rules without rendering.

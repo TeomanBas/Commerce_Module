@@ -466,9 +466,13 @@ def check_theme_workspace(client, user_token):
     storefront.request(nested_link, expected=404)
 
     # Native presentation-only ZIP import: no activation, no overwrites, no arbitrary extraction.
-    def upload_theme(extra=None):
+    def upload_theme(extra=None, directories=False, extra_entries=()):
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            if directories:
+                for folder in ("templates/", "templates/common/", "templates/sections/", "templates/checkout/",
+                               "assets/", "assets/custom/", "assets/custom/scripts/"):
+                    z.writestr(folder, "")
             manifest = {"schema_version": 2, "core_api": 1, "id": "ci-workspace-theme",
                         "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
                         "templates": ["common/home", "sections/promo", "checkout/cart"],
@@ -480,6 +484,8 @@ def check_theme_workspace(client, user_token):
             z.writestr("assets/custom/scripts/example.js", "/* cm-uploaded-js */")
             if extra:
                 z.writestr(extra, "invalid")
+            for entry, content in extra_entries:
+                z.writestr(entry, content)
         boundary = "CM" + secrets.token_hex(12)
         body = (("--" + boundary + "\r\nContent-Disposition: form-data; name=\"theme\"; filename=\"theme.zip\"\r\n"
                  + "Content-Type: application/zip\r\n\r\n").encode("ascii") + archive.getvalue()
@@ -492,7 +498,14 @@ def check_theme_workspace(client, user_token):
 
     require(upload_theme("../unsafe.php").get("error"), "Theme traversal ZIP accepted.")
     require(upload_theme("arbitrary.php").get("error"), "Server code ZIP accepted.")
-    require(upload_theme().get("success"), "Valid v2 storefront package could not install.")
+    require(upload_theme(extra_entries=[("templates/../", "")]).get("error"), "Directory traversal ZIP accepted.")
+    require(upload_theme(extra_entries=[("templates/unlisted/", "")]).get("error"), "Undeclared directory accepted.")
+    require(upload_theme(extra_entries=[("templates/common/", "payload")]).get("error"), "Directory payload accepted.")
+    symlink = zipfile.ZipInfo("templates/common/")
+    symlink.create_system = 3
+    symlink.external_attr = 0o120777 << 16
+    require(upload_theme(extra_entries=[(symlink, "")]).get("error"), "Directory symlink accepted.")
+    require(upload_theme(directories=True).get("success"), "Valid v2 storefront package with directory entries could not install.")
     require(upload_theme().get("error"), "Duplicate theme replaced installed package.")
     require("ci-workspace-theme" in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
     require("cm-uploaded-theme" not in storefront.request("/"), "Upload activated a theme automatically.")

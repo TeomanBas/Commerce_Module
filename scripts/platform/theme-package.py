@@ -37,13 +37,21 @@ def read_regular(path, limit):
 def inspect(payload):
     with ZipFile(io.BytesIO(payload)) as archive:
         entries = archive.infolist()
-        if not 1 <= len(entries) <= 1502 or sum(info.file_size for info in entries) > EXPANDED_LIMIT:
+        if not 1 <= len(entries) <= 3502 or sum(info.file_size for info in entries) > EXPANDED_LIMIT:
             raise ValueError("Invalid entry count")
         files = {}
+        directories = set()
         for info in entries:
             name = info.filename
             kind = (info.external_attr >> 16) & 0o170000
-            if (info.is_dir() or kind not in (0, stat.S_IFREG) or info.flag_bits & 1
+            if info.is_dir():
+                if (info.file_size != 0 or len(name) > 180 or name in directories
+                        or kind not in (0, stat.S_IFDIR) or info.flag_bits & 1
+                        or not re.fullmatch(r"(?:templates|assets)/(?:[a-zA-Z0-9_-]+/)*", name)):
+                    raise ValueError("Invalid theme directory")
+                directories.add(name)
+                continue
+            if (len(files) >= 1502 or kind not in (0, stat.S_IFREG) or info.flag_bits & 1
                     or name in files or not 0 <= info.file_size <= 262144 or len(name) > 180
                     or not (name in {"theme.json", "assets/theme.css"} | FIXED_ASSETS
                             or (name.startswith("templates/") and name.endswith(".twig") and ROUTE.fullmatch(name[10:-5]))
@@ -78,6 +86,13 @@ def inspect(payload):
             expected.add(css)
         if set(files) != expected or (schema == 1 and any(not data for data in files.values())):
             raise ValueError("Undeclared or missing file")
+        parents = set()
+        for path in expected:
+            while "/" in path:
+                path = path.rsplit("/", 1)[0]
+                parents.add(path + "/")
+        if not directories <= parents:
+            raise ValueError("Undeclared theme directory")
         for data in files.values():
             data.decode("utf-8")
         return manifest, files
