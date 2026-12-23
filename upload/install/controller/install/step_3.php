@@ -64,6 +64,12 @@ class Step3 extends \Opencart\System\Engine\Controller {
 			}
 		}
 
+		// Non-secret defaults supplied by the installation environment.
+		$data['db_hostname'] = getenv('COMMERCE_INSTALL_DB_HOST') ?: 'localhost';
+		$data['db_username'] = getenv('COMMERCE_INSTALL_DB_USERNAME') ?: '';
+		$data['db_database'] = getenv('COMMERCE_INSTALL_DB_DATABASE') ?: '';
+		$data['db_prefix'] = \Opencart\System\Library\Product::DEFAULT_DB_PREFIX;
+
 		$data['back'] = $this->url->link('install/step_2', 'language=' . $this->config->get('language_code'));
 
 		$data['language'] = $this->config->get('language_code');
@@ -146,7 +152,15 @@ class Step3 extends \Opencart\System\Engine\Controller {
 			// Install
 			$this->load->model('install/install');
 
-			$this->model_install_install->database($this->request->post);
+			try {
+				$this->model_install_install->database($this->request->post);
+			} catch (\RuntimeException $e) {
+				// Do not leak database, path or connection details in the response.
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode(['error' => ['warning' => $this->language->get('error_install_seed')]]));
+
+				return;
+			}
 
 			// Catalog config.php
 			$output  = '<?php' . "\n";

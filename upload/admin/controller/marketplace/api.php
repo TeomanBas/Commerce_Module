@@ -12,6 +12,14 @@ class Api extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function index(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/api');
 
 		$data['user_token'] = $this->session->data['user_token'];
@@ -25,6 +33,14 @@ class Api extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function save(): void {
+		if (\Opencart\System\Library\ExternalServices::disabled()) {
+			$this->load->language('marketplace/policy');
+
+			\Opencart\System\Library\ExternalServices::refuse($this->response, $this->request->server['SERVER_PROTOCOL'], $this->language->get('error_external_service_disabled'));
+
+			return;
+		}
+
 		$this->load->language('marketplace/api');
 
 		$json = [];

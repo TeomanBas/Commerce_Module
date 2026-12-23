@@ -34,3 +34,4 @@ $_['error_db_password'] = 'Error: DB_PASSWORD constant could not be found!';
 $_['error_db_database'] = 'Error: DB_DATABASE constant could not be found!';
 $_['error_db_port']     = 'Error: DB_PORT constant could not be found!';
 $_['error_db_prefix']   = 'Error: DB_PREFIX constant could not be found!';
+$_['error_legacy_upgrade_disabled'] = 'Legacy upgrades and inactive installation routes are disabled.';

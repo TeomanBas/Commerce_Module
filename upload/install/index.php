@@ -35,6 +35,51 @@ define('DIR_LOGS', DIR_SYSTEM . 'storage/logs/');
 define('DIR_SESSION', DIR_SYSTEM . 'storage/session/');
 define('DIR_UPLOAD', DIR_SYSTEM . 'storage/upload/');
 
+// CM-004: reject legacy upgrade / re-install routes before framework bootstrap.
+// The raw route must be an exact match; do not rely on later normalization.
+$route = $_GET['route'] ?? 'install/step_1';
+$configured = false;
+
+foreach (['config.php', 'admin/config.php'] as $file) {
+	$path = DIR_OPENCART . $file;
+
+	if (is_file($path) && filesize($path) !== 0) {
+		$configured = true;
+	}
+}
+
+if ($configured) {
+	$allowed = ['install/step_4', 'install/step_4.index'];
+	$method_allowed = in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true);
+} else {
+	$allowed = [
+		'install/step_1', 'install/step_1.index',
+		'install/step_2', 'install/step_2.index', 'install/step_2.save',
+		'install/step_3', 'install/step_3.index', 'install/step_3.save',
+		'install/step_4', 'install/step_4.index',
+		'error/not_found'
+	];
+	$method_allowed = true;
+}
+
+if (is_file(DIR_OPENCART . 'install.lock') || !$method_allowed || !is_string($route) || !in_array($route, $allowed, true)) {
+	// Select from fixed language paths; never use a request as a file path.
+	require_once DIR_SYSTEM . 'library/install_language.php';
+	$requested = $_GET['language'] ?? \Opencart\System\Library\InstallLanguage::DEFAULT_CODE;
+	$language = is_string($requested) && in_array($requested, \Opencart\System\Library\InstallLanguage::ENABLED, true) ? $requested : \Opencart\System\Library\InstallLanguage::DEFAULT_CODE;
+	$_ = ['error_legacy_upgrade_disabled' => 'Application upgrades are disabled.'];
+
+	require DIR_LANGUAGE . $language . '/upgrade/upgrade.php';
+
+	http_response_code(403);
+	header('Content-Type: application/json');
+	echo json_encode([
+		'code'  => 'updater_disabled',
+		'error' => $_['error_legacy_upgrade_disabled']
+	]);
+	exit();
+}
+
 // Startup
 require_once(DIR_SYSTEM . 'startup.php');
 

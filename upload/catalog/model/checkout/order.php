@@ -112,6 +112,26 @@ class Order extends \Opencart\System\Engine\Model {
 	}
 
 	/**
+	 * Edit an unconfirmed order under the trade transaction.
+	 *
+	 * @param int                  $order_id
+	 * @param array<string, mixed> $data
+	 *
+	 * @return bool
+	 */
+	public function editPendingOrder(int $order_id, array $data): bool {
+		return \Opencart\System\Library\CommerceInventory::transaction($this->db, DB_PREFIX, function() use ($order_id, $data): bool {
+			$row = $this->db->query("SELECT order_status_id FROM `" . DB_PREFIX . "order` WHERE order_id=" . $order_id . " FOR UPDATE");
+			if (!$row->num_rows || (int)$row->row['order_status_id'] !== 0) {
+				return false;
+			}
+			$this->editOrder($order_id, $data);
+
+			return true;
+		});
+	}
+
+	/**
 	 * Edit Order
 	 *
 	 * Edit order record in the database.
@@ -420,7 +440,7 @@ class Order extends \Opencart\System\Engine\Model {
 	 * $this->model_checkout_order->addProduct($order_id, $order_product_data);
 	 */
 	public function addProduct(int $order_id, array $data): int {
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "order_product` SET `order_id` = '" . (int)$order_id . "', `product_id` = '" . (int)$data['product_id'] . "', `master_id` = '" . (int)$data['master_id'] . "', `name` = '" . $this->db->escape($data['name']) . "', `model` = '" . $this->db->escape($data['model']) . "', `quantity` = '" . (int)$data['quantity'] . "', `price` = '" . (float)$data['price'] . "', `total` = '" . (float)$data['total'] . "', `tax` = '" . (float)$data['tax'] . "', `reward` = '" . (int)$data['reward'] . "'");
+		$this->db->query("INSERT INTO `" . DB_PREFIX . "order_product` SET `order_id` = '" . (int)$order_id . "', `product_id` = '" . (int)$data['product_id'] . "', `master_id` = '" . (int)$data['master_id'] . "', `name` = '" . $this->db->escape($data['name']) . "', `model` = '" . $this->db->escape($data['model']) . "', `quantity` = '" . (int)$data['quantity'] . "', `price` = '" . (float)$data['price'] . "'" . \Opencart\System\Library\CommercePrice::fields($this->db, $data) . ", `total` = '" . (float)$data['total'] . "', `tax` = '" . (float)$data['tax'] . "', `reward` = '" . (int)$data['reward'] . "'");
 
 		$order_product_id = $this->db->getLastId();
 
@@ -777,6 +797,7 @@ class Order extends \Opencart\System\Engine\Model {
 	 * @param string $comment
 	 * @param bool   $notify
 	 * @param bool   $override
+	 * @param string $offline_payment
 	 *
 	 * @return int
 	 *
@@ -786,7 +807,100 @@ class Order extends \Opencart\System\Engine\Model {
 	 *
 	 * $this->model_checkout_order->addHistory($order_id, $order_status_id, $comment, $notify, $override);
 	 */
-	public function addHistory(int $order_id, int $order_status_id, string $comment = '', bool $notify = false, bool $override = false): int {
+	public function addHistory(int $order_id, int $order_status_id, string $comment = '', bool $notify = false, bool $override = false, string $offline_payment = ''): int {
+		$result = \Opencart\System\Library\CommerceInventory::transaction($this->db, DB_PREFIX, function() use ($order_id, $order_status_id, $comment, $notify, $override, $offline_payment): int {
+			$row = $this->db->query("SELECT * FROM `" . DB_PREFIX . "order` WHERE order_id=" . $order_id . " FOR UPDATE");
+			if (!$row->num_rows) {
+				if ($offline_payment !== '') {
+					throw new \RuntimeException('Order not found.');
+				}
+
+				return 0;
+			}
+			if ($offline_payment !== '') {
+				$method = json_decode($row->row['payment_method'], true);
+				if (($method['code'] ?? '') !== $offline_payment || $order_status_id <= 0 || ($offline_payment === 'free_checkout.free_checkout' && (float)$row->row['total'] !== 0.0)) {
+					throw new \RuntimeException('Invalid order payment.');
+				}
+				if ((int)$row->row['order_status_id'] !== 0) {
+					if ((int)$row->row['order_status_id'] === $order_status_id) {
+						return 0; // repeat confirmation must not consume stock twice
+					}
+
+					throw new \RuntimeException('Order is no longer pending.');
+				}
+				$this->validateOfflinePending($row->row, $offline_payment);
+			}
+
+			return $this->applyHistory($order_id, $order_status_id, $comment, $notify, $override);
+		});
+		$this->cache->delete('product');
+
+		return $result;
+	}
+
+	/**
+	 * Reject stale checkout sessions before committing an offline confirmation.
+	 *
+	 * @param array<string, mixed> $order
+	 * @param string               $payment
+	 */
+	private function validateOfflinePending(array $order, string $payment): void {
+		$session = $this->session->data;
+		$currency = (string)($session['currency'] ?? '');
+		if (!$this->cart->hasProducts() || (!$this->cart->hasStock() && !$this->config->get('config_stock_checkout')) || !$this->cart->hasMinimum()
+			|| !isset($session['customer']['customer_id']) || (int)$session['customer']['customer_id'] !== (int)$order['customer_id']
+			|| ($session['payment_method']['code'] ?? '') !== $payment || ($this->config->get('config_checkout_id') && empty($session['agree']))
+			|| ($this->config->get('config_checkout_payment_address') && !isset($session['payment_address']))
+			|| $currency !== $order['currency_code'] || number_format($this->currency->getValue($currency), 8, '.', '') !== number_format((float)$order['currency_value'], 8, '.', '')) {
+			throw new \RuntimeException('Checkout must be reviewed again.');
+		}
+		$stored = json_decode($order['shipping_method'] ?: '[]', true);
+		if ($this->cart->hasShipping()) {
+			$this->load->model('checkout/shipping_method');
+			$code = (string)($session['shipping_method']['code'] ?? '');
+			$quote = isset($session['shipping_address']) ? $this->model_checkout_shipping_method->getSelectedQuote($session['shipping_address'], $code) : [];
+			if (!$quote || ($stored['code'] ?? '') !== $code
+				|| (float)$quote['cost'] !== (float)($stored['cost'] ?? -1)
+				|| (int)$quote['tax_class_id'] !== (int)($stored['tax_class_id'] ?? -1)
+				|| (float)$quote['cost'] !== (float)($session['shipping_method']['cost'] ?? -1)
+				|| (int)$quote['tax_class_id'] !== (int)($session['shipping_method']['tax_class_id'] ?? -1)) {
+				throw new \RuntimeException('Shipping quote must be reviewed again.');
+			}
+		} elseif ($stored) {
+			throw new \RuntimeException('Shipping requirement changed.');
+		}
+
+		$identity = static function(array $product, array $options): string {
+			$values = [];
+			foreach ($options as $option) {
+				$values[] = json_encode([(int)$option['product_option_id'], (int)($option['product_option_value_id'] ?? 0), (string)$option['value'], (string)$option['type']], JSON_THROW_ON_ERROR);
+			}
+			sort($values, SORT_STRING);
+
+			return json_encode([(int)$product['product_id'], (int)($product['master_id'] ?? 0), (int)$product['quantity'], number_format((float)$product['price'], 4, '.', ''), number_format((float)$product['total'], 4, '.', ''), $values], JSON_THROW_ON_ERROR);
+		};
+		$current = [];
+		foreach ($this->cart->getProducts() as $product) {
+			$current[] = $identity($product, $product['option'] ?? []);
+		}
+		$previous = [];
+		foreach ($this->getProducts((int)$order['order_id']) as $product) {
+			$previous[] = $identity($product, $this->getOptions((int)$order['order_id'], (int)$product['order_product_id']));
+		}
+		sort($current, SORT_STRING);
+		sort($previous, SORT_STRING);
+		$totals = [];
+		$taxes = $this->cart->getTaxes();
+		$total = 0.0;
+		$this->load->model('checkout/cart');
+		($this->model_checkout_cart->getTotals)($totals, $taxes, $total);
+		if ($current !== $previous || number_format($total, 4, '.', '') !== number_format((float)$order['total'], 4, '.', '')) {
+			throw new \RuntimeException('Order lines or total changed.');
+		}
+	}
+
+	private function applyHistory(int $order_id, int $order_status_id, string $comment, bool $notify, bool $override): int {
 		$order_history_id = 0;
 
 		$order_info = $this->model_checkout_order->getOrder($order_id);
@@ -851,26 +965,12 @@ class Order extends \Opencart\System\Engine\Model {
 
 						// If the balance on the coupon and reward points is not enough to cover the transaction or has already been used then the fraud order status is returned.
 						if ($fraud_status_id) {
-							$order_status_id = $fraud_status_id;
+							throw new \RuntimeException('Order total redemption rejected.');
 						}
 					}
 				}
 
-				foreach ($order_products as $order_product) {
-					// Stock subtraction
-					$this->db->query("UPDATE `" . DB_PREFIX . "product` SET `quantity` = (`quantity` - " . (int)$order_product['quantity'] . ") WHERE `product_id` = '" . (int)$order_product['product_id'] . "' AND `subtract` = '1'");
-
-					// Stock subtraction from master product
-					if ($order_product['master_id']) {
-						$this->db->query("UPDATE `" . DB_PREFIX . "product` SET `quantity` = (`quantity` - " . (int)$order_product['quantity'] . ") WHERE `product_id` = '" . (int)$order_product['master_id'] . "' AND `subtract` = '1'");
-					}
-
-					$order_options = $this->model_checkout_order->getOptions($order_id, $order_product['order_product_id']);
-
-					foreach ($order_options as $order_option) {
-						$this->db->query("UPDATE `" . DB_PREFIX . "product_option_value` SET `quantity` = (`quantity` - " . (int)$order_product['quantity'] . ") WHERE `product_option_value_id` = '" . (int)$order_option['product_option_value_id'] . "' AND `subtract` = '1'");
-					}
-				}
+				\Opencart\System\Library\CommerceInventory::move($this->db, DB_PREFIX, $order_id, true, (bool)$this->config->get('config_stock_checkout'));
 			}
 
 			// If order status becomes complete status
@@ -933,21 +1033,7 @@ class Order extends \Opencart\System\Engine\Model {
 
 			// If old order status is the processing or complete status but new status is not then commence restock, and remove coupon and reward history
 			if (in_array($order_info['order_status_id'], array_merge((array)$this->config->get('config_processing_status'), (array)$this->config->get('config_complete_status'))) && !in_array($order_status_id, array_merge((array)$this->config->get('config_processing_status'), (array)$this->config->get('config_complete_status')))) {
-				// Restock
-				foreach ($order_products as $order_product) {
-					$this->db->query("UPDATE `" . DB_PREFIX . "product` SET `quantity` = (`quantity` + " . (int)$order_product['quantity'] . ") WHERE `product_id` = '" . (int)$order_product['product_id'] . "' AND `subtract` = '1'");
-
-					// Restock the master product stock level if product is a variant
-					if ($order_product['master_id']) {
-						$this->db->query("UPDATE `" . DB_PREFIX . "product` SET `quantity` = (`quantity` + " . (int)$order_product['quantity'] . ") WHERE `product_id` = '" . (int)$order_product['master_id'] . "' AND `subtract` = '1'");
-					}
-
-					$order_options = $this->model_checkout_order->getOptions($order_id, $order_product['order_product_id']);
-
-					foreach ($order_options as $order_option) {
-						$this->db->query("UPDATE `" . DB_PREFIX . "product_option_value` SET `quantity` = (`quantity` + " . (int)$order_product['quantity'] . ") WHERE `product_option_value_id` = '" . (int)$order_option['product_option_value_id'] . "' AND `subtract` = '1'");
-					}
-				}
+				\Opencart\System\Library\CommerceInventory::move($this->db, DB_PREFIX, $order_id, false);
 
 				// Remove coupon and reward points history
 				foreach ($order_totals as $order_total) {
@@ -984,6 +1070,10 @@ class Order extends \Opencart\System\Engine\Model {
 				}
 			}
 
+			if (!(int)$order_info['order_status_id'] && $order_status_id > 0) {
+				\Opencart\System\Library\CommerceOrderSnapshot::capture($this->db, DB_PREFIX, $order_info);
+			}
+
 			// Update the DB with the new statuses
 			$this->model_checkout_order->editOrderStatusId($order_id, $order_status_id);
 
@@ -991,7 +1081,6 @@ class Order extends \Opencart\System\Engine\Model {
 
 			$order_history_id = $this->db->getLastId();
 
-			$this->cache->delete('product');
 		}
 
 		return $order_history_id;

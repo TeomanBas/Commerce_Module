@@ -1,0 +1,31 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Yükseltme';
+$_['text_upgrade'] = 'Yükseltmeye hazırlanın';
+$_['text_server'] = 'Sunucu yapılandırmasını kontrol edin';
+$_['text_steps'] = 'Yükseltme İlerlemesi';
+$_['text_error'] = 'Yükseltme betiği hatalarını destek forumlarında bildirin';
+$_['text_clear'] = 'Yükseltmeden sonra oturum anahtarı hatalarını önlemek için tarayıcı çerezlerini temizleyin.';
+$_['text_admin'] = 'Yönetim dizininin adını girin';
+$_['text_refresh'] = 'Yönetim panelini açın ve CSS değişikliklerinin yüklenmesi için iki kez Ctrl+F5 tuşlarına basın.';
+$_['text_user'] = 'Yönetim Paneli → Kullanıcılar → Kullanıcı Grupları menüsünden en üst yönetici grubunun izinlerini kontrol edin.';
+$_['text_setting'] = 'Yönetim panelindeki ana sistem ayarlarını kontrol edip kaydedin.';
+$_['text_store'] = 'Mağazayı açın ve CSS değişikliklerinin yüklenmesi için iki kez Ctrl+F5 tuşlarına basın.';
+$_['text_success'] = 'Tebrikler! Kurulumunuz başarıyla yükseltildi!';
+$_['text_patch'] = '%s yaması uygulandı (%s / %s)';
+$_['entry_admin'] = 'Yönetim Dizini Adı';
+$_['entry_progress'] = 'İlerleme';
+$_['error_admin'] = 'Hata: %s yapılandırma dosyası bulunamadı. Yönetim dizini adını kontrol edin!';
+$_['error_file'] = 'Hata: %s yapılandırma dosyası bulunamadı!';
+$_['error_writable'] = 'Hata: %s yapılandırma dosyası yazılabilir değil!';
+$_['error_upgrade'] = 'Hata: Yükseltme dosyası belirtilmedi!';
+$_['error_server'] = 'Hata: HTTP_SERVER sabiti bulunamadı!';
+$_['error_catalog'] = 'Hata: HTTP_CATALOG sabiti bulunamadı!';
+$_['error_db_driver'] = 'Hata: DB_DRIVER sabiti bulunamadı!';
+$_['error_db_hostname'] = 'Hata: DB_HOSTNAME sabiti bulunamadı!';
+$_['error_db_username'] = 'Hata: DB_USERNAME sabiti bulunamadı!';
+$_['error_db_password'] = 'Hata: DB_PASSWORD sabiti bulunamadı!';
+$_['error_db_database'] = 'Hata: DB_DATABASE sabiti bulunamadı!';
+$_['error_db_port'] = 'Hata: DB_PORT sabiti bulunamadı!';
+$_['error_db_prefix'] = 'Hata: DB_PREFIX sabiti bulunamadı!';
+$_['error_legacy_upgrade_disabled'] = 'Eski yükseltme ve etkin olmayan kurulum yolları devre dışıdır.';

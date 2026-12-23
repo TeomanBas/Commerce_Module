@@ -16,8 +16,10 @@ class Footer extends \Opencart\System\Engine\Controller {
 	public function index(): string {
 		$this->load->language('common/footer');
 
+		$data['product_name'] = \Opencart\System\Library\Product::name();
+
 		if ($this->user->isLogged() && isset($this->request->get['user_token']) && ($this->request->get['user_token'] == $this->session->data['user_token'])) {
-			$data['text_version'] = sprintf($this->language->get('text_version'), VERSION);
+			$data['text_version'] = sprintf($this->language->get('text_version'), \Opencart\System\Library\Product::version());
 		} else {
 			$data['text_version'] = '';
 		}

@@ -14,9 +14,9 @@
           <tr{% if not extension.status %} class="table-active opacity-50"{% endif %}>
             <td>
               {% if extension.link %}
-                <a href="{{ extension.link }}" target="_blank">{{ extension.name }}</a>
+                <a href="{{ extension.link }}" target="_blank">{{ extension.name|e }}</a>
               {% else %}
-                {{ extension.name }}
+                {{ extension.name|e }}
               {% endif %}</td>
             <td class="align-text-top">{{ extension.version }}</td>
             <td class="align-text-top">{{ extension.date_added }}</td>
@@ -53,14 +53,14 @@
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">{{ entry_name }}</label> <input type="text" value="{{ extension.name }}" class="form-control" readonly/>
+            <label class="form-label">{{ entry_name }}</label> <input type="text" value="{{ extension.name|e }}" class="form-control" readonly/>
           </div>
           <div class="mb-3">
             <label class="form-label">{{ entry_description }}</label>
-            <textarea rows="5" class="form-control" readonly>{{ extension.description }}</textarea>
+            <textarea rows="5" class="form-control" readonly>{{ extension.description|e }}</textarea>
           </div>
           <div>
-            <label class="form-label">{{ entry_code }}</label> <input type="text" value="{{ extension.code }}" class="form-control" readonly/>
+            <label class="form-label">{{ entry_code }}</label> <input type="text" value="{{ extension.display_code|e('html_attr') }}" class="form-control" readonly/>
           </div>
         </div>
       </div>

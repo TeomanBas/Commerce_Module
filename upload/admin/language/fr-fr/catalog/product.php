@@ -139,3 +139,10 @@ $_['error_keyword_exists']       = 'L\'URL SEO doit être unique!';
 $_['error_keyword_character']    = 'Le mot-clé ne peut utiliser que les caractères a-z, 0-9, - et _ !';
 $_['error_required']             = '%s requis!';
 $_['error_option_value']         = 'Les valeurs de l\'option sont requises pour %s!';
+
+// Commerce source price
+$_['entry_cm_currency'] = 'Devise';
+$_['text_cm_no_rate'] = 'Sans taux';
+$_['help_cm_price'] = 'Saisissez le prix unitaire hors taxe et choisissez sa devise. Les taux sont gérés dans Devises.';
+$_['error_cm_price'] = 'Saisissez un prix valide et une devise avec un taux valide.';
+$_['text_cm_attribute_language'] = 'Langue des attributs';

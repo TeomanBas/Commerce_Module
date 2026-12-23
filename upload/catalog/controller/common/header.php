@@ -42,6 +42,47 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['bootstrap'] = 'catalog/view/stylesheet/bootstrap.css';
 		$data['icons'] = 'catalog/view/stylesheet/fonts/fontawesome/css/all.min.css';
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
+		$data['commerce_theme_stylesheet'] = \Opencart\System\Library\CommerceTheme::stylesheet($this->config->get('theme_basic_profile'));
+		$data['commerce_theme_id'] = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$workspace = new \Opencart\System\Library\CommerceWorkspace($data['commerce_theme_id'], (int)$this->config->get('config_store_id'));
+		$data['cm_storefront_js'] = 'catalog/view/javascript/common.js';
+		$data['cm_custom_styles'] = [];
+		$data['cm_custom_scripts'] = [];
+
+		foreach ($workspace->assets() as $path) {
+			$asset = substr($path, 7);
+			$source = $workspace->asset($path);
+
+			if ($source === null) {
+				continue;
+			}
+
+			$link = $this->url->link('common/theme_asset', 'language=' . $this->config->get('config_language') . '&asset=' . $asset . '&v=' . hash('sha256', $source));
+
+			switch ($asset) {
+				case 'storefront.css':
+					$data['stylesheet'] = $link;
+					break;
+				case 'storefront.js':
+					$data['cm_storefront_js'] = $link;
+					break;
+				case 'theme.css':
+					$data['commerce_theme_stylesheet'] = $link;
+					break;
+				case 'custom.js':
+					$data['cm_custom_scripts'][] = $link;
+					break;
+				default:
+					if (str_ends_with($asset, '.js')) {
+						$data['cm_custom_scripts'][] = $link;
+					} else {
+						$data['cm_custom_styles'][] = $link;
+					}
+			}
+		}
+
+		$options = $this->config->get('theme_basic_options');
+		$data['commerce_theme_appearance'] = \Opencart\System\Library\CommerceTheme::appearance(is_array($options) ? ($options[$data['commerce_theme_id']] ?? null) : null);
 
 		// Hard coding scripts, so they can be replaced via the event's system.
 		$data['jquery'] = 'catalog/view/javascript/jquery/jquery-3.7.1.min.js';
@@ -53,13 +94,18 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['name'] = $this->config->get('config_name');
 
 		// Fav icon
-		if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
+		if (!$this->config->get('config_icon') || $this->config->get('config_icon') === 'catalog/opencart.ico') {
+			$data['icon'] = \Opencart\System\Library\Product::asset('icon', $this->config->get('config_url'));
+		} elseif (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
 			$data['icon'] = $this->config->get('config_url') . 'image/' . $this->config->get('config_icon');
 		} else {
 			$data['icon'] = '';
 		}
 
-		if (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
+		if ($this->config->get('config_logo') === 'catalog/opencart-logo.png') {
+			// The untouched demo image is not a store-specific logo.
+			$data['logo'] = '';
+		} elseif (is_file(DIR_IMAGE . $this->config->get('config_logo'))) {
 			$data['logo'] = $this->config->get('config_url') . 'image/' . $this->config->get('config_logo');
 		} else {
 			$data['logo'] = '';

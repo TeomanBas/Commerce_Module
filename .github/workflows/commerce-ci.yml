@@ -1,0 +1,154 @@
+name: Commerce CI
+
+on:
+  pull_request:
+    branches: [develop, main, "feature/cm-020-025-platform-foundation"]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerce-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: PHP syntax and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          extensions: zip
+          coverage: none
+      - name: Syntax checks
+        run: |
+          bash -n scripts/dev/prepare.sh
+          bash -n scripts/dev/reset.sh
+          bash -n scripts/dev/check.sh
+          python3 -m py_compile scripts/ci/smoke.py
+          python3 scripts/ci/lint.py
+          php scripts/ci/check-product.php
+          php scripts/ci/check-commerce.php
+          php scripts/ci/check-trade.php
+          bash -n scripts/ci/check-trade-db.sh
+          php scripts/ci/check-platform.php
+          python3 scripts/ci/check-portable-backup.py
+          python3 scripts/ci/check-platform-operations.py
+          python3 scripts/ci/check-theme-package.py
+          python3 scripts/hub/test_hub.py
+          node --check upload/admin/view/javascript/common.js
+          node --check upload/admin/view/javascript/workspace.js
+          node --check upload/admin/view/javascript/workspace-mode.js
+          node --check upload/admin/view/javascript/theme-workspace.js
+          python3 -m py_compile scripts/ci/check-studio.py scripts/ci/admin_ui.py
+          node --check upload/admin/view/javascript/layout-editor.js
+          bash -n scripts/ci/check-platform-db.sh
+          php scripts/ci/check-locales.php tr-tr --complete
+      - name: Composer lock audit
+        run: |
+          composer validate --no-check-publish --no-interaction
+          composer audit --locked --no-interaction
+
+  smoke:
+    name: Docker clean install (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [web-tr, web-en, cli, cloud]
+    env:
+      COMPOSE_PROJECT_NAME: commerce_module_ci_${{ github.run_id }}_${{ github.run_attempt }}_${{ strategy.job-index }}
+      DEV_HTTP_PORT: '8085'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare isolated environment
+        run: |
+          bash scripts/dev/prepare.sh
+          docker compose config -q
+      - name: Build and start
+        run: |
+          docker compose build --pull
+          docker compose up -d --wait --wait-timeout 180
+          bash scripts/dev/check.sh
+      - name: Test installer, store, admin, and access rules
+        run: python3 scripts/ci/smoke.py --mode ${{ matrix.mode }}
+      - name: Verify commerce schema and rates
+        if: matrix.mode != 'cloud'
+        run: |
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php migrate --backup-confirmed
+          docker compose exec -T web php < scripts/ci/check-commerce-db.php
+          bash scripts/ci/check-trade-db.sh
+          docker compose exec -T rates php /var/www/html/system/commerce_cli.php rates
+      - name: Verify isolated database transfer
+        if: matrix.mode == 'web-tr'
+        run: bash scripts/ci/check-platform-db.sh
+      - name: Verify read-only platform health and settings
+        if: matrix.mode != 'cloud'
+        run: |
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php settings | python3 -c 'import sys,json; d=json.load(sys.stdin); assert "values" in d and not any("password" in k or "token" in k for k in d["values"])'
+          docker compose exec -T web php /var/www/html/system/commerce_cli.php health | python3 -c 'import sys,json; d=json.load(sys.stdin); assert d["storage"] == "ok" and d["installer"] == "ok"'
+      - name: Verify persistence
+        run: |
+          docker compose down
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --verify-existing --mode ${{ matrix.mode }}
+      - name: Verify confirmed local reset and clean restart
+        if: matrix.mode == 'web-tr'
+        run: |
+          before_env=$(sha256sum .env)
+          if printf 'CANCEL\n' | bash scripts/dev/reset.sh; then
+            echo 'Unconfirmed reset succeeded unexpectedly' >&2
+            exit 1
+          fi
+          test -s upload/config.php
+          test -s upload/admin/config.php
+          test -f upload/install.lock
+          python3 scripts/ci/smoke.py --verify-existing --mode web-tr
+          printf 'RESET %s\n' "$COMPOSE_PROJECT_NAME" | bash scripts/dev/reset.sh
+          test -f upload/config.php && test ! -s upload/config.php
+          test -f upload/admin/config.php && test ! -s upload/admin/config.php
+          test ! -e upload/install.lock
+          test "$before_env" = "$(sha256sum .env)"
+          if docker volume inspect "${COMPOSE_PROJECT_NAME}_db_data" >/dev/null 2>&1; then
+            echo 'Database volume remains after reset' >&2
+            exit 1
+          fi
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --mode web-tr
+      - name: Check fresh starter catalog and read-only export
+        if: matrix.mode == 'web-tr' || matrix.mode == 'web-en'
+        run: |
+          printf 'RESET %s\n' "$COMPOSE_PROJECT_NAME" | bash scripts/dev/reset.sh
+          docker compose up -d --wait --wait-timeout 180
+          python3 scripts/ci/smoke.py --mode ${{ matrix.mode }} --catalog ${{ matrix.mode == 'web-tr' && 'studio' || 'empty' }}
+          docker compose exec -T web php < scripts/hub/export.php | CM_HOME="$RUNNER_TEMP/cm-hub" python3 scripts/hub/hub.py ingest
+      - name: Check Studio in Chrome at four widths
+        if: matrix.mode == 'web-tr'
+        run: python3 scripts/ci/check-studio.py
+      - name: Upload admin UI sample screenshots
+        if: always() && matrix.mode == 'web-tr'
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-ui-samples
+          path: ${{ runner.temp }}/cm-admin-ui/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Service status
+        if: always()
+        run: docker compose ps
+      - name: Clean up isolated runner
+        if: always()
+        run: docker compose down -v --remove-orphans

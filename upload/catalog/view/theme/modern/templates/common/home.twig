@@ -1,0 +1,36 @@
+{{ header }}
+{% set heading = cm_lang == 'tr' ? 'Yeni gelenler' : (cm_lang == 'fr' ? 'Nouveautés' : 'New arrivals') %}
+{% set action = cm_lang == 'tr' ? 'Ürünü incele' : (cm_lang == 'fr' ? 'Voir le produit' : 'View product') %}
+<div id="common-home" class="container cm-modern-home" data-cm-template="modern-home">
+  <div class="row g-4">
+    {{ column_left }}
+    <div id="content" class="col">
+      {% for block in cm_blocks %}
+        {% if block == 'focus' and cm_picks %}
+          <section class="cm-showcase" aria-label="{{ heading }}">
+            {% for item in cm_picks %}
+              {% if loop.first %}
+                <article class="cm-lead">
+                  <div class="cm-copy"><span>{{ heading }}</span><h1>{{ item.name|e }}</h1>
+                    <a href="{{ item.href }}" class="cm-cta">{{ action }} <i aria-hidden="true" class="fa-solid fa-arrow-right"></i></a>
+                  </div>
+                  <div class="cm-photo"><img src="{{ item.image }}" fetchpriority="high" width="700" height="560" alt=""/></div>
+                </article>
+              {% else %}
+                <a class="cm-mini" href="{{ item.href }}"><img src="{{ item.image }}" width="100" height="80" alt=""/><strong>{{ item.name|e }}</strong><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+              {% endif %}
+            {% endfor %}
+          </section>
+        {% elseif block == 'focus' %}
+          <h1 class="py-5">{{ cm_store|e }}</h1>
+        {% elseif block == 'top' %}
+          <div class="cm-modern-home-top">{{ content_top }}</div>
+        {% elseif block == 'bottom' %}
+          <div class="cm-modern-home-bottom">{{ content_bottom }}</div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {{ column_right }}
+  </div>
+</div>
+{{ footer }}

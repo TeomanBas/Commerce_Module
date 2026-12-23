@@ -140,3 +140,6 @@ div.required .form-label:not(span):before, td.required:before {
     font-weight: 600;
     content: " \f107";
 }
+/* The installer shares the release's compact and full wordmarks. */
+#header .product-brand-image { display: block; width: 202px; height: auto; }
+@media (max-width: 991.98px) { #header .product-brand-image { width: 42px; } }

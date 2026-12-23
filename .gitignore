@@ -44,3 +44,14 @@
 /.DS_Store
 /.cache
 /.php-cs-fixer.cache
+
+# Commerce_Module local development secrets and installer lock
+/.env
+/.env.*
+!/.env.example
+/upload/install.lock
+
+# Independent release staging, trust and health runtime state
+/upload/system/storage/commerce-release/
+/upload/system/storage/commerce-trust/
+/upload/system/storage/commerce-rate-health.json

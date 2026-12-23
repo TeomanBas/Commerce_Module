@@ -31,6 +31,8 @@ class Installer extends \Opencart\System\Engine\Controller {
 		// Use the configuration option to get the max file size
 		$data['error_upload_size'] = sprintf($this->language->get('error_upload_size'), ini_get('upload_max_filesize'));
 
+		$data['package_suffix'] = \Opencart\System\Library\Product::PACKAGE_SUFFIX;
+
 		$data['config_file_max_size'] = ((int)preg_filter('/[^0-9]/', '', ini_get('upload_max_filesize')) * 1024 * 1024);
 
 		$data['upload'] = $this->url->link('tool/installer.upload', 'user_token=' . $this->session->data['user_token']);
@@ -99,10 +101,14 @@ class Installer extends \Opencart\System\Engine\Controller {
 		$this->load->model('setting/extension');
 
 		// Look for any new extensions
-		$files = glob(DIR_STORAGE . 'marketplace/*.ocmod.zip');
+		$files = glob(DIR_STORAGE . 'marketplace/*' . \Opencart\System\Library\Product::PACKAGE_SUFFIX);
 
 		foreach ($files as $file) {
-			$code = basename($file, '.ocmod.zip');
+			$code = \Opencart\System\Library\ExtensionPackage::code(basename($file));
+
+			if ($code === null || $code === 'opencart' || $code === 'commerce-core') {
+				continue;
+			}
 
 			$install_info = $this->model_setting_extension->getInstallByCode($code);
 
@@ -110,7 +116,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 				// Unzip the files
 				$zip = new \ZipArchive();
 
-				if ($zip->open($file, \ZipArchive::RDONLY)) {
+				if ($zip->open($file, \ZipArchive::RDONLY) === true) {
 					$install_info = json_decode($zip->getFromName('install.json'), true);
 
 					if ($install_info) {
@@ -164,7 +170,13 @@ class Installer extends \Opencart\System\Engine\Controller {
 		$results = $this->model_setting_extension->getInstalls($filter_data);
 
 		foreach ($results as $result) {
-			if ($result['extension_id']) {
+			if ($result['code'] === 'opencart') {
+				$link = '';
+				$result['name'] = $this->language->get('text_builtin');
+				$result['description'] = $this->language->get('text_builtin_description');
+			} elseif ($result['extension_id'] && \Opencart\System\Library\ExternalServices::disabled()) {
+				$link = '';
+			} elseif ($result['extension_id']) {
 				$link = $this->url->link('marketplace/marketplace.info', 'user_token=' . $this->session->data['user_token'] . '&extension_id=' . $result['extension_id']);
 			} elseif ($result['link']) {
 				$link = $result['link'];
@@ -173,11 +185,12 @@ class Installer extends \Opencart\System\Engine\Controller {
 			}
 
 			$data['extensions'][] = [
-				'link'       => $link,
-				'date_added' => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
-				'install'    => $this->url->link('marketplace/installer.install', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id']),
-				'uninstall'  => $this->url->link('marketplace/installer.uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id']),
-				'delete'     => $this->url->link('marketplace/installer.delete', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id'])
+				'display_code' => $result['code'] === 'opencart' ? 'commerce-core' : $result['code'],
+				'link'         => $link,
+				'date_added'   => date($this->language->get('date_format_short'), strtotime($result['date_added'])),
+				'install'      => $this->url->link('marketplace/installer.install', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id']),
+				'uninstall'    => $this->url->link('marketplace/installer.uninstall', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id']),
+				'delete'       => $this->url->link('marketplace/installer.delete', 'user_token=' . $this->session->data['user_token'] . '&extension_install_id=' . $result['extension_install_id'])
 			] + $result;
 		}
 
@@ -228,13 +241,36 @@ class Installer extends \Opencart\System\Engine\Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
+		$moved = false;
+
 		// 1. Validate the file uploaded.
 		if (isset($this->request->files['file']['name'])) {
 			$filename = basename($this->request->files['file']['name']);
-			$code = basename($filename, '.ocmod.zip');
+			$code = \Opencart\System\Library\ExtensionPackage::code($filename);
+
+			if ($json || $code === null) {
+				if (!$json) {
+					$json['error'] = $this->language->get('error_file_type');
+				}
+
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+
+				return;
+			}
+
+			$this->load->model('setting/extension');
 
 			// Use the temporary upload path
 			$temp_file = $this->request->files['file']['tmp_name'];
+
+			if ((int)$this->request->files['file']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($temp_file)) {
+				$json['error'] = $this->language->get('error_upload');
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+
+				return;
+			}
 
 			// Initialise ZipArchive
 			$zip = new \ZipArchive();
@@ -262,6 +298,21 @@ class Installer extends \Opencart\System\Engine\Controller {
 					unlink($temp_file);
 				}
 
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+
+				return;
+			}
+
+			if (!\Opencart\System\Library\ExtensionPackage::validate($zip, $code)) {
+				$zip->close();
+
+				if (is_file($temp_file)) {
+					unlink($temp_file);
+				}
+
+				$json['error'] = $this->language->get('error_install');
+				$this->response->addHeader('Content-Type: application/json');
 				$this->response->setOutput(json_encode($json));
 
 				return;
@@ -274,15 +325,15 @@ class Installer extends \Opencart\System\Engine\Controller {
 				$json['error'] = $this->language->get('error_filename');
 			}
 
-			// 3. Validate is ocmod file and the extension code cannot escape the extension directory.
-			if (substr($filename, -10) != '.ocmod.zip' || $code == '.' || $code == '..') {
+			// 3. Reserved core package identifiers cannot be uploaded.
+			if (in_array($code, ['opencart', 'commerce-core', 'ocmod'], true)) {
 				$json['error'] = $this->language->get('error_file_type');
 			}
 
 			// 4. Check if there is already a file.
 			$file = DIR_STORAGE . 'marketplace/' . $filename;
 
-			if (is_file($file)) {
+			if (is_file(\Opencart\System\Library\ExtensionPackage::archive($code))) {
 				$json['error'] = $this->language->get('error_file_exists');
 
 				unlink($this->request->files['file']['tmp_name']);
@@ -301,29 +352,30 @@ class Installer extends \Opencart\System\Engine\Controller {
 
 		// 5. Validate if the file can be opened and there is install.json that can be read.
 		if (!$json) {
-			move_uploaded_file($this->request->files['file']['tmp_name'], $file);
+			if (!move_uploaded_file($this->request->files['file']['tmp_name'], $file)) {
+				$json['error'] = $this->language->get('error_upload');
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->setOutput(json_encode($json));
+
+				return;
+			}
+
+			$moved = true;
 
 			// Unzip the files
 			$zip = new \ZipArchive();
 
-			if ($zip->open($file, \ZipArchive::RDONLY)) {
+			if ($zip->open($file, \ZipArchive::RDONLY) === true) {
 				$install_info = json_decode($zip->getFromName('install.json'), true);
 
-				if ($install_info) {
-					$keys = [
-						'extension_id',
-						'extension_download_id',
-						'name',
-						'description',
-						'code',
-						'version',
-						'author',
-						'link'
-					];
+				if (is_array($install_info) && !empty($install_info['name']) && is_string($install_info['name'])) {
+					$keys = ['name', 'description', 'version', 'author', 'link'];
 
 					foreach ($keys as $key) {
 						if (!isset($install_info[$key])) {
 							$install_info[$key] = '';
+						} elseif (!is_string($install_info[$key])) {
+							$json['error'] = $this->language->get('error_install');
 						}
 					}
 				} else {
@@ -336,13 +388,17 @@ class Installer extends \Opencart\System\Engine\Controller {
 			}
 		}
 
+		if ($json && $moved && isset($file) && is_file($file)) {
+			unlink($file);
+		}
+
 		if (!$json) {
 			// Extension
 			$extension_data = [
 				'extension_id'          => 0,
 				'extension_download_id' => 0,
-				'name'                  => $install_info['name'],
-				'description'           => $install_info['description'],
+				'name'                  => strip_tags($install_info['name']),
+				'description'           => strip_tags($install_info['description']),
 				'code'                  => $code,
 				'version'               => $install_info['version'],
 				'author'                => $install_info['author'],
@@ -392,10 +448,10 @@ class Installer extends \Opencart\System\Engine\Controller {
 		$extension_install_info = $this->model_setting_extension->getInstall($extension_install_id);
 
 		if ($extension_install_info) {
-			$file = DIR_STORAGE . 'marketplace/' . $extension_install_info['code'] . '.ocmod.zip';
+			$file = \Opencart\System\Library\ExtensionPackage::archive($extension_install_info['code']);
 
 			if (!is_file($file)) {
-				$json['error'] = sprintf($this->language->get('error_file'), $extension_install_info['code'] . '.ocmod.zip');
+				$json['error'] = sprintf($this->language->get('error_file'), $extension_install_info['code'] . \Opencart\System\Library\Product::PACKAGE_SUFFIX);
 			}
 
 			if ($page == 1 && is_dir(DIR_EXTENSION . $extension_install_info['code'] . '/')) {
@@ -413,7 +469,16 @@ class Installer extends \Opencart\System\Engine\Controller {
 			// Unzip the files
 			$zip = new \ZipArchive();
 
-			if ($zip->open($file, \ZipArchive::RDONLY)) {
+			if ($zip->open($file, \ZipArchive::RDONLY) === true) {
+				if (!\Opencart\System\Library\ExtensionPackage::validate($zip, $extension_install_info['code'])) {
+					$zip->close();
+					$json['error'] = $this->language->get('error_install');
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode($json));
+
+					return;
+				}
+
 				$total = $zip->numFiles;
 				$limit = 200;
 
@@ -436,8 +501,8 @@ class Installer extends \Opencart\System\Engine\Controller {
 					$base = DIR_EXTENSION;
 					$prefix = '';
 
-					// OCMOD files should not be copied across
-					if (substr($destination, 0, 6) == 'ocmod/') {
+					// XML modification sources are registered separately.
+					if (\Opencart\System\Library\ExtensionPackage::modificationDirectory($destination)) {
 						continue;
 					}
 
@@ -534,10 +599,10 @@ class Installer extends \Opencart\System\Engine\Controller {
 		$extension_install_info = $this->model_setting_extension->getInstall($extension_install_id);
 
 		if ($extension_install_info) {
-			$file = DIR_STORAGE . 'marketplace/' . $extension_install_info['code'] . '.ocmod.zip';
+			$file = \Opencart\System\Library\ExtensionPackage::archive($extension_install_info['code']);
 
 			if (!is_file($file)) {
-				$json['error'] = sprintf($this->language->get('error_file'), $extension_install_info['code'] . '.ocmod.zip');
+				$json['error'] = sprintf($this->language->get('error_file'), $extension_install_info['code'] . \Opencart\System\Library\Product::PACKAGE_SUFFIX);
 			}
 		} else {
 			$json['error'] = $this->language->get('error_extension');
@@ -547,7 +612,15 @@ class Installer extends \Opencart\System\Engine\Controller {
 			// Unzip the files
 			$zip = new \ZipArchive();
 
-			if ($zip->open($file, \ZipArchive::RDONLY)) {
+			if ($zip->open($file, \ZipArchive::RDONLY) === true) {
+				if (!\Opencart\System\Library\ExtensionPackage::validate($zip, $extension_install_info['code'])) {
+					$zip->close();
+					$this->response->addHeader('Content-Type: application/json');
+					$this->response->setOutput(json_encode(['error' => $this->language->get('error_install')]));
+
+					return;
+				}
+
 				// Modification
 				$this->load->model('setting/modification');
 
@@ -556,8 +629,9 @@ class Installer extends \Opencart\System\Engine\Controller {
 				for ($i = 0; $i < $zip->numFiles; $i++) {
 					$source = $zip->getNameIndex($i);
 
-					if (substr($source, 0, 6) == 'ocmod/' && substr($source, -10) == '.ocmod.xml') {
-						$code = basename($source, '.ocmod.xml');
+					$code = \Opencart\System\Library\ExtensionPackage::modificationCode($source);
+
+					if ($code !== null) {
 
 						// Check to see if the modification is already installed or not.
 						$modification_info = $this->model_setting_modification->getModificationByCode($code);
@@ -802,7 +876,7 @@ class Installer extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			$file = DIR_STORAGE . 'marketplace/' . $extension_install_info['code'] . '.ocmod.zip';
+			$file = \Opencart\System\Library\ExtensionPackage::archive($extension_install_info['code']);
 
 			// Remove file
 			if (is_file($file)) {

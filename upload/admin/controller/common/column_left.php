@@ -214,7 +214,7 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 			// Extension
 			$marketplace = [];
 
-			if ($this->user->hasPermission('access', 'marketplace/marketplace')) {
+			if (!\Opencart\System\Library\ExternalServices::disabled() && $this->user->hasPermission('access', 'marketplace/marketplace')) {
 				$marketplace[] = [
 					'name'     => $this->language->get('text_marketplace'),
 					'href'     => $this->url->link('marketplace/marketplace', 'user_token=' . $this->session->data['user_token']),
@@ -295,6 +295,13 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 				$design[] = [
 					'name'     => $this->language->get('text_theme'),
 					'href'     => $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
+				$design[] = [
+					'name' => match (substr((string)$this->language->get('code'), 0, 2)) {
+						'tr' => 'Mağaza Temaları', 'fr' => 'Thèmes de la boutique', default => 'Storefront Themes'
+					},
+					'href'     => $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']),
 					'children' => []
 				];
 			}

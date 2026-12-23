@@ -48,7 +48,6 @@
                       {% endfor %}
                     </select>
                     <br/>
-                    <img src="" alt="" id="theme-thumb" class="img-thumbnail"/>
                   </div>
                 </div>
                 <div class="row mb-3">
@@ -257,24 +256,15 @@
                 <div class="row mb-3">
                   <label for="input-currency" class="col-sm-2 col-form-label">{{ entry_currency }}</label>
                   <div class="col-sm-10">
-                    <select name="config_currency" id="input-currency" class="form-select">
+                    <select name="config_sale_currency" id="input-currency" class="form-select">
                       {% for currency in currencies %}
-                        <option value="{{ currency.code }}"{% if currency.code == config_currency %} selected{% endif %}>{{ currency.title }}</option>
+                        <option value="{{ currency.code }}"{% if currency.code == config_sale_currency %} selected{% elseif currency.value <= 0 or not currency.status %} disabled{% endif %}>{{ currency.title }} ({{ currency.code }})</option>
                       {% endfor %}
                     </select>
                     <div class="form-text">{{ help_currency }}</div>
                   </div>
                 </div>
-                <div class="row mb-3">
-                  <label for="input-currency-engine" class="col-sm-2 col-form-label">{{ entry_currency_engine }}</label>
-                  <div class="col-sm-10">
-                    <select name="config_currency_engine" id="input-currency-engine" class="form-select">
-                      {% for currency_engine in currency_engines %}
-                        <option value="{{ currency_engine.value }}"{% if currency_engine.value == config_currency_engine %} selected{% endif %}>{{ currency_engine.text }}</option>
-                      {% endfor %}
-                    </select>
-                  </div>
-                </div>
+                <input type="hidden" name="config_currency_engine" value="{{ config_currency_engine|e('html_attr') }}"/>
                 <div class="row mb-3">
                   <label class="col-sm-2 col-form-label">{{ entry_currency_auto }}</label>
                   <div class="col-sm-10">
@@ -282,6 +272,14 @@
                       <input type="hidden" name="config_currency_auto" value="0"/> <input type="checkbox" name="config_currency_auto" value="1" id="input-currency-auto" class="form-check-input"{% if config_currency_auto %} checked{% endif %}/>
                     </div>
                     <div class="form-text">{{ help_currency_auto }}</div>
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <label for="input-currency-update-time" class="col-sm-2 col-form-label">{{ entry_cm_currency_update_time }}</label>
+                  <div class="col-sm-10">
+                    <input type="time" name="config_currency_update_time" id="input-currency-update-time" value="{{ config_currency_update_time|e('html_attr') }}" class="form-control" required/>
+                    <div class="form-text">{{ help_cm_currency_update_time }} ({{ currency_update_timezone|e }})</div>
+                    <div id="error-currency-update-time" class="invalid-feedback"></div>
                   </div>
                 </div>
               </fieldset>
@@ -518,7 +516,7 @@
                         <label class="col-sm-2 col-form-label">{{ entry_tax }}</label>
                         <div class="col-sm-10">
                           <div class="form-check form-switch form-switch-lg">
-                            <input type="hidden" name="config_tax" value="0"/> <input type="checkbox" name="config_tax" value="1" id="input-tax" class="form-check-input"{% if config_tax %} checked{% endif %}/>
+                            <input type="hidden" name="config_tax" value="1"/> <input type="checkbox" id="input-tax" class="form-check-input" checked disabled/>
                           </div>
                         </div>
                       </div>
@@ -1554,29 +1552,6 @@
   </div>
 </div>
 <script type="text/javascript"><!--
-$('#input-theme').on('change', function() {
-    var element = this;
-
-    $.ajax({
-        url: 'index.php?route=setting/setting.theme&user_token={{ user_token }}&theme=' + this.value,
-        dataType: 'html',
-        beforeSend: function() {
-            $(element).prop('disabled', true);
-        },
-        complete: function() {
-            $(element).prop('disabled', false);
-        },
-        success: function(html) {
-            $('#theme-thumb').attr('src', html);
-        },
-        error: function(xhr, ajaxOptions, thrownError) {
-            console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
-        }
-    });
-});
-
-$('#input-theme').trigger('change');
-
 $('#input-country').on('change', function() {
     var element = this;
 

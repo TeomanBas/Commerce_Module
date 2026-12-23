@@ -1,4 +1,5 @@
 {{ header }}
+{% if cm_product_schema %}<script type="application/ld+json">{{ cm_product_schema|raw }}</script>{% endif %}
 <div id="product-info" class="container">
   <ul class="breadcrumb">
     {% for breadcrumb in breadcrumbs %}
@@ -61,7 +62,23 @@
                 <li><span class="price-old">{{ price }}</span></li>
                 <li><h2><span class="price-new">{{ special }}</span></h2></li>
               {% endif %}
-              {% if tax %}
+              {% if cm_breakdown %}
+                <li id="price-breakdown" class="mt-2">
+                  <dl class="row mb-0 small">
+                    {% if cm_breakdown.source %}
+                      <dt class="col-6">{{ text_cm_source }}</dt><dd class="col-6 text-end">{{ cm_breakdown.source|e }}</dd>
+                      <dt class="col-6">{{ text_cm_rate }}</dt><dd class="col-6 text-end">{{ cm_breakdown.rate|e }}</dd>
+                      <dt class="col-6">{{ text_cm_converted }}</dt><dd class="col-6 text-end">{{ cm_breakdown.converted|e }}</dd>
+                    {% endif %}
+                    <dt class="col-6">{{ text_cm_net }}</dt><dd class="col-6 text-end">{{ cm_breakdown.net|e }}</dd>
+                    {% for rate in cm_breakdown.rates %}
+                      <dt class="col-6">{{ rate.label|e }}</dt><dd class="col-6 text-end">{{ rate.amount|e }}</dd>
+                    {% endfor %}
+                    <dt class="col-6">{{ text_cm_tax_total }}</dt><dd class="col-6 text-end">{{ cm_breakdown.tax|e }}</dd>
+                    <dt class="col-6">{{ text_cm_gross }}</dt><dd class="col-6 text-end fw-bold">{{ cm_breakdown.gross|e }}</dd>
+                  </dl>
+                </li>
+              {% elseif tax %}
                 <li>{{ text_tax }} {{ tax }}</li>
               {% endif %}
               {% if points %}

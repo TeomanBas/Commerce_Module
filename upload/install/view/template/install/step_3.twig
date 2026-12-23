@@ -10,6 +10,9 @@
       <div class="card-header"><i class="fa-solid fa-cogs"></i> {{ text_step_3 }}</div>
       <div class="card-body">
         <form id="form-step-3">
+          {% set labels = language == 'tr-tr' ? ['Başlangıç kataloğu', 'Boş mağaza', 'Stüdyo · 4 örnek ürün ve modern tema'] : (language == 'fr-fr' ? ['Catalogue initial', 'Boutique vide', 'Studio · 4 articles et thème moderne'] : ['Initial catalog', 'Empty store', 'Studio · 4 products and modern theme']) %}
+          <label for="cm-starter" class="form-label fw-bold">{{ labels[0] }}</label>
+          <select id="cm-starter" name="catalog" class="form-select mb-4"><option value="empty">{{ labels[1] }}</option><option value="studio">{{ labels[2] }}</option></select>
           <fieldset>
             <legend>{{ text_db_connection }}</legend>
             <div class="row">
@@ -35,12 +38,12 @@
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-hostname" class="form-label">{{ entry_db_hostname }}</label>
-                    <input type="text" name="db_hostname" value="localhost" placeholder="{{ entry_db_hostname }}" id="input-db-hostname" class="form-control"/>
+                    <input type="text" name="db_hostname" value="{{ db_hostname|e('html_attr') }}" placeholder="{{ entry_db_hostname }}" id="input-db-hostname" class="form-control"/>
                     <div id="error-db-hostname" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-username" class="form-label">{{ entry_db_username }}</label>
-                    <input type="text" name="db_username" value="root" placeholder="{{ entry_db_username }}" id="input-db-username" class="form-control"/>
+                    <input type="text" name="db_username" value="{{ db_username|e('html_attr') }}" placeholder="{{ entry_db_username }}" id="input-db-username" class="form-control"/>
                     <div id="error-db-username" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3">
@@ -49,12 +52,12 @@
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">
                     <label for="input-db-database" class="form-label">{{ entry_db_database }}</label>
-                    <input type="text" name="db_database" value="" placeholder="{{ entry_db_database }}" id="input-db-database" class="form-control"/>
+                    <input type="text" name="db_database" value="{{ db_database|e('html_attr') }}" placeholder="{{ entry_db_database }}" id="input-db-database" class="form-control"/>
                     <div id="error-db-database" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3">
                     <label for="input-db-prefix" class="form-label">{{ entry_db_prefix }}</label>
-                    <input type="text" name="db_prefix" value="oc_" placeholder="{{ entry_db_prefix }}" id="input-db-prefix" class="form-control"/>
+                    <input type="text" name="db_prefix" value="{{ db_prefix|e('html_attr') }}" placeholder="{{ entry_db_prefix }}" id="input-db-prefix" class="form-control"/>
                     <div id="error-db-prefix" class="invalid-feedback"></div>
                   </div>
                   <div class="col-12 col-md-6 mb-3 required">

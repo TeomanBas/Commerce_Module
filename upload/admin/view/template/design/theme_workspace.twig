@@ -1,0 +1,63 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header cm-studio-header">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div>
+        <div class="cm-eyebrow">{{ heading_title }}</div>
+        <h1 class="mb-1">{{ cm_locale == 'tr' ? 'Tema çalışma alanı' : (cm_locale == 'fr' ? 'Espace de travail du thème' : 'Theme workspace') }}</h1>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ cm_manager }}" class="btn btn-outline-secondary"><i class="fa-solid fa-layer-group me-1"></i>{{ cm_locale == 'tr' ? 'Temalar' : (cm_locale == 'fr' ? 'Thèmes' : 'Themes') }}</a>
+        <a href="{{ cm_storefront|e('html_attr') }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> {{ cm_locale == 'tr' ? 'Mağazayı aç' : (cm_locale == 'fr' ? 'Voir la boutique' : 'Open store') }}</a>
+      </div>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <section id="cm-theme-studio" class="cm-studio" data-endpoint="{{ cm_endpoint|e('html_attr') }}" data-active="{{ cm_active|e('html_attr') }}" data-modify="{{ cm_modify ? '1' : '0' }}" data-locale="{{ cm_locale|e('html_attr') }}">
+      <div class="cm-studio-top">
+        <span class="fw-semibold">{{ cm_active_name|e }}</span>
+        <span id="cm-profile-state" class="cm-profile-state"></span>
+        <span class="cm-spacer"></span>
+        <span id="cm-studio-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="cm-studio-grid">
+        <aside class="cm-file-panel" aria-label="Theme files">
+          <div class="cm-file-heading"><strong id="cm-file-title"></strong><button type="button" id="cm-add-partial" class="btn btn-sm btn-outline-secondary"><i class="fa-solid fa-plus"></i></button></div>
+          <input id="cm-file-search" class="form-control" type="search" autocomplete="off"/>
+          <div id="cm-file-tree"></div>
+          <form id="cm-new-file" class="p-3 border-top" hidden>
+            <label for="cm-new-path" class="form-label" id="cm-new-label"></label>
+            <input id="cm-new-path" type="text" class="form-control mb-2" maxlength="180" placeholder="templates/sections/banner.twig" required/>
+            <div class="d-flex gap-2"><button type="submit" class="btn btn-sm btn-primary" id="cm-new-create"></button><button type="button" class="btn btn-sm btn-outline-secondary" id="cm-new-cancel"></button></div>
+          </form>
+        </aside>
+        <div class="cm-source-panel">
+          <div class="cm-source-bar">
+            <span id="cm-file-path" class="cm-file-path"></span>
+            <span class="cm-spacer"></span>
+            <button id="cm-blank" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
+            <button id="cm-undo" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
+            <button id="cm-restore" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
+            <button id="cm-save" type="button" class="btn btn-sm btn-primary" disabled><i class="fa-solid fa-floppy-disk me-1"></i><span></span></button>
+          </div>
+          <label for="cm-source" class="visually-hidden">Source</label>
+          <textarea id="cm-source" spellcheck="false" autocomplete="off" autocapitalize="off" readonly></textarea>
+          <div class="cm-source-footer"><span id="cm-source-info"></span><span>Ctrl / ⌘ + S</span></div>
+        </div>
+      </div>
+      <div class="cm-studio-note" id="cm-studio-note"></div>
+    </section>
+  </div>
+</div>
+<link href="view/javascript/codemirror/lib/codemirror.css" rel="stylesheet"/>
+<link href="view/javascript/codemirror/theme/monokai.css" rel="stylesheet"/>
+<script src="view/javascript/codemirror/lib/codemirror.js"></script>
+<script src="view/javascript/codemirror/mode/xml/xml.js"></script>
+<script src="view/javascript/codemirror/mode/javascript/javascript.js"></script>
+<script src="view/javascript/codemirror/mode/css/css.js"></script>
+<script src="view/javascript/codemirror/mode/htmlmixed/htmlmixed.js"></script>
+<script src="view/javascript/codemirror/addon/mode/multiplex.js"></script>
+<script src="view/javascript/codemirror/mode/twig/twig.js"></script>
+<script src="view/javascript/codemirror/addon/edit/matchbrackets.js"></script>
+<script defer src="view/javascript/theme-workspace.js"></script>
+{{ footer }}

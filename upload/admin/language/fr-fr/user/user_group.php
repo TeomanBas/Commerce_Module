@@ -23,3 +23,12 @@ $_['entry_extension']  = 'Extensions';
 $_['error_permission'] = 'Attention: Vous n\'avez pas la permission de modifier les groupes d\'utilisateurs!';
 $_['error_name']       = 'Le nom du groupe d\'utilisateurs doit contenir entre 3 et 64 caractères!';
 $_['error_user']       = 'Attention: Ce groupe d\'utilisateurs ne peut pas être supprimé car il est actuellement attribué à %s utilisateurs!';
+
+// Commerce
+$_['error_cm_role'] = 'Droits invalides. Le groupe principal est protégé ; accordez uniquement vos propres droits.';
+$_['text_cm_role'] = 'Modèle de rôle';
+$_['text_cm_role_custom'] = 'Personnalisé';
+$_['text_cm_role_catalog'] = 'Gestionnaire catalogue';
+$_['text_cm_role_sales'] = 'Opérateur ventes';
+$_['text_cm_role_read'] = 'Ventes en lecture seule';
+$_['help_cm_role'] = 'Le modèle remplace les sélections ; vérifiez les droits avant enregistrement.';

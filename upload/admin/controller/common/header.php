@@ -34,12 +34,11 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['styles'] = $this->document->getStyles();
 		$data['scripts'] = $this->document->getScripts();
 
-		// Fav icon
-		if (is_file(DIR_IMAGE . $this->config->get('config_icon'))) {
-			$data['icon'] = HTTP_CATALOG . 'image/' . $this->config->get('config_icon');
-		} else {
-			$data['icon'] = '';
-		}
+		// Product identity is distinct from configurable store branding.
+		$data['product_name'] = \Opencart\System\Library\Product::name();
+		$data['product_logo'] = \Opencart\System\Library\Product::asset('logo', HTTP_CATALOG);
+		$data['product_logo_compact'] = \Opencart\System\Library\Product::asset('logo_compact', HTTP_CATALOG);
+		$data['icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_CATALOG);
 
 		$this->load->language('common/header');
 
@@ -49,6 +48,7 @@ class Header extends \Opencart\System\Engine\Controller {
 			$data['home'] = $this->url->link('common/login');
 		} else {
 			$data['logged'] = true;
+			$data['cm_operator'] = (int)$this->user->getId();
 
 			$data['home'] = $this->url->link('common/dashboard', 'user_token=' . $this->session->data['user_token']);
 

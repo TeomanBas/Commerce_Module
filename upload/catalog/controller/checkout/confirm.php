@@ -16,6 +16,20 @@ class Confirm extends \Opencart\System\Engine\Controller {
 	public function index(): string {
 		$this->load->language('checkout/confirm');
 
+		// A quote can expire or change when the cart, address or tariff changes.
+		$data['shipping_changed'] = false;
+		if ($this->cart->hasShipping() && isset($this->session->data['shipping_method'], $this->session->data['shipping_address'])) {
+			$this->load->model('checkout/shipping_method');
+			$previous = $this->session->data['shipping_method'];
+			$quote = $this->model_checkout_shipping_method->getSelectedQuote($this->session->data['shipping_address'], (string)($previous['code'] ?? ''));
+			if (!$quote || (float)$quote['cost'] !== (float)($previous['cost'] ?? -1) || (int)$quote['tax_class_id'] !== (int)($previous['tax_class_id'] ?? -1)) {
+				unset($this->session->data['shipping_method'], $this->session->data['shipping_methods'], $this->session->data['payment_method'], $this->session->data['payment_methods']);
+				$data['shipping_changed'] = true;
+			} else {
+				$this->session->data['shipping_method'] = $quote;
+			}
+		}
+
 		// Order Totals
 		$totals = [];
 		$taxes = $this->cart->getTaxes();
@@ -83,6 +97,7 @@ class Confirm extends \Opencart\System\Engine\Controller {
 		$order_info = $this->model_checkout_order->getOrder($order_id);
 
 		if ($order_id && !$order_info) {
+			$order_id = 0;
 			unset($this->session->data['order_id']);
 		}
 
@@ -278,8 +293,8 @@ class Confirm extends \Opencart\System\Engine\Controller {
 
 			if (!$order_id) {
 				$this->session->data['order_id'] = $this->model_checkout_order->addOrder($order_data);
-			} elseif ($order_info && !$order_info['order_status_id']) {
-				$this->model_checkout_order->editOrder($order_id, $order_data);
+			} elseif (!$this->model_checkout_order->editPendingOrder($order_id, $order_data)) {
+				$status = false;
 			}
 		}
 

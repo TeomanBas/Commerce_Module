@@ -107,20 +107,19 @@ class ShippingMethod extends \Opencart\System\Engine\Controller {
 				$json['error'] = $this->language->get('error_shipping_address');
 			}
 
-			if (isset($this->request->post['shipping_method'])) {
-				$shipping = explode('.', $this->request->post['shipping_method']);
-
-				if (!isset($shipping[0]) || !isset($shipping[1]) || !isset($this->session->data['shipping_methods'][$shipping[0]]['quote'][$shipping[1]])) {
-					$json['error'] = $this->language->get('error_shipping_method');
-				}
-			} else {
+			$code = $this->request->post['shipping_method'] ?? '';
+			$quote = [];
+			if (!$json && is_string($code) && isset($this->session->data['shipping_address'])) {
+				$this->load->model('checkout/shipping_method');
+				$quote = $this->model_checkout_shipping_method->getSelectedQuote($this->session->data['shipping_address'], $code);
+			}
+			if (!$json && !$quote) {
 				$json['error'] = $this->language->get('error_shipping_method');
 			}
 		}
 
 		if (!$json) {
-			$this->session->data['shipping_method'] = $this->session->data['shipping_methods'][$shipping[0]]['quote'][$shipping[1]];
-
+			$this->session->data['shipping_method'] = $quote;
 			$json['success'] = $this->language->get('text_success');
 
 			// Clear payment methods

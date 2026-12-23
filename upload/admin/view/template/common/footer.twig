@@ -1,3 +1,3 @@
-<footer id="footer">{{ text_footer }}<br/>{{ text_version }}</footer></div>
+<footer id="footer">{{ product_name|e }}{% if text_version %} · {{ text_version|e }}{% endif %}</footer></div>
 <script src="{{ bootstrap }}" type="text/javascript"></script>
 </body></html>

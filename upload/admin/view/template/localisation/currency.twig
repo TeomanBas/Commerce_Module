@@ -16,6 +16,20 @@
     </div>
   </div>
   <div class="container-fluid">
+    <div class="card mb-3" id="rate-schedule">
+      <div class="card-header"><i class="fa-regular fa-clock"></i> {{ text_cm_schedule }}</div>
+      <div class="card-body">
+        <form id="form-rate-schedule" action="{{ schedule }}" method="post" data-oc-toggle="ajax">
+          <div class="row align-items-center">
+            <label for="input-update-time" class="col-sm-3 col-form-label">{{ entry_cm_schedule }} ({{ update_timezone }})</label>
+            <div class="col-sm-3"><input type="time" id="input-update-time" name="config_currency_update_time" value="{{ update_time }}" required class="form-control"/></div>
+            <div class="col-sm-3"><button type="submit" class="btn btn-primary">{{ button_save }}</button></div>
+          </div>
+          <div class="form-text">{{ help_cm_schedule }}</div>
+          {% if not auto_enabled %}<div class="alert alert-warning mt-2 mb-0">{{ text_cm_auto_disabled }}</div>{% endif %}
+        </form>
+      </div>
+    </div>
     <div class="card">
       <div class="card-header"><i class="fa-solid fa-list"></i> {{ text_list }}</div>
       <div id="currency" class="card-body">{{ list }}</div>

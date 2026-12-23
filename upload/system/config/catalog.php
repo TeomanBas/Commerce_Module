@@ -61,7 +61,8 @@ $_['action_event']      = [
 	'view/*/before' => [
 		0   => 'event/modification.view',
 		500 => 'event/theme',
-		998 => 'event/language'
+		998 => 'event/language',
+		999 => 'event/theme.packaged'
 	],
 	'language/*/before' => [
 		0 => 'event/modification.language'

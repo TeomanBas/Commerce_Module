@@ -138,6 +138,7 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['currencies'] = $this->model_localisation_currency->getCurrencies();
 
 		$data['config_currency'] = $this->config->get('config_currency');
+		$data['config_sale_currency'] = $this->config->get('config_sale_currency') ?: $data['config_currency'];
 
 		$data['currency_engines'] = [];
 
@@ -159,6 +160,8 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		$data['config_currency_engine'] = $this->config->get('config_currency_engine');
 		$data['config_currency_auto'] = $this->config->get('config_currency_auto');
+		[$data['config_currency_update_time'], $now] = \Opencart\System\Library\CommerceRates::schedule($this->db);
+		$data['currency_update_timezone'] = $now->getTimezone()->getName();
 
 		// Length Class
 		$this->load->model('localisation/length_class');
@@ -376,7 +379,9 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		$data['placeholder'] = $this->model_tool_image->resize('no_image.png', $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
 
-		if ($data['config_logo'] && is_file(DIR_IMAGE . html_entity_decode($data['config_logo'], ENT_QUOTES, 'UTF-8'))) {
+		if ($data['config_logo'] === 'catalog/opencart-logo.png') {
+			$data['logo'] = $data['placeholder'];
+		} elseif ($data['config_logo'] && is_file(DIR_IMAGE . html_entity_decode($data['config_logo'], ENT_QUOTES, 'UTF-8'))) {
 			$data['logo'] = $this->model_tool_image->resize($data['config_logo'], $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
 		} else {
 			$data['logo'] = $data['placeholder'];
@@ -385,7 +390,9 @@ class Setting extends \Opencart\System\Engine\Controller {
 		$data['config_icon'] = $this->config->get('config_icon');
 		$data['placeholder'] = $this->model_tool_image->resize('no_image.png', $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
 
-		if ($data['config_icon'] && is_file(DIR_IMAGE . html_entity_decode($data['config_icon'], ENT_QUOTES, 'UTF-8'))) {
+		if ($data['config_icon'] === 'catalog/opencart.ico') {
+			$data['icon'] = \Opencart\System\Library\Product::asset('icon', HTTP_CATALOG);
+		} elseif ($data['config_icon'] && is_file(DIR_IMAGE . html_entity_decode($data['config_icon'], ENT_QUOTES, 'UTF-8'))) {
 			$data['icon'] = $this->model_tool_image->resize($data['config_icon'], $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
 		} else {
 			$data['icon'] = '';
@@ -668,6 +675,10 @@ class Setting extends \Opencart\System\Engine\Controller {
 			$json['error']['error_filename'] = $this->language->get('error_log_extension');
 		}
 
+		if (isset($this->request->post['config_currency_update_time']) && !\Opencart\System\Library\CommerceSettings::valid('config_currency_update_time', $this->request->post['config_currency_update_time'])) {
+			$json['error']['currency_update_time'] = $this->language->get('error_cm_currency_update_time');
+		}
+
 		if (isset($json['error']) && !isset($json['error']['warning'])) {
 			$json['error']['warning'] = $this->language->get('error_warning');
 		}
@@ -675,9 +686,43 @@ class Setting extends \Opencart\System\Engine\Controller {
 		if (!$json) {
 			$this->load->model('setting/setting');
 
-			$this->model_setting_setting->editSetting('config', $this->request->post);
+			$base = $this->config->get('config_currency');
+			$this->db->query("START TRANSACTION");
 
-			$json['success'] = $this->language->get('text_success');
+			try {
+				$this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` ORDER BY code FOR UPDATE");
+				\Opencart\System\Library\CommerceRates::assertBase($this->db, $base);
+				$current = $this->model_setting_setting->getSetting('config');
+				$sale = $this->request->post['config_sale_currency'] ?? ($current['config_sale_currency'] ?? $base);
+
+				if (!is_string($sale) || !preg_match('/^[A-Z]{3}$/D', $sale) || (isset($this->request->post['config_currency']) && $this->request->post['config_currency'] !== $base)) {
+					throw new \InvalidArgumentException('Invalid sale currency or attempted reference change.');
+				}
+
+				$currency = $this->db->query("SELECT currency_id FROM `" . DB_PREFIX . "currency` WHERE code = '" . $this->db->escape($sale) . "' AND status = 1 AND value > 0");
+
+				if (!$currency->num_rows) {
+					throw new \InvalidArgumentException('Sale currency is unavailable.');
+				}
+
+				$settings = $this->request->post + [
+					'config_location'               => [],
+					'config_customer_group_display' => [],
+					'config_captcha_page'           => [],
+					'config_mail_alert'             => []
+				] + $current;
+				$settings['config_currency'] = $base;
+				$settings['config_sale_currency'] = $sale;
+				$settings['config_tax'] = 1;
+				$settings['config_currency_update_time'] = $this->request->post['config_currency_update_time'] ?? ($current['config_currency_update_time'] ?? '18:30');
+				$this->model_setting_setting->editSetting('config', $settings);
+				$this->db->query("COMMIT");
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$this->db->query("ROLLBACK");
+				$this->log->write('Sale currency settings failed: ' . get_class($e));
+				$json['error']['warning'] = $this->language->get('error_cm_sale_currency');
+			}
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

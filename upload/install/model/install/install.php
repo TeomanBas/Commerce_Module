@@ -20,6 +20,10 @@ class Install extends \Opencart\System\Engine\Model {
 	 * @return void
 	 */
 	public function database(array $data): void {
+		// Read all language seeds before making any changes to the database.
+		$code = $this->config->get('language_code');
+		$statements = \Opencart\System\Library\InstallLanguage::statements(DIR_OPENCART, $this->config->get('install_languages'), $code);
+
 		$db = new \Opencart\System\Library\DB($data['db_driver'], html_entity_decode($data['db_hostname'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_username'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_password'], ENT_QUOTES, 'UTF-8'), html_entity_decode($data['db_database'], ENT_QUOTES, 'UTF-8'), $data['db_port'], $this->request->post['db_ssl_key'], $this->request->post['db_ssl_cert'], $this->request->post['db_ssl_ca']);
 
 		// Structure
@@ -38,10 +42,8 @@ class Install extends \Opencart\System\Engine\Model {
 		}
 		*/
 
-		// CLear old DB
-		foreach ($tables as $table) {
-			$db->query("DROP TABLE IF EXISTS `" . $data['db_prefix'] . $table['name'] . "`");
-		}
+		// Clean install only: never drop an existing application database.
+		\Opencart\System\Library\InstallLanguage::assertEmpty($db, $data['db_prefix'], array_column($tables, 'name'));
 
 		// Need to sort the creation of tables on foreign keys
 		foreach ($tables as $table) {
@@ -90,42 +92,15 @@ class Install extends \Opencart\System\Engine\Model {
 			}
 		}
 		*/
-		// Data
-		$lines = file(DIR_APPLICATION . 'opencart-' . $this->config->get('language_code') . '.sql', FILE_IGNORE_NEW_LINES);
-
-		if ($lines) {
-			$sql = '';
-
-			$start = false;
-
-			foreach ($lines as $line) {
-				if (substr($line, 0, 12) == 'INSERT INTO ') {
-					$sql = '';
-
-					$start = true;
-				}
-
-				if ($start) {
-					$sql .= $line;
-				}
-
-				if (substr($line, -2) == ');') {
-					$db->query(str_replace("INSERT INTO `oc_", "INSERT INTO `" . $data['db_prefix'], $sql));
-
-					$start = false;
-				}
-			}
-		}
+		// Shared multilingual data
+		\Opencart\System\Library\InstallLanguage::apply($db, $data['db_prefix'], $statements, $code, is_string($data['catalog'] ?? null) ? $data['catalog'] : 'empty');
 
 		$db->query("SET CHARACTER SET utf8mb4");
 
 		$db->query("SET @@session.sql_mode = ''");
 
 		$db->query("DELETE FROM `" . $data['db_prefix'] . "user` WHERE `user_id` = '1'");
-		$db->query("INSERT INTO `" . $data['db_prefix'] . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($data['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($data['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'John', `lastname` = 'Doe', `email` = '" . $db->escape($data['email']) . "', `status` = '1', `date_added` = NOW()");
-
-		$db->query("UPDATE `" . $data['db_prefix'] . "setting` SET `code` = 'config', `key` = 'config_language_catalog', `value` = '" . $db->escape($this->config->get('language_code')) . "' WHERE `key` = 'config_language_catalog'");
-		$db->query("UPDATE `" . $data['db_prefix'] . "setting` SET `code` = 'config', `key` = 'config_language_admin', `value` = '" . $db->escape($this->config->get('language_code')) . "' WHERE `key` = 'config_language_admin'");
+		$db->query("INSERT INTO `" . $data['db_prefix'] . "user` SET `user_id` = '1', `user_group_id` = '1', `username` = '" . $db->escape($data['username']) . "', `password` = '" . $db->escape(password_hash(html_entity_decode($data['password'], ENT_QUOTES, 'UTF-8'), PASSWORD_DEFAULT)) . "', `firstname` = 'Mağaza', `lastname` = 'Yöneticisi', `email` = '" . $db->escape($data['email']) . "', `status` = '1', `date_added` = NOW()");
 
 		$db->query("UPDATE `" . $data['db_prefix'] . "setting` SET `code` = 'config', `key` = 'config_email', `value` = '" . $db->escape($data['email']) . "' WHERE `key` = 'config_email'");
 

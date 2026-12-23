@@ -25,4 +25,60 @@ class Theme extends \Opencart\System\Engine\Controller {
 			$code = html_entity_decode($theme_info['code'], ENT_QUOTES, 'UTF-8');
 		}
 	}
+
+	/**
+	 * Render after translation injection. A defective packaged view falls back to native.
+	 *
+	 * @param string               $route
+	 * @param array<string, mixed> $args
+	 * @param string               $code
+	 * @param string               $output
+	 *
+	 * @return void
+	 */
+	public function packaged(string &$route, array &$args, string &$code, string &$output): void {
+		if ($output) {
+			return;
+		}
+
+		$workspace = new \Opencart\System\Library\CommerceWorkspace(\Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile')), (int)$this->config->get('config_store_id'));
+		$path = 'templates/' . $route . '.twig';
+
+		if ($workspace->changed($path)) {
+			try {
+				$output = $workspace->render($path, $args);
+
+				// The existing view event contract uses a falsy value for fallback.
+				// A deliberately empty published file is not a missing view.
+				if ($output === '' || $output === '0') {
+					$output .= ' ';
+				}
+
+				return;
+			} catch (\Throwable $error) {
+				// Fall through to the existing theme if the custom source cannot render.
+				$output = '';
+			}
+		}
+
+		if ($code) {
+			return;
+		}
+
+		$profile = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$template = \Opencart\System\Library\CommerceTheme::templateSource($profile, $route);
+
+		if ($template !== null) {
+			try {
+				$manifest = \Opencart\System\Library\CommerceTheme::profiles()[$profile];
+				$output = ($manifest['schema_version'] ?? 1) === 2 ? $workspace->render($path, $args) : $this->template->render($route, $args, $template);
+				if (($manifest['schema_version'] ?? 1) === 2 && ($output === '' || $output === '0')) {
+					$output .= ' ';
+				}
+			} catch (\Throwable $error) {
+				// A broken theme must not hide native storefront controls.
+				$output = '';
+			}
+		}
+	}
 }

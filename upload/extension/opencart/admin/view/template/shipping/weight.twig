@@ -27,6 +27,13 @@
           <div class="tab-content">
             <div class="tab-pane active" id="tab-general">
               <div class="row mb-3">
+                <label for="input-volume-divisor" class="col-sm-2 col-form-label">{{ entry_volume_divisor }}</label>
+                <div class="col-sm-10">
+                  <input type="number" min="0" max="100000" step="1" name="shipping_weight_volume_divisor" id="input-volume-divisor" value="{{ shipping_weight_volume_divisor }}" class="form-control"/>
+                  <div class="form-text">{{ help_volume_divisor }}</div>
+                </div>
+              </div>
+              <div class="row mb-3">
                 <label for="input-tax-class" class="col-sm-2 col-form-label">{{ entry_tax_class }}</label>
                 <div class="col-sm-10">
                   <select name="shipping_weight_tax_class_id" id="input-tax-class" class="form-select">

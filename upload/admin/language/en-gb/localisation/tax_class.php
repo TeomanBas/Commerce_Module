@@ -30,3 +30,9 @@ $_['error_permission']  = 'Warning: You do not have permission to modify tax cla
 $_['error_title']       = 'Tax Class Title must be between 3 and 32 characters!';
 $_['error_description'] = 'Description must be between 3 and 255 characters!';
 $_['error_product']     = 'Warning: This tax class cannot be deleted as it is currently assigned to %s products!';
+
+$_['entry_cm_basis'] = 'Calculation basis';
+$_['text_cm_net'] = 'Net product price';
+$_['text_cm_running'] = 'Net + earlier charges';
+$_['help_cm_basis'] = 'Lower priorities execute first. Rules at the same priority do not compound each other. Fixed amounts apply per unit.';
+$_['error_rule'] = 'Use a valid, unique rate, address, priority and basis for each rule.';

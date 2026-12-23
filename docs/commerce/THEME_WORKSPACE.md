@@ -1,0 +1,58 @@
+# Tema çalışma alanı
+
+Yönetim paneli sabit uygulama kabuğudur. Mağaza teması admin tasarımından bağımsızdır. Panelde üst çubuktan gündüz/gece görünümü ve masaüstü simge menüsü değiştirilebilir. Mobilde hamburger tuşu menüyü açar. Tercihler tarayıcıda saklanır.
+
+## Temalar ve aktif çalışma alanı
+
+- **Tasarım > Mağaza Temaları:** Kurulu temaları gösterir. Etkinleştir işlemi POST ve çift değiştirme yetkisiyle yürütülür, eski temanın kaynakları silinmez. ZIP yükleme otomatik etkinleştirme yapmaz. Tema seçeneklerinin eski ekranı korunmuştur.
+- **Tasarım > Tema Düzenleyici:** Yalnızca o anda aktif olan mağaza temasına bağlanır. Tema seçicisi yoktur. Başka sekmede tema değişirse eski editör isteği reddedilir. Kaydedilmemiş kodu kopyalayın ve editörü yeniden açın.
+- Admin paneli, PHP, veritabanı, ortam ayarları, ödeme algoritması ve yetkilendirme müşteri tema ağacına dahil değildir. Panel kabuğunun değişiklikleri yalnız kod incelemesi/commit ile yapılır.
+
+## Dosya ağacı
+
+```
+templates/
+  common/header.twig
+  common/home.twig       # ana sayfa, index.php yerine gerçek MVC görünümü
+  common/footer.twig
+  product/               # katalog, kategori, arama, ürün detay ve kartlar
+  account/               # müşteri hesap ekranları
+  checkout/              # sepet, ödeme akışı görünümü
+  information/           # içerik ve iletişim
+  extension/<paket>/     # kurulu storefront şablonları
+  sections/              # kullanıcı tarafından oluşturulan klasör örneği
+assets/
+  storefront.css         # yerleşik mağaza stylesheet kaynağı
+  storefront.js          # yerleşik mağaza common.js kaynağı
+  theme.css              # paketin ana CSS kaynağı
+  custom.css
+  custom.scss
+  custom.js
+  custom/<klasör>/...     # yeni CSS, SCSS, JS dosyaları
+```
+
+Dosya ağacı diskteki admin/çekirdek dosya ağacı değildir: aktif temanın paket kaynaklarını, mevcut mağaza görünümlerinin düzenlenebilir fallback kaynaklarını ve özel kayıtlarını birleştiren sanal kaynaktır. Herhangi bir mevcut Twig dosyası boşaltılabilir, tamamen yeniden yazılabilir ve kaydedilebilir. Yeni dosyada tam yolu girin; örneğin `templates/sections/home/promo.twig` veya `assets/custom/components/cart.scss`. Klasörler dosyayla oluşur. Yeni Twig dosyalarını mevcut bir sayfadan `{% include 'sections/home/promo.twig' %}` ile çağırın veya Twig inheritance kullanın. Yeni dosya yaratmak yeni PHP route/controller yaratmaz; yeni sunucu özellikleri kod geliştirmesi gerektirir.
+
+Kaydet ve yayınla sonraki mağaza isteğine yansır. Boş Twig bilinçli bir boş çıktı olarak yayınlanır. Kaydedilmiş kaynakların 10 önceki sürümü dosya başına tutulur; geri alma zincirinden önceki sürüme dönülür. Varsayılan kaynağa dönmek özel kaydı kaldırır; özel yeni dosyada bu işlem dosyayı ağaçtan kaldırır. İçerik, profil, dosya ve sürüm özeti eşzamanlı düzenleme çatışmasını kontrol eder. Twig syntax/sandbox ve SCSS kontrolü kayıt öncesinde çalışır. Runtime Twig hata verdiğinde mevcut paket veya native fallback uygulanır; görsel doğruluk ve iş akışlarının işlevselliği ayrıca test edilmelidir.
+
+SCSS entry dosyaları ayrı ayrı CSS üretir; dosya importları ve Sass modülleri kapalıdır. Ek CSS/JS/SCSS çıktıları isim sırasıyla bağlanır. Javascript tarayıcıda çalışır. Ödeme bileşenlerini yeniden tasarlarken mevcut form adları, token'lar ve ödeme sağlayıcısının istemci sözleşmeleri korunmalıdır. Editör güvenilen mağaza tasarım yöneticisine verilmelidir; HTML/JS ile storefront davranışı değiştirilebilir.
+
+## Tema yükleme ve taşıma
+
+Panelde tema ZIP yüklemesi sadece **v2 presentation-only** sözleşmesini kabul eder. Örnek: `sdk/examples/theme-workspace-starter/`. Örnek klasörün kendisini değil içeriğini ZIP'e alın: kökte `theme.json` olmalı. Benzersiz tema ID'si ve geçerli sürüm gereklidir. Sözleşme: [SDK](THEME_EXTENSION_SDK.md).
+
+Arşiv doğrulanır, Twig syntax ve sandbox kontrol edilir; PHP, ikili dosyalar, mutlak/yukarı dizin yolları, bağlantılar, yinelenen, tanımsız dosyalar ve mevcut tema ID'si reddedilir. Limitler: ZIP en fazla 16 MiB (PHP upload limitleri daha düşük olabilir), 32 MiB açılmış veri, 256 KiB/dosya, 1000 Twig ve 500 asset. Normal ZIP araçlarının eklediği boş klasör kayıtları, yalnızca manifestteki dosyaların üst dizinleri ise kabul edilir. Örneğin `templates/common/` kaydı `templates/common/home.twig` bildirildiyse geçerlidir. Klasör kayıtları doğrudan diske çıkarılmaz; toplam arşiv girdisi en fazla 3502, dosya girdisi en fazla 1502 olabilir. Tema özel storage altına atomik olarak yerleştirilir. Etkinleştirme ayrı işlemdir. Yüklü bir paketin kendi PHP, görsel medya veya Sass kaynak paketi yoktur; SCSS dosyası editörden oluşturulabilir. Görseller medya yöneticisi üzerinden kullanılır. İmzalı operatör paketleri için önceki CLI yolu da korunur.
+
+- Paketler: `DIR_UPLOAD/theme-packages/<id>/`.
+- Özel kaynak ve geçmiş: `DIR_UPLOAD/theme-workspaces/<store_id>/<theme_id>/`.
+- Her iki dizin özel upload portable-backup kapsamındadır. Birlikte DB ve medya yedeği alınır; yedek öncesinde yazmalar durdurulur. Çekirdeğin güncellenmesi özel kaynakları ezmez, fakat yeni Twig veri sözleşmeleriyle uyumluluk sınanmalıdır.
+
+## Kabul kontrolü ve açık sınırlar
+
+CI smoke denetimi aktif olmayan temanın okunmasını/yazılmasını, tema geçişini, eski editörün reddini, iç içe Twig/include/JS, boş dosyayı yayınlama, syntax/sandbox, restore ve imzalı/özel ZIP kabul-red senaryolarını kapsar. Paket ve admin UI testlerinin gerçek çalıştırma sonucunu PR üzerinden kontrol edin. Özellikle ödeme, sepet, hesap, mobil ve iki admin modu kullanıcı kabul testinden geçmelidir. Taslak önizleme, paket bazında dosya dışa aktarma, bağımlı SCSS modülleri, görsel medya paketleme ve tema silme/güncelleme UI'sı bu sürümde tamamlanmamıştır. Eski DB Twig kayıtları geriye uyum için ayrı bağlantıda korunur; yeni kaynak editörü bunları değiştirmez.
+
+## Yönetim paneli görünüm regresyonu
+
+Gündüz/gece renkleri ortak CSS değişkenlerinden Bootstrap ve eski yönetim bileşenlerine aktarılır. Yönetim kimliği şeffaf kompakt ikon ve okunabilir metin olarak çizilir; mağaza logosu ve mağaza teması değiştirilmez. Üst çubuk profil/dil/bildirim açılır menüleri, normal/hover/focus/açık durumları, kart, form, sekme, tablo, sayfalama, uyarı, modal ve seçim kontrolleri aynı renk sözleşmesini kullanır. Zengin metin editörünün içerik tuvali mağazada yayımlanacak belgeyi temsil eder; panel çerçevesinin rengiyle aynı olmak zorunda değildir.
+
+CI'daki `scripts/ci/admin_ui.py` gerçek izole Studio yönetim oturumunda menüdeki yetkili index rotalarını ve bulunan güvenli ekleme/düzenleme/bilgi formlarını keşfeder. Her sayfada iki renk modunu, mevcut Bootstrap sekmelerini, masaüstü ve mobil görünümü, görünür ortak bileşenlerin kontrastını ve taşmayı denetler. Kritik regresyonlar CI'ı durdurur; düşük kontrast adayları rota ve durumla raporlanır. Seçili örneklerin ekran görüntüleri Actions çıktısında tutulur. Kontrol form kaydetmez, silmez, dış sağlayıcıya bağlanmaz, gizli kimlik bilgilerini raporlamaz. Kurulu olmayan üçüncü taraf eklentileri, harici servis akışları, editörün tüm içerik stilleri ve bütün olası veri kombinasyonları ayrıca doğrulanmalıdır.

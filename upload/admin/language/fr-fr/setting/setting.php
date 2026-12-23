@@ -74,7 +74,7 @@ $_['entry_zone']                          = 'Région / État';
 $_['entry_timezone']                      = 'Fuseau Horaire';
 $_['entry_language']                      = 'Langue';
 $_['entry_language_admin']                = 'Langue d\'Administration';
-$_['entry_currency']                      = 'Devise';
+$_['entry_currency'] = 'Devise de vente';
 $_['entry_currency_engine']               = 'Moteur de Taux de Change';
 $_['entry_currency_auto']                 = 'Mise à Jour Automatique des Devises';
 $_['entry_length_class']                  = 'Classe de Longueur';
@@ -198,8 +198,8 @@ $_['help_icon']                           = 'L\'icône devrait être sous format
 $_['help_open']                           = 'Indiquez les horaires d\'ouverture de votre magasin.';
 $_['help_comment']                        = 'Ce champ est destiné à des notes spéciales que vous souhaitez communiquer au client, par exemple: le magasin n\'accepte pas les chèques.';
 $_['help_location']                       = 'Les différents emplacements de magasins que vous souhaitez afficher sur le formulaire de contact.';
-$_['help_currency']                       = 'Changez la devise par défaut. Effacez le cache de votre navigateur pour voir le changement et réinitialisez votre cookie existant.';
-$_['help_currency_auto']                  = 'Configurez votre magasin pour mettre à jour automatiquement les devises quotidiennement.';
+$_['help_currency'] = 'Devise de la boutique, du panier et du paiement. Les montants et devises enregistrés restent inchangés.';
+$_['help_currency_auto'] = 'Active les mises à jour programmées des taux automatiques sélectionnés dans Devises.';
 $_['help_product_description_length']     = 'Dans la vue liste, limite de caractères pour la description courte (catégories, promotions, etc.)';
 $_['help_pagination']                     = 'Détermine combien d\'articles de catalogue sont affichés par page (produits, catégories, etc.)';
 $_['help_autocomplete_limit']             = 'Détermine combien de lignes sont affichées par la saisie de données automatiques (filtrrs, produits, catégories, etc)';
@@ -308,3 +308,16 @@ $_['error_mime']                          = 'Les téléchargements PHP ne sont p
 $_['error_log_required']                  = 'Le nom du fichier journal des erreurs est requis!';
 $_['error_log_invalid']                   = 'Le nom du fichier journal des erreurs est invalide!';
 $_['error_log_extension']                 = 'L\'extension du fichier journal des erreurs doit être .log!';
+
+$_['error_cm_base_currency'] = 'Impossible de modifier la devise comptable. Définir un taux valide et confirmer la conversion.';
+$_['error_cm_base_activity'] = 'Des commandes, paniers, mouvements financiers, une autre boutique ou une extension non prise en charge existent. Une migration contrôlée est nécessaire.';
+$_['text_cm_base_change'] = 'Le changement de devise comptable convertit les prix, les taux connus et les montants fixes intégrés. Possible uniquement avant les commandes, paniers et mouvements financiers. Sauvegarder et activer le mode maintenance.';
+$_['text_cm_confirm_base'] = 'Je confirme la conversion vers la nouvelle devise comptable.';
+$_['error_cm_base_maintenance'] = 'Activer et enregistrer le mode maintenance avant de changer la devise comptable.';
+
+$_['text_cm_reference'] = 'Référence de calcul fixe';
+$_['error_cm_sale_currency'] = 'La devise de vente doit être active avec un taux valide. La référence de calcul ne peut pas être modifiée.';
+
+$_['entry_cm_currency_update_time'] = 'Heure quotidienne de mise à jour des taux';
+$_['help_cm_currency_update_time'] = 'Lorsque la mise à jour automatique est active, la mise à jour quotidienne a lieu après cette heure.';
+$_['error_cm_currency_update_time'] = 'Saisissez une heure valide (HH:MM).';

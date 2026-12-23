@@ -671,6 +671,7 @@ class Product extends \Opencart\System\Engine\Controller {
 		$this->load->model('localisation/language');
 
 		$data['languages'] = $this->model_localisation_language->getLanguages();
+		$data['cm_attribute_language_id'] = (int)$this->config->get('config_language_id');
 
 		if (!empty($product_info)) {
 			$data['product_description'] = $this->model_catalog_product->getDescriptions($product_id);
@@ -701,6 +702,17 @@ class Product extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['price'] = '';
 		}
+
+		$data['cm_base_currency'] = $this->config->get('config_currency');
+		$data['price_currency'] = $data['cm_base_currency'];
+
+		if (!empty($product_info['cm_price_currency']) && !$data['master_id']) {
+			$data['price_currency'] = $product_info['cm_price_currency'];
+			$data['price'] = $product_info['cm_price_amount'];
+		}
+
+		$this->load->model('localisation/currency');
+		$data['cm_currencies'] = array_values($this->model_localisation_currency->getCurrencies());
 
 		// Tax Class
 		$this->load->model('localisation/tax_class');
@@ -1206,6 +1218,10 @@ class Product extends \Opencart\System\Engine\Controller {
 
 		$post_info = $this->request->post + $required;
 
+		foreach (\Opencart\System\Library\CommercePrice::FIELDS as $field) {
+			unset($post_info[$field]);
+		}
+
 		// empty variant checks
 		$variant = [];
 		foreach ($post_info['variant'] as $key => $value) {
@@ -1289,28 +1305,42 @@ class Product extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			if (!$post_info['product_id']) {
-				if (!$post_info['master_id']) {
-					// Normal product add
-					$json['product_id'] = $this->model_catalog_product->addProduct($post_info);
-				} else {
-					// Variant product add
-					$json['product_id'] = $this->model_catalog_product->addVariant($post_info['master_id'], $post_info);
-				}
-			} else {
-				if (!$post_info['master_id']) {
-					// Normal product edit
-					$this->model_catalog_product->editProduct($post_info['product_id'], $post_info);
-				} else {
-					// Variant product edit
-					$this->model_catalog_product->editVariant($post_info['master_id'], $post_info['product_id'], $post_info);
+			$this->db->query("START TRANSACTION");
+
+			try {
+				if (!$post_info['master_id'] && isset($this->request->post['price_currency'])) {
+					$post_info = \Opencart\System\Library\CommercePrice::resolve($this->db, $this->config->get('config_currency'), $post_info, true) + $post_info;
 				}
 
-				// Variant products edit if master product is edited
-				$this->model_catalog_product->editVariants($post_info['product_id'], $post_info);
+				if (!$post_info['product_id']) {
+					if (!$post_info['master_id']) {
+						// Normal product add
+						$json['product_id'] = $this->model_catalog_product->addProduct($post_info);
+					} else {
+						// Variant product add
+						$json['product_id'] = $this->model_catalog_product->addVariant($post_info['master_id'], $post_info);
+					}
+				} else {
+					if (!$post_info['master_id']) {
+						// Normal product edit
+						$this->model_catalog_product->editProduct($post_info['product_id'], $post_info);
+					} else {
+						// Variant product edit
+						$this->model_catalog_product->editVariant($post_info['master_id'], $post_info['product_id'], $post_info);
+					}
+
+					// Variant products edit if master product is edited
+					$this->model_catalog_product->editVariants($post_info['product_id'], $post_info);
+				}
+
+				$this->db->query("COMMIT");
+				$json['success'] = $this->language->get('text_success');
+			} catch (\Throwable $e) {
+				$this->db->query("ROLLBACK");
+				unset($json['product_id']);
+				$this->log->write('Product price save failed: ' . get_class($e));
+				$json['error']['warning'] = $this->language->get('error_cm_price');
 			}
-
-			$json['success'] = $this->language->get('text_success');
 		}
 
 		$this->response->addHeader('Content-Type: application/json');

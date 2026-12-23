@@ -1,9 +1,11 @@
 <?php
 // En-tête
-$_['heading_title'] = 'Accord de licence';
+$_['heading_title'] = 'Installation';
+
+$_['button_start_installation'] = 'Démarrer l’installation';
 
 // Texte
-$_['text_step_1']   = 'Veuillez lire l\'accord de licence OpenCart';
+$_['text_step_1']   = 'Veuillez lire l\'accord de licence du logiciel';
 $_['text_terms']    = '<h3>LICENCE PUBLIQUE GÉNÉRALE GNU</h3>
 <p>Version 3, 29 juin 2007</p>
 <p>Copyright &copy; 2007 Free Software Foundation, Inc. &lt;http://fsf.org/&gt;</p>

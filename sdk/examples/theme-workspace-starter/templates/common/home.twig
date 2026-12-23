@@ -1,0 +1,13 @@
+{{ header }}
+<main id="common-home" class="container">
+  {% include 'sections/welcome.twig' %}
+  <div class="row">
+    {{ column_left }}
+    <div id="content" class="{{ column_left and column_right ? 'col-sm-6' : (column_left or column_right ? 'col-sm-9' : 'col-sm-12') }}">
+      {{ content_top }}
+      {{ content_bottom }}
+    </div>
+    {{ column_right }}
+  </div>
+</main>
+{{ footer }}

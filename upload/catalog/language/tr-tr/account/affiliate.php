@@ -1,0 +1,32 @@
+<?php
+// Türkçe: Commerce_Module — kaynak dil anahtarları korunur.
+$_['heading_title'] = 'Satış Ortaklığı Bilgileriniz';
+$_['text_account'] = 'Hesap';
+$_['text_affiliate'] = 'Satış Ortaklığı';
+$_['text_my_affiliate'] = 'Satış Ortaklığı Hesabım';
+$_['text_payment'] = 'Ödeme Bilgileri';
+$_['text_cheque'] = 'Çek';
+$_['text_paypal'] = 'PayPal';
+$_['text_bank'] = 'Banka Havalesi';
+$_['text_success'] = 'Başarılı: Satış ortaklığı hesabınız güncellendi.';
+$_['text_agree'] = '<a href="%s" class="modal-link"><b>%s</b></a> metnini okudum ve kabul ediyorum.';
+$_['entry_company'] = 'Firma';
+$_['entry_website'] = 'Web Sitesi';
+$_['entry_tax'] = 'Vergi Numarası';
+$_['entry_payment_method'] = 'Ödeme Yöntemi';
+$_['entry_cheque'] = 'Çek Lehtarı Adı';
+$_['entry_paypal'] = 'PayPal E-posta Hesabı';
+$_['entry_bank_name'] = 'Banka Adı';
+$_['entry_bank_branch_number'] = 'ABA/BSB Numarası (Şube Numarası)';
+$_['entry_bank_swift_code'] = 'SWIFT Kodu';
+$_['entry_bank_account_name'] = 'Hesap Sahibinin Adı';
+$_['entry_bank_account_number'] = 'Hesap Numarası';
+$_['error_token'] = 'Uyarı: Satış ortaklığı anahtarı geçersiz!';
+$_['error_agree'] = 'Uyarı: %s metnini kabul etmelisiniz!';
+$_['error_payment_method'] = 'Ödeme yöntemi zorunludur!';
+$_['error_cheque'] = 'Çek lehtarı adı zorunludur!';
+$_['error_paypal'] = 'PayPal e-posta adresi geçerli görünmüyor!';
+$_['error_bank_account_name'] = 'Hesap sahibinin adı zorunludur!';
+$_['error_bank_account_number'] = 'Hesap numarası zorunludur!';
+$_['error_custom_field'] = '%s zorunludur!';
+$_['error_regex'] = '%s geçerli bir değer değil!';
