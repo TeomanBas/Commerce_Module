@@ -64,3 +64,5 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - install_language ve üç kurulum yolu. Yeni kurulum profili seçilir. Mevcut mağazalara seed veya migration çalıştırılmaz.
 - scripts/hub isteğe bağlı yerel servis. Mağaza bu servisi çağırmaz. Durdurmak mağazayı etkilemez. Dışa aktarma salt okunur. Yerel veriler ve erişim anahtarları dağıtımın dışında tutulur.
 - Doğrulama, sınırlamalar ve dönüş adımları [pilot rehberinde](EXPERIENCE_HUB.md).
+
+- CM-040/042 düzeltmesi: Tasarım > Tema Düzenleyici artık kaynak dosya ağacı, Twig sandbox, SCSS derleme, canlı CSS/JS sunumu, profil bazlı özel kayıt ve önceki sürüme dönüş sağlar. Admin kabuğu ayrı çalışma alanıdır. Ayrıntılar [Tema çalışma alanı](THEME_WORKSPACE.md).

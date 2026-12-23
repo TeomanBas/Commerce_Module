@@ -27,3 +27,6 @@ $_['entry_status']      = 'Status';
 // Error
 $_['error_permission']  = 'Warning: You do not have permission to modify the theme editor!';
 $_['error_file']        = 'Warning: Template file does not exist!';
+
+$_['error_cm_syntax'] = 'Twig syntax or policy error. Line';
+$_['error_cm_workspace'] = 'Workspace request failed. Check the source, Sass syntax and permission; reopen the file if its revision changed.';

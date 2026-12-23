@@ -37,7 +37,27 @@ class Theme extends \Opencart\System\Engine\Controller {
 	 * @return void
 	 */
 	public function packaged(string &$route, array &$args, string &$code, string &$output): void {
-		if ($code || $output || str_starts_with($route, 'extension/')) {
+		if ($output) {
+			return;
+		}
+
+		$workspace = new \Opencart\System\Library\CommerceWorkspace(\Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile')), (int)$this->config->get('config_store_id'));
+		$path = 'templates/' . $route . '.twig';
+
+		if ($workspace->changed($path)) {
+			try {
+				$output = $workspace->render($path, $args);
+
+				if ($output !== '') {
+					return;
+				}
+			} catch (\Throwable $error) {
+				// Fall through to the existing theme if the custom source cannot render.
+				$output = '';
+			}
+		}
+
+		if ($code || str_starts_with($route, 'extension/')) {
 			return;
 		}
 

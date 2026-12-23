@@ -1,5 +1,6 @@
 """Loopback-only smoke test for a disposable CI Compose installation."""
 import argparse
+import base64
 from functools import lru_cache
 from html import escape, unescape
 from http.cookiejar import CookieJar
@@ -327,6 +328,7 @@ def check_external_services(client, user_token):
         require(not Path(asset).exists(), "Legacy bundled branding asset remains.")
     print("External service routes denied; local installer, previews, media and editor branding OK.")
     check_theme_profiles(client, user_token)
+    check_theme_workspace(client, user_token)
     check_native_package(client, user_token)
 
 
@@ -366,6 +368,67 @@ def check_theme_profiles(client, user_token):
     classic = json.loads(client.request(path(".save"), form={"theme_basic_status": "1", "theme_basic_profile": "classic"}))
     require(classic.get("success") and 'data-cm-theme="classic"' in storefront.request("/"), "Final classic restoration failed.")
     print("Independent theme rendering, safe customization, invalid save and switch-back passed.")
+
+
+def check_theme_workspace(client, user_token):
+    def url(path="", profile="classic", route="design/theme.workspace"):
+        return "/admin/index.php?" + urlencode(dict(route=route, user_token=user_token, path=path, profile=profile))
+
+    page = client.request(url(route="design/theme"))
+    require("cm-theme-studio" in page and "cm-mode-toggle" in page and "cm-menu-collapse" in page,
+            "Theme editor or admin shell missing.")
+    result = json.loads(client.request(url()))
+    files = result.get("files", {})
+    require(all(p in files for p in ("templates/common/home.twig", "templates/product/product.twig",
+                                     "assets/custom.scss", "assets/custom.js")), "Theme file tree missing sources.")
+    storefront = Client(client.base)
+    def read(path, profile="classic"):
+        result = json.loads(client.request(url(path, profile)))
+        require("file" in result, "Could not read theme source.")
+        return result["file"]
+
+    def write(path, file, source, action="save", profile="classic"):
+        return json.loads(client.request(url(path, profile), form={
+            "source64": base64.b64encode(source.encode()).decode(),
+            "revision": file["revision"], "action": action}))
+
+    path = "templates/common/home.twig"
+    original = read(path)
+    require("{{ header }}" in original["source"], "Native Twig missing.")
+    updated = write(path, original, original["source"] + "\n<!-- cm-workspace-smoke -->\n")
+    require(updated.get("file", {}).get("modified"), "Could not publish workspace Twig.")
+    require("cm-workspace-smoke" in storefront.request("/"), "Twig edit was not rendered.")
+    require("cm-workspace-smoke" not in read(path, "modern")["source"], "Theme isolation failed.")
+    require(write(path, original, "stale").get("error"), "Stale edit accepted.")
+    invalid = write(path, updated["file"], "{% if broken %}")
+    require(invalid.get("error") and "cm-workspace-smoke" in storefront.request("/"), "Invalid Twig replaced live source.")
+    bad_path = json.loads(client.request(url("templates/../config.php")))
+    require(bad_path.get("error"), "Workspace traversal accepted.")
+    require(write(path, updated["file"], "", "restore").get("file"), "Restore default failed.")
+    require("cm-workspace-smoke" not in storefront.request("/"), "Restored source not visible.")
+    restored = read(path)
+    require(write(path, restored, "", "undo").get("file"), "Undo failed.")
+    require("cm-workspace-smoke" in storefront.request("/"), "Undo not visible.")
+    require(write(path, read(path), "", "restore").get("file"), "Final restore failed.")
+
+    asset = "assets/custom.scss"
+    before = read(asset)
+    failed = write(asset, before, '@import "/etc/passwd";')
+    require(failed.get("error"), "SCSS filesystem import accepted.")
+    style = write(asset, before, "$tone: #123456; .cm-ci-sass { color: $tone; }")
+    require(style.get("file", {}).get("modified"), "SCSS compilation failed.")
+    link = "/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom.scss"))
+    require(".cm-ci-sass" in storefront.request(link) and "#123456" in storefront.request(link), "Compiled CSS unavailable.")
+    require("custom.scss" in storefront.request("/"), "Custom stylesheet not linked.")
+    require(write(asset, style["file"], "", "restore").get("file"), "SCSS restore failed.")
+    storefront.request(link, expected=404)
+    script = "assets/custom.js"
+    code = write(script, read(script), "/* cm-workspace-js */")
+    require(code.get("file", {}).get("modified"), "JavaScript save failed.")
+    js = "/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom.js"))
+    require("cm-workspace-js" in storefront.request(js), "Custom JS not served.")
+    require(write(script, code["file"], "", "restore").get("file"), "JS restore failed.")
+    print("Theme workspace: native Twig, live rendering, source isolation, conflict, syntax, traversal, CSS/JS and rollback OK.")
 
 
 def check_native_package(client, user_token):

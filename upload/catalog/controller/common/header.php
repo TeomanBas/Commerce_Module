@@ -44,6 +44,39 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['stylesheet'] = 'catalog/view/stylesheet/stylesheet.css';
 		$data['commerce_theme_stylesheet'] = \Opencart\System\Library\CommerceTheme::stylesheet($this->config->get('theme_basic_profile'));
 		$data['commerce_theme_id'] = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$workspace = new \Opencart\System\Library\CommerceWorkspace($data['commerce_theme_id'], (int)$this->config->get('config_store_id'));
+		$data['cm_custom_styles'] = [];
+		$data['cm_custom_scripts'] = [];
+
+		foreach ($workspace->assets() as $path) {
+			$asset = substr($path, 7);
+			$source = $workspace->asset($path);
+
+			if ($source === null) {
+				continue;
+			}
+
+			$link = $this->url->link('common/theme_asset', 'language=' . $this->config->get('config_language') . '&asset=' . $asset . '&v=' . hash('sha256', $source));
+
+			switch ($asset) {
+				case 'storefront.css':
+					$data['stylesheet'] = $link;
+					break;
+				case 'theme.css':
+					$data['commerce_theme_stylesheet'] = $link;
+					break;
+				case 'custom.js':
+					$data['cm_custom_scripts'][] = $link;
+					break;
+				default:
+					if (str_ends_with($asset, '.js')) {
+						$data['cm_custom_scripts'][] = $link;
+					} else {
+						$data['cm_custom_styles'][] = $link;
+					}
+			}
+		}
+
 		$options = $this->config->get('theme_basic_options');
 		$data['commerce_theme_appearance'] = \Opencart\System\Library\CommerceTheme::appearance(is_array($options) ? ($options[$data['commerce_theme_id']] ?? null) : null);
 

@@ -19,3 +19,6 @@ $_['entry_code'] = 'Kod';
 $_['entry_status'] = 'Durum';
 $_['error_permission'] = 'Uyarı: Tema düzenleyicisini kullanma yetkiniz yok!';
 $_['error_file'] = 'Uyarı: Şablon dosyası mevcut değil!';
+
+$_['error_cm_syntax'] = 'Twig sözdizimi veya güvenlik kuralı hatası. Satır';
+$_['error_cm_workspace'] = 'Dosya kaydedilemedi veya sürüm değişti. Kaynağı, Sass sözdizimini ve yetkinizi kontrol edin; dosyayı yeniden açın.';

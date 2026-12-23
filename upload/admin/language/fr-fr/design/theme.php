@@ -27,3 +27,6 @@ $_['entry_status']      = 'Statut';
 // Erreur
 $_['error_permission']  = 'Attention: Vous n\'avez pas la permission de modifier l\'éditeur de thèmes!';
 $_['error_file']        = 'Le fichier est introuvable!';
+
+$_['error_cm_syntax'] = 'Erreur de syntaxe ou de sécurité Twig. Ligne';
+$_['error_cm_workspace'] = 'Échec de la requête. Vérifiez le code, la syntaxe Sass et les droits; rouvrez le fichier.';

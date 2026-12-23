@@ -25,6 +25,8 @@
   {% if commerce_theme_appearance.density == 'compact' %}
     <style>.product-thumb .description { padding: .5rem; } .cm-modern-home .row { --bs-gutter-y: .75rem; }</style>
   {% endif %}
+  {% for asset in cm_custom_styles %}<link rel="stylesheet" href="{{ asset }}"/>{% endfor %}
+  {% for asset in cm_custom_scripts %}<script defer src="{{ asset }}"></script>{% endfor %}
   <script src="catalog/view/javascript/common.js" type="text/javascript"></script>
   {% if icon %}
     <link rel="icon" href="{{ icon|e('html_attr') }}">

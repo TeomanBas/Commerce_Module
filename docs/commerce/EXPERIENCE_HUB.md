@@ -89,3 +89,7 @@ python3 scripts/hub/hub.py theme-rollback local "$NEW_DIGEST" "$OLD_DIGEST" "$TH
 |055|İmza, özet, yol ve sürüm kontrolleri|Kötü amaçlı kod taraması ve anahtar yaşam döngüsü|
 |056|Ücretsiz veya izinli indirme|Ödeme sağlayıcısı, sözleşme ve lisans süreçleri|
 |057|Sürüm denetimi, hazırlama, imzalı tema güncelleme ve geri alma|PHP eklenti migration ve geri alma, bildirim|
+
+### Kaynak dosya düzenleyicisi
+
+PR #28 içinde Tasarım > Tema Düzenleyici, klasik veritabanı override listesinden profil bazlı dosya ağacına genişletildi. [Tema çalışma alanı rehberi](THEME_WORKSPACE.md) geçerli kullanım, kapsam ve güvenlik sınırlarını tanımlar. Admin görünümünde gündüz/gece modu ve daraltılabilir simge menüsü bulunur.

@@ -15,6 +15,76 @@ class Theme extends \Opencart\System\Engine\Controller {
 	 */
 	public function index(): void {
 		$this->load->language('design/theme');
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+		$data['cm_profiles'] = \Opencart\System\Library\CommerceTheme::profiles();
+		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme');
+		$data['cm_endpoint'] = $this->url->link('design/theme.workspace', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_storefront'] = HTTP_CATALOG;
+		$data['cm_locale'] = substr((string)$this->language->get('code'), 0, 2);
+		$this->document->setTitle($this->language->get('heading_title'));
+		$data['header'] = $this->load->controller('common/header');
+		$data['column_left'] = $this->load->controller('common/column_left');
+		$data['footer'] = $this->load->controller('common/footer');
+		$this->response->setOutput($this->load->view('design/theme_workspace', $data));
+	}
+
+	/** Read or modify the isolated theme workspace. */
+	public function workspace(): void {
+		$this->load->language('design/theme');
+		$json = [];
+
+		try {
+			$profile = $this->request->get['profile'] ?? '';
+			$path = $this->request->get['path'] ?? '';
+
+			if (!$this->user->hasPermission('access', 'design/theme') || !\Opencart\System\Library\CommerceTheme::valid($profile) || !is_string($path)) {
+				throw new \InvalidArgumentException('Invalid theme request.');
+			}
+
+			$workspace = new \Opencart\System\Library\CommerceWorkspace($profile, 0);
+
+			if ($this->request->server['REQUEST_METHOD'] === 'POST') {
+				if (!$this->user->hasPermission('modify', 'design/theme')) {
+					$json['error'] = $this->language->get('error_permission');
+				} else {
+					$encoded = $this->request->post['source64'] ?? '';
+					$revision = $this->request->post['revision'] ?? '';
+					$action = $this->request->post['action'] ?? 'save';
+
+					if (!is_string($encoded) || strlen($encoded) > 350000 || !is_string($revision) || !is_string($action)) {
+						throw new \InvalidArgumentException('Invalid source.');
+					}
+
+					$source = base64_decode($encoded, true);
+
+					if ($source === false) {
+						throw new \InvalidArgumentException('Invalid source.');
+					}
+
+					$json['file'] = $workspace->save($path, $source, $revision, $action);
+				}
+			} elseif ($path !== '') {
+				$json['file'] = $workspace->read($path);
+			} else {
+				$json['files'] = $workspace->files();
+			}
+		} catch (\Twig\Error\Error $error) {
+			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	/** Retain existing database overrides for compatibility. */
+	public function legacy(): void {
+		$this->load->language('design/theme');
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
@@ -33,7 +103,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 
 		$data['breadcrumbs'][] = [
 			'text' => $this->language->get('heading_title'),
-			'href' => $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token'] . $url)
+			'href' => $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token'] . $url)
 		];
 
 		$data['add'] = $this->url->link('design/theme.form', 'user_token=' . $this->session->data['user_token'] . $url);
@@ -151,11 +221,11 @@ class Theme extends \Opencart\System\Engine\Controller {
 
 		$data['breadcrumbs'][] = [
 			'text' => $this->language->get('heading_title'),
-			'href' => $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token'] . $url)
+			'href' => $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token'] . $url)
 		];
 
 		$data['save'] = $this->url->link('design/theme.save', 'user_token=' . $this->session->data['user_token']);
-		$data['back'] = $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token'] . $url);
+		$data['back'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token'] . $url);
 
 		if (isset($this->request->get['theme_id'])) {
 			$this->load->model('design/theme');
