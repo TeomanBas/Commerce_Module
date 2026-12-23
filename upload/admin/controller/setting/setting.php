@@ -762,4 +762,3 @@ class Setting extends \Opencart\System\Engine\Controller {
 		}
 	}
 }
-

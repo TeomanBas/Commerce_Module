@@ -17,7 +17,9 @@ final class CommerceAccess {
 		return substr($key, strpos($key, ' ') + 1, strrpos($key, '.') - strpos($key, ' ') - 1);
 	}
 
-	/** Return null on any invalid entry; never silently grant a broader policy. */
+	/**
+	 * Return null on any invalid entry; never silently grant a broader policy.
+	 */
 	public static function parse(mixed $source, array $access): ?array {
 		if (!is_string($source) || strlen($source) > 100000) {
 			return null;
@@ -40,6 +42,7 @@ final class CommerceAccess {
 		}
 		$keys = array_keys($entries);
 		sort($keys);
+
 		return $keys;
 	}
 
@@ -53,6 +56,7 @@ final class CommerceAccess {
 		if (!array_key_exists('action', $permissions)) {
 			return true;
 		}
+
 		return is_array($permissions['action']) && in_array($key, $permissions['action'], true);
 	}
 }

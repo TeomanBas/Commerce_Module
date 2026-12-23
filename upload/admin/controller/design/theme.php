@@ -109,6 +109,11 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasPermission('modify', 'extension/opencart/theme/basic');
 		$data['cm_upload'] = $this->url->link('design/theme.upload', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_activate'] = $this->url->link('design/theme.activate', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_export_allowed'] = $this->user->hasActionPermission('design/theme.export', 'GET');
+		$data['cm_exports'] = [];
+		foreach (array_keys($data['cm_profiles']) as $id) {
+			$data['cm_exports'][$id] = str_replace('&amp;', '&', $this->url->link('design/theme.export', 'user_token=' . $this->session->data['user_token'] . '&profile=' . rawurlencode($id)));
+		}
 		$data['cm_editor'] = $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_options'] = $this->user->hasPermission('access', 'extension/opencart/theme/basic') ? $this->url->link('extension/opencart/theme/basic', 'user_token=' . $this->session->data['user_token'] . '&store_id=0') : '';
 		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
@@ -119,6 +124,30 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
 		$this->response->setOutput($this->load->view('design/theme_manager', $data));
+	}
+
+	public function export(): void {
+		$this->load->language('design/theme');
+		$profile = $this->request->get['profile'] ?? '';
+		try {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'GET'
+				|| !$this->user->hasActionPermission('design/theme.export', 'GET')
+				|| !is_string($profile)) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+
+			$payload = \Opencart\System\Library\CommerceThemeArchive::export($profile, 0);
+			$this->response->addHeader('Content-Type: application/zip');
+			$this->response->addHeader('Content-Disposition: attachment; filename="' . $profile . '-theme.zip"');
+			$this->response->addHeader('X-Content-Type-Options: nosniff');
+			$this->response->addHeader('Cache-Control: no-store');
+			$this->response->setOutput($payload);
+		} catch (\Throwable $error) {
+			$this->response->addHeader('HTTP/1.1 400 Bad Request');
+			$this->response->addHeader('Content-Type: text/plain; charset=UTF-8');
+			$this->response->addHeader('Cache-Control: no-store');
+			$this->response->setOutput($this->language->get('error_cm_export'));
+		}
 	}
 
 	public function activate(): void {

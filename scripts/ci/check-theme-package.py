@@ -91,18 +91,35 @@ with tempfile.TemporaryDirectory() as directory:
             z.writestr(folder, "")
         manifest = {"schema_version": 2, "core_api": 1, "id": "full-theme", "name": "Full Theme",
                     "version": "1.0.0", "stylesheet": "", "templates": ["checkout/cart", "sections/hero"],
-                    "assets": ["assets/custom/scripts/store.js"]}
+                    "assets": ["assets/custom/scripts/store.js"], "config": "config.json", "data": "data.json"}
         z.writestr("theme.json", json.dumps(manifest))
         z.writestr("templates/checkout/cart.twig", "")
         z.writestr("templates/sections/hero.twig", "<p>Hero</p>")
         z.writestr("assets/custom/scripts/store.js", "/* script */")
+        z.writestr("config.json", '{"accent":"blue","compact":true}')
+        z.writestr("data.json", '{"headline":"Welcome","tags":["one","two"]}')
     subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(private), "-out", str(full_sig), str(full)], check=True)
     check("verify", full, full_sig)
     check("install", full, full_sig)
     assert (themes / "full-theme/templates/checkout/cart.twig").read_bytes() == b""
     assert (themes / "full-theme/assets/custom/scripts/store.js").is_file()
+    assert json.loads((themes / "full-theme/config.json").read_text())["compact"] is True
+    assert json.loads((themes / "full-theme/data.json").read_text())["headline"] == "Welcome"
+    # v1 packages must not smuggle v2 public-document fields.
+    archive, sig = package("v1-json", changed={"config":"config.json"}, extra_entries=[("config.json", "{}")])
+    check("verify", archive, sig, False)
+    for name, source in [("invalid-array", "[]"), ("secret-key", '{"password":"example"}'), ("invalid-json", "{")]:
+        archive = root / (name + ".zip")
+        sig = root / (name + ".sig")
+        with ZipFile(archive, "w") as z:
+            z.writestr("theme.json", json.dumps({"schema_version":2,"core_api":1,"id":"test-theme","name":"Test Theme","version":"1.0.0","stylesheet":"","templates":["common/home"],"config":"config.json"}))
+            z.writestr("templates/common/home.twig", "<p>Test</p>")
+            z.writestr("config.json", source)
+        subprocess.run(["openssl", "dgst", "-sha256", "-sign", str(private), "-out", str(sig), str(archive)], check=True)
+        check("verify", archive, sig, False)
 
     valid.write_bytes(valid.read_bytes() + b"tampered")
     check("verify", valid, signature, False)
     assert sorted(p.name for p in themes.iterdir()) == ["full-theme", "sample-theme"]
 print("Signed theme verification, installation and refusal checks passed.")
+

@@ -44,4 +44,3 @@ class Permission extends \Opencart\System\Engine\Controller {
 		return null;
 	}
 }
-

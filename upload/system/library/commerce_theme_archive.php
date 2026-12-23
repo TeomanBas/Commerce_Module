@@ -8,6 +8,86 @@ final class CommerceThemeArchive {
 	private const FILE_LIMIT = 262144;
 
 	/**
+	 * Build a new immutable v2 package, never write a theme directory or database.
+	 */
+	public static function export(string $profile, int $store = 0): string {
+		if (!CommerceTheme::valid($profile)) {
+			throw new \InvalidArgumentException('Unknown theme.');
+		}
+
+		$workspace = new CommerceWorkspace($profile, $store);
+		$files = $workspace->exportSources();
+		$original = CommerceTheme::profiles()[$profile];
+		$id = 'copy-' . substr($profile, 0, 32) . '-' . bin2hex(random_bytes(4));
+		$manifest = [
+			'schema_version' => 2, 'core_api' => 1, 'id' => $id,
+			'name' => substr('Copy of ' . $original['name'], 0, 60),
+			'version' => $original['version'], 'stylesheet' => '',
+			'templates' => [], 'assets' => [],
+			'config' => 'config.json', 'data' => 'data.json'
+		];
+
+		foreach (array_keys($files) as $path) {
+			if (str_starts_with($path, 'templates/')) {
+				$route = substr($path, 10, -5);
+				if (!CommerceTheme::routeName($route)) {
+					throw new \InvalidArgumentException('Invalid template.');
+				}
+				$manifest['templates'][] = $route;
+			} elseif ($path === 'assets/theme.css') {
+				$manifest['stylesheet'] = $path;
+			} elseif (CommerceTheme::packageAsset($path)) {
+				$manifest['assets'][] = $path;
+			}
+		}
+
+		if (!$manifest['templates'] || count($manifest['templates']) > 1000 || count($manifest['assets']) > 500) {
+			throw new \InvalidArgumentException('Theme exceeds package limits.');
+		}
+
+		$temp = tempnam(sys_get_temp_dir(), 'cm-theme-export-');
+		if ($temp === false) {
+			throw new \RuntimeException('Theme export unavailable.');
+		}
+
+		try {
+			$zip = new \ZipArchive();
+			if ($zip->open($temp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+				throw new \RuntimeException('Theme export unavailable.');
+			}
+			try {
+				$files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+				if (strlen($files['theme.json']) > 65536) {
+					throw new \InvalidArgumentException('Theme manifest too large.');
+				}
+				foreach ($files as $path => $source) {
+					if (!$zip->addFromString($path, $source)) {
+						throw new \RuntimeException('Theme export failed.');
+					}
+				}
+			} finally {
+				if (!$zip->close()) {
+					throw new \RuntimeException('Theme export failed.');
+				}
+			}
+
+			clearstatcache(true, $temp);
+			if (filesize($temp) > self::LIMIT) {
+				throw new \RuntimeException('Theme archive too large.');
+			}
+			$payload = file_get_contents($temp);
+			if (!is_string($payload) || $payload === '') {
+				throw new \RuntimeException('Theme export failed.');
+			}
+
+			return $payload;
+		} finally {
+			unlink($temp);
+		}
+	}
+
+
+	/**
 	 * @param string $file
 	 *
 	 * @return array<string, mixed>
@@ -51,8 +131,8 @@ final class CommerceThemeArchive {
 					continue;
 				}
 				$twig = str_starts_with($name, 'templates/') && str_ends_with($name, '.twig') && CommerceTheme::routeName(substr($name, 10, -5));
-				if (count($files) >= 1502 || isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
-					|| !in_array($kind, [0, 0100000], true) || !($name === 'theme.json' || $name === 'assets/theme.css' || $twig || CommerceTheme::packageAsset($name))) {
+				if (count($files) >= 1504 || isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
+					|| !in_array($kind, [0, 0100000], true) || !($name === 'theme.json' || in_array($name, CommerceThemeData::FILES, true) || $name === 'assets/theme.css' || $twig || CommerceTheme::packageAsset($name))) {
 					throw new \InvalidArgumentException('Invalid theme entry.');
 				}
 				$value = $zip->getFromIndex($i, self::FILE_LIMIT + 1);
@@ -96,6 +176,15 @@ final class CommerceThemeArchive {
 		}
 		if ($stylesheet) {
 			$expected[$stylesheet] = true;
+		}
+		foreach (['config' => 'config.json', 'data' => 'data.json'] as $key => $document) {
+			if (array_key_exists($key, $manifest)) {
+				if ($manifest[$key] !== $document || !isset($files[$document])) {
+					throw new \InvalidArgumentException('Invalid theme document.');
+				}
+				CommerceThemeData::decode($files[$document]);
+				$expected[$document] = true;
+			}
 		}
 		if (array_diff_key($expected, $files) || array_diff_key($files, $expected)) {
 			throw new \InvalidArgumentException('Undeclared or missing source.');

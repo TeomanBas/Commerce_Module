@@ -63,7 +63,9 @@ final class Product {
 		return rtrim($base, '/') . '/' . $path;
 	}
 
-	/** Return a relative catalog raster path only when the original file is safe to serve. */
+	/**
+	 * Return a relative catalog raster path only when the original file is safe to serve.
+	 */
 	public static function adminLogoPath(mixed $value): ?string {
 		if (!is_string($value) || strlen($value) > 240) {
 			return null;
@@ -83,13 +85,14 @@ final class Product {
 		if (!$info || ($info[2] ?? null) !== $allowed[$extension] || $info[0] > 4096 || $info[1] > 4096) {
 			return null;
 		}
+
 		return $path;
 	}
 
 	public static function adminLogo(mixed $value, string $base): string {
 		$path = self::adminLogoPath($value);
+
 		return $path === null ? (self::asset('logo', $base) ?: self::asset('logo_compact', $base))
 			: rtrim($base, '/') . '/image/' . implode('/', array_map('rawurlencode', explode('/', $path)));
 	}
 }
-

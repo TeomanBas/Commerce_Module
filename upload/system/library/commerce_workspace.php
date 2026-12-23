@@ -28,7 +28,7 @@ final class CommerceWorkspace {
 	}
 
 	private static function validPath(string $path): bool {
-		return self::isAsset($path) || (strlen($path) <= 180 && (bool)preg_match('~^templates/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.twig$~D', $path));
+		return in_array($path, CommerceThemeData::FILES, true) || self::isAsset($path) || (strlen($path) <= 180 && (bool)preg_match('~^templates/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.twig$~D', $path));
 	}
 
 	/**
@@ -39,6 +39,10 @@ final class CommerceWorkspace {
 	private function base(string $path): ?string {
 		if (!self::validPath($path)) {
 			return null;
+		}
+
+		if (in_array($path, CommerceThemeData::FILES, true)) {
+			return CommerceTheme::dataSource($this->profile, $path) ?? '{}';
 		}
 
 		if (self::isAsset($path)) {
@@ -190,7 +194,9 @@ final class CommerceWorkspace {
 
 			$compiled = null;
 
-			if ($next !== null && str_ends_with($path, '.twig')) {
+			if ($next !== null && in_array($path, CommerceThemeData::FILES, true)) {
+				CommerceThemeData::decode($next);
+			} elseif ($next !== null && str_ends_with($path, '.twig')) {
 				$this->validateTemplate($path, $next);
 			} elseif ($next !== null && str_ends_with($path, '.scss')) {
 				// The editable entry is self-contained. Do not let Sass read server files.
@@ -239,7 +245,7 @@ final class CommerceWorkspace {
 	 * @return array<string, bool>
 	 */
 	public function files(): array {
-		$files = array_fill_keys(self::ASSETS, false);
+		$files = array_fill_keys(array_merge(CommerceThemeData::FILES, self::ASSETS), false);
 		$profile = CommerceTheme::profiles()[$this->profile] ?? [];
 		foreach ($profile['templates'] ?? [] as $route) {
 			$files['templates/' . $route . '.twig'] = false;
@@ -283,6 +289,78 @@ final class CommerceWorkspace {
 		ksort($files);
 
 		return $files;
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	public function exportSources(): array {
+		$directory = $this->directory();
+		if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+			throw new \RuntimeException('Workspace unavailable.');
+		}
+
+		$lock = fopen($directory . 'workspace.lock', 'c');
+		if (!$lock) {
+			throw new \RuntimeException('Workspace unavailable.');
+		}
+
+		try {
+			if (!flock($lock, LOCK_SH)) {
+				throw new \RuntimeException('Workspace busy.');
+			}
+
+			$profile = CommerceTheme::profiles()[$this->profile] ?? [];
+			$paths = CommerceThemeData::FILES;
+			foreach ($profile['templates'] ?? [] as $route) {
+				$paths[] = 'templates/' . $route . '.twig';
+			}
+			foreach ($profile['assets'] ?? [] as $asset) {
+				$paths[] = $asset;
+			}
+			if (!empty($profile['has_stylesheet'])) {
+				$paths[] = 'assets/theme.css';
+			}
+			foreach ($this->files() as $path => $modified) {
+				if ($modified) {
+					$paths[] = $path;
+				}
+			}
+			$paths = array_values(array_unique($paths));
+			// A v2 theme requires at least one view; native home is a valid minimal starting point.
+			if (!array_filter($paths, static fn(string $path): bool => str_starts_with($path, 'templates/'))) {
+				$paths[] = 'templates/common/home.twig';
+			}
+			sort($paths);
+			$files = [];
+			$total = 0;
+			foreach ($paths as $path) {
+				if (!str_starts_with($path, 'templates/') && !in_array($path, CommerceThemeData::FILES, true)
+					&& $path !== 'assets/theme.css' && !CommerceTheme::packageAsset($path)) {
+					// Do not silently discard unsupported (e.g. editable SCSS) sources.
+					throw new \InvalidArgumentException('Source is not supported by the ZIP contract.');
+				}
+				$source = $this->source($path);
+				if ($source === null || strlen($source) > self::LIMIT) {
+					throw new \RuntimeException('Theme source unavailable.');
+				}
+				if (str_starts_with($path, 'templates/')) {
+					$this->validateTemplate($path, $source);
+				} elseif (in_array($path, CommerceThemeData::FILES, true)) {
+					CommerceThemeData::decode($source);
+				}
+				$total += strlen($source);
+				if ($total > 32000000 || count($files) >= 1503) {
+					throw new \RuntimeException('Theme export exceeds archive limits.');
+				}
+				$files[$path] = $source;
+			}
+
+			return $files;
+		} finally {
+			flock($lock, LOCK_UN);
+			fclose($lock);
+		}
 	}
 
 	/**
@@ -359,6 +437,22 @@ final class CommerceWorkspace {
 	}
 
 	/**
+	 * @param array<string, mixed> $data
+	 */
+	public function withPublicData(array $data): array {
+		foreach (['config.json' => 'cm_theme_config', 'data.json' => 'cm_theme_data'] as $file => $key) {
+			try {
+				$data[$key] = CommerceThemeData::decode($this->source($file) ?? '{}');
+			} catch (\Throwable $error) {
+				// Corrupt external storage cannot expose private configuration or break a native page.
+				$data[$key] = [];
+			}
+		}
+
+		return $data;
+	}
+
+	/**
 	 * @param string               $path
 	 * @param array<string, mixed> $data
 	 */
@@ -368,6 +462,8 @@ final class CommerceWorkspace {
 		if ($source === null) {
 			throw new \InvalidArgumentException('Unknown template.');
 		}
+
+		$data = $this->withPublicData($data);
 
 		return $this->environment($path, $source)->render($path, $data);
 	}

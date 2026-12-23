@@ -123,4 +123,3 @@ class Header extends \Opencart\System\Engine\Controller {
 		return $this->load->view('common/header', $data);
 	}
 }
-

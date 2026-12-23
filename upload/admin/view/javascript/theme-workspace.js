@@ -12,6 +12,7 @@
   const save = $('save'), undo = $('undo'), restore = $('restore'), status = $('studio-status');
   const canEdit = root.dataset.modify === '1';
   const selected = root.dataset.active;
+  const publicNote = {tr:'Herkese açık tema verisi; parola, anahtar veya kişisel veri eklemeyin. Twig: cm_theme_config / cm_theme_data.',en:'Public theme data; do not enter passwords, keys or personal data. Twig: cm_theme_config / cm_theme_data.',fr:'Données publiques du thème ; aucun mot de passe, clé ou donnée personnelle. Twig : cm_theme_config / cm_theme_data.'}[root.dataset.locale] || 'Public theme data; no secrets.';
   let current = null, files = {}, busy = false, dirty = false, editor;
   const extra = {tr:['Tam dosya yolu','Oluştur','İptal','Dosyayı boşalt','Bu dosyanın içeriği silinsin mi? Kaydetmeden yayınlanmaz.','Geçerli bir Twig, CSS, SCSS veya JS yolu girin.','Yeni dosya','Dosyayı kaldır'],en:['Full file path','Create','Cancel','Clear file','Clear this file? Nothing is published until you save.','Enter a valid Twig, CSS, SCSS or JS path.','New file','Remove file'],fr:['Chemin complet','Créer','Annuler','Vider le fichier','Vider ce fichier ? Rien ne change avant la sauvegarde.','Saisissez un chemin Twig, CSS, SCSS ou JS valide.','Nouveau fichier','Supprimer le fichier']}[root.dataset.locale] || ['Full file path','Create','Cancel','Clear file','Clear this file? Nothing is published until you save.','Enter a valid Twig, CSS, SCSS or JS path.','New file','Remove file'];
   const newForm = $('new-file'), newPath = $('new-path');
@@ -41,7 +42,7 @@
     if (editor) editor.setOption('readOnly',busy || !current || !canEdit);
     else textarea.readOnly = busy || !current || !canEdit;
     root.classList.toggle('cm-busy',busy);
-    $('source-info').textContent = current ? [current.exists ? (current.modified?t[13]:t[14]) : extra[6], !canEdit?t[15]:dirty?t[20]:'', current.path.endsWith('.scss')?t[21]:''].filter(Boolean).join(' · ') : t[3];
+    $('source-info').textContent = current ? [current.exists ? (current.modified?t[13]:t[14]) : extra[6], !canEdit?t[15]:dirty?t[20]:'', current.path.endsWith('.scss')?t[21]:current.path.endsWith('.json')?publicNote:''].filter(Boolean).join(' · ') : t[3];
   }
   function changed(){dirty=!!current && value()!==current.source;ui();}
   function say(message,error=false){status.textContent=message;status.classList.toggle('cm-error',error);}
@@ -84,7 +85,7 @@
     if(file.exists)files[file.path]=file.modified; else delete files[file.path];
     const parts=file.path.split('/');parts.pop();let dir='';for(const part of parts){dir+=(dir?'/':'')+part;expanded.add(dir);}
     $('file-path').textContent=file.path;
-    if(editor){editor.setOption('mode',file.path.endsWith('.twig')?'twig':file.path.endsWith('.js')?'javascript':file.path.endsWith('.scss')?'text/x-scss':'css');editor.setValue(file.source);editor.clearHistory();}
+    if(editor){editor.setOption('mode',file.path.endsWith('.twig')?'twig':file.path.endsWith('.json')?{name:'javascript',json:true}:file.path.endsWith('.js')?'javascript':file.path.endsWith('.scss')?'text/x-scss':'css');editor.setValue(file.source);editor.clearHistory();}
     else textarea.value=file.source;
     renderTree();ui();
   }
@@ -127,3 +128,4 @@
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
   list();
 })();
+

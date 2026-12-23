@@ -536,7 +536,6 @@ class User extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
-
 		if (!oc_validate_length($post_info['username'], 3, 20)) {
 			$json['error']['username'] = $this->language->get('error_username');
 		}
@@ -877,4 +876,3 @@ class User extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 }
-

@@ -178,7 +178,9 @@ class User {
 		}
 	}
 
-	/** Check an external HTTP action without bypassing existing controller checks. */
+	/**
+	 * Check an external HTTP action without bypassing existing controller checks.
+	 */
 	public function hasActionPermission(string $route, string $method): bool {
 		return $this->isLogged() && \Opencart\System\Library\CommerceAccess::allows($this->permission, $route, $method);
 	}
@@ -274,4 +276,3 @@ class User {
 		return $this->user_group_id;
 	}
 }
-

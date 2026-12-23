@@ -65,6 +65,23 @@ final class CommerceTheme {
 				$seen[$asset] = true;
 			}
 
+			$documents = [];
+			foreach (['config' => 'config.json', 'data' => 'data.json'] as $key => $relative) {
+				if (array_key_exists($key, $data)) {
+					if ($data['schema_version'] !== 2 || $data[$key] !== $relative || !self::safeFile($root, $id . '/' . $relative, 65536)) {
+						$valid = false;
+						break;
+					}
+					try {
+						CommerceThemeData::decode((string)file_get_contents($root . $id . '/' . $relative));
+						$documents[] = $relative;
+					} catch (\Throwable $error) {
+						$valid = false;
+						break;
+					}
+				}
+			}
+
 			if (!$valid || ($data['stylesheet'] && !self::safeFile($root, $id . '/' . $data['stylesheet'], 262144, $data['schema_version'] === 2))) {
 				continue;
 			}
@@ -77,6 +94,7 @@ final class CommerceTheme {
 				'root'           => $root,
 				'templates'      => $routes,
 				'assets'         => $assets,
+				'documents'      => $documents,
 				'schema_version' => $data['schema_version']
 			];
 		}
@@ -144,6 +162,16 @@ final class CommerceTheme {
 		$path = $id . '/templates/' . $route . '.twig';
 
 		return self::safeFile($root, $path, 262144, ($profile['schema_version'] ?? 1) === 2) ? (string)file_get_contents($root . $path) : null;
+	}
+
+	public static function dataSource(string $id, string $document): ?string {
+		$profile = self::profiles()[$id] ?? null;
+		if (!$profile || !in_array($document, $profile['documents'] ?? [], true)) {
+			return null;
+		}
+		$root = $profile['root'];
+		$path = $id . '/' . $document;
+		return self::safeFile($root, $path, 65536) ? (string)file_get_contents($root . $path) : null;
 	}
 
 	public static function assetSource(string $id, string $asset): ?string {

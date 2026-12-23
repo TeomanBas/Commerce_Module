@@ -824,4 +824,3 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 		}
 	}
 }
-

@@ -3,6 +3,7 @@ define('DIR_OPENCART', dirname(__DIR__, 2) . '/upload/');
 define('DIR_CONFIG', DIR_OPENCART . 'system/config/');
 // Private theme discovery must not read a developer's installed customer themes.
 define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random_bytes(16)) . '/');
+require DIR_OPENCART . 'system/library/commerce_theme_data.php';
 require DIR_OPENCART . 'system/library/commerce_theme.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
 require DIR_OPENCART . 'system/library/commerce_health.php';
@@ -139,4 +140,15 @@ check(!$acl::allows($legacy + ['action' => 'GET catalog/product.index'], 'catalo
 check($acl::parse('GET catalog/category', $legacy['access']) === null, 'Action outside access ceiling allowed');
 check($acl::parse('POST catalog/product.*', $legacy['access']) === null, 'Wildcard allowed');
 check(!$acl::allows($strict, 'catalog/product../save', 'POST'), 'Malformed route allowed');
+$documents = '\Opencart\System\Library\CommerceThemeData';
+check($documents::decode('{"headline":"Hello","colors":["blue"],"enabled":true}')['enabled'] === true, 'Public theme JSON invalid');
+foreach (['[]', '{"token":"secret"}', '{"invalid key":true}', '{"nested":{"password":"secret"}}', '{"bad":NaN}'] as $invalid) {
+	$rejected = false;
+	try {
+		$documents::decode($invalid);
+	} catch (\Throwable $error) {
+		$rejected = true;
+	}
+	check($rejected, 'Invalid public theme JSON accepted');
+}
 echo "Platform contract checks passed.\n";

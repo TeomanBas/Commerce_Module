@@ -388,7 +388,7 @@ def check_theme_workspace(client, user_token):
     files = result.get("files", {})
     require(all(p in files for p in ("templates/common/home.twig", "templates/product/product.twig",
                                      "templates/checkout/checkout.twig", "templates/account/login.twig", "assets/storefront.js",
-                                     "assets/custom.scss", "assets/custom.js")), "Theme file tree missing sources.")
+                                     "assets/custom.scss", "assets/custom.js", "config.json", "data.json")), "Theme file tree missing sources.")
     storefront = Client(client.base)
     def read(path, profile="classic"):
         result = json.loads(client.request(url(path, profile)))
@@ -469,7 +469,7 @@ def check_theme_workspace(client, user_token):
     # Local DB resets intentionally preserve the private upload workspace. Use a fresh ID
     # on each smoke invocation, while retaining the duplicate-ID refusal within this test.
     theme_id = "ci-workspace-" + secrets.token_hex(8)
-    def upload_theme(extra=None, directories=False, extra_entries=()):
+    def upload_theme(extra=None, directories=False, extra_entries=(), payload=None):
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             if directories:
@@ -479,10 +479,12 @@ def check_theme_workspace(client, user_token):
             manifest = {"schema_version": 2, "core_api": 1, "id": theme_id,
                         "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
                         "templates": ["common/home", "sections/promo", "checkout/cart"],
-                        "assets": ["assets/custom/scripts/example.js"]}
+                        "assets": ["assets/custom/scripts/example.js"], "config": "config.json", "data": "data.json"}
             z.writestr("theme.json", json.dumps(manifest))
             z.writestr("templates/common/home.twig", "{{ header }}{% include 'sections/promo.twig' %}{{ footer }}")
-            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme</p>")
+            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme {{ cm_theme_data.headline|e }} {{ cm_theme_config.accent|e }}</p>")
+            z.writestr("config.json", '{"accent":"cm-ci-blue"}')
+            z.writestr("data.json", '{"headline":"cm-ci-headline"}')
             z.writestr("templates/checkout/cart.twig", "{{ header }}<p>cm-custom-cart</p>{{ footer }}")
             z.writestr("assets/custom/scripts/example.js", "/* cm-uploaded-js */")
             if extra:
@@ -491,7 +493,7 @@ def check_theme_workspace(client, user_token):
                 z.writestr(entry, content)
         boundary = "CM" + secrets.token_hex(12)
         body = (("--" + boundary + "\r\nContent-Disposition: form-data; name=\"theme\"; filename=\"theme.zip\"\r\n"
-                 + "Content-Type: application/zip\r\n\r\n").encode("ascii") + archive.getvalue()
+                 + "Content-Type: application/zip\r\n\r\n").encode("ascii") + (payload if payload is not None else archive.getvalue())
                 + ("\r\n--" + boundary + "--\r\n").encode("ascii"))
         req = Request(urljoin(client.base, url(route="design/theme.upload")), data=body,
                       headers={"Content-Type": "multipart/form-data; boundary=" + boundary,
@@ -513,7 +515,23 @@ def check_theme_workspace(client, user_token):
     require(theme_id in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
     require("cm-uploaded-theme" not in storefront.request("/"), "Upload activated a theme automatically.")
     require(activate(theme_id).get("success"), "Installed theme activation failed.")
-    require("cm-uploaded-theme" in storefront.request("/"), "Installed theme include failed.")
+    require("cm-uploaded-theme cm-ci-headline cm-ci-blue" in storefront.request("/"), "Installed theme JSON or include failed.")
+    require(write("data.json", read("data.json", theme_id), '{"secret":"no"}', profile=theme_id).get("error"),
+            "Secret-like key accepted in theme data.")
+    require(write("data.json", read("data.json", theme_id), '{"headline":"cm-exported-headline"}', profile=theme_id).get("file"),
+            "Theme data could not be edited.")
+    req = Request(urljoin(client.base, url(profile=theme_id, route="design/theme.export")), headers={"User-Agent":"CommerceModule-CI"})
+    with client.opener.open(req, timeout=90) as response:
+        require(response.headers.get_content_type() == "application/zip", "ZIP download headers missing.")
+        exported = response.read()
+    with zipfile.ZipFile(io.BytesIO(exported)) as archive:
+        copied = json.loads(archive.read("theme.json"))["id"]
+        require(copied != theme_id and json.loads(archive.read("data.json"))["headline"] == "cm-exported-headline",
+                "Theme export snapshot lost edited data.")
+        require(not any(name.startswith("system/") for name in archive.namelist()), "Private files exported.")
+    require(upload_theme(payload=exported).get("success"), "Export/import round trip failed.")
+    require(activate(copied).get("success") and "cm-exported-headline" in storefront.request("/"), "Imported copy lost edited theme.")
+    require(activate(theme_id).get("success"), "Original theme restoration failed.")
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
     installed = json.loads(client.request(url(profile=theme_id)))["files"]
     require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")

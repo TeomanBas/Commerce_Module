@@ -105,4 +105,3 @@ class Dashboard extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('common/dashboard', $data));
 	}
 }
-
