@@ -9,6 +9,9 @@ final class CommerceThemeArchive {
 
 	/**
 	 * Build a new immutable v2 package, never write a theme directory or database.
+	 *
+	 * @param string $profile
+	 * @param int    $store
 	 */
 	public static function export(string $profile, int $store = 0): string {
 		if (!CommerceTheme::valid($profile)) {
@@ -21,10 +24,10 @@ final class CommerceThemeArchive {
 		$id = 'copy-' . substr($profile, 0, 32) . '-' . bin2hex(random_bytes(4));
 		$manifest = [
 			'schema_version' => 2, 'core_api' => 1, 'id' => $id,
-			'name' => substr('Copy of ' . $original['name'], 0, 60),
-			'version' => $original['version'], 'stylesheet' => '',
-			'templates' => [], 'assets' => [],
-			'config' => 'config.json', 'data' => 'data.json'
+			'name'           => substr('Copy of ' . $original['name'], 0, 60),
+			'version'        => $original['version'], 'stylesheet' => '',
+			'templates'      => [], 'assets' => [],
+			'config'         => 'config.json', 'data' => 'data.json'
 		];
 
 		foreach (array_keys($files) as $path) {
@@ -55,6 +58,7 @@ final class CommerceThemeArchive {
 			if ($zip->open($temp, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
 				throw new \RuntimeException('Theme export unavailable.');
 			}
+
 			try {
 				$files['theme.json'] = json_encode($manifest, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 				if (strlen($files['theme.json']) > 65536) {
@@ -85,7 +89,6 @@ final class CommerceThemeArchive {
 			unlink($temp);
 		}
 	}
-
 
 	/**
 	 * @param string $file

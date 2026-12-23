@@ -72,6 +72,7 @@ final class CommerceTheme {
 						$valid = false;
 						break;
 					}
+
 					try {
 						CommerceThemeData::decode((string)file_get_contents($root . $id . '/' . $relative));
 						$documents[] = $relative;
@@ -171,6 +172,7 @@ final class CommerceTheme {
 		}
 		$root = $profile['root'];
 		$path = $id . '/' . $document;
+
 		return self::safeFile($root, $path, 65536) ? (string)file_get_contents($root . $path) : null;
 	}
 

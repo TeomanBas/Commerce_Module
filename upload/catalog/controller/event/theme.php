@@ -45,7 +45,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$args = $workspace->withPublicData($args);
 		// Public site values are explicit; never pass the complete config registry.
 		$args['cm_site'] = [
-			'name' => (string)$this->config->get('config_name'),
+			'name'     => (string)$this->config->get('config_name'),
 			'language' => (string)$this->config->get('config_language'),
 			'currency' => (string)($this->config->get('config_sale_currency') ?: $this->config->get('config_currency'))
 		];

@@ -328,7 +328,7 @@ final class CommerceWorkspace {
 			}
 			$paths = array_values(array_unique($paths));
 			// A v2 theme requires at least one view; native home is a valid minimal starting point.
-			if (!array_filter($paths, static fn(string $path): bool => str_starts_with($path, 'templates/'))) {
+			if (!array_filter($paths, static fn (string $path): bool => str_starts_with($path, 'templates/'))) {
 				$paths[] = 'templates/common/home.twig';
 			}
 			sort($paths);

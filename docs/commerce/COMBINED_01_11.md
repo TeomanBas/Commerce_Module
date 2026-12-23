@@ -11,10 +11,10 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 | 05 Draft | Mevcut canlı kayıt ve geçmiş devam eder | İzole draft, doğrulanmış preview, atomik publish, geri dönüş |
 | 06 Lifecycle | Mevcut dosya restore/undo | Tema upgrade/delete, aktif tema koruması, media/SCSS hiyerarşisi |
 | 07 Storefront | Önceki Modern/Classic ve demo mevcut | Orijinal profesyonel storefront, tamamen yeni örnek veri |
-| 08 Extensions | Mevcut .cmext.zip ve contract v1 | Bağımsız SDK, event/permissions/lifecycle/compatibility ve güvenli migrations |
+| 08 Extensions | Native manifest v1 isteğe bağlı namespaced HTTP action beyanı doğrulanır; otomatik yetki vermez | Bağımsız SDK, event/permissions/lifecycle/compatibility ve güvenli migrations |
 | 09 Critical port | Önceki yerleşik eklentiler korunur | Ödeme, kargo, totals, güvenlik/kur kritik işlevlerini sınıflandır ve port et |
-| 10 Remaining port | Önceki envanter korunur | Tüm uzantıları ürünleşme/deprecation ve uyumluluk testlerine göre değerlendir |
-| 11 Shipping | Önceki tarifeler, desi ve native checkout korunur | Sipariş sevkiyat durumu, servis/teslimat, taşıyıcı adapter ve gerçek sandbox testleri |
+| 10 Remaining port | 61 yerleşik admin controller envanteri ve sınıflandırması güncellendi | Tüm uzantıları ürünleşme/deprecation ve uyumluluk testlerine göre değerlendir |
+| 11 Shipping | Önceki tarifeler, desi ve native checkout korunur; kaydetmeden tariff preview | Sipariş sevkiyat durumu, servis/teslimat, taşıyıcı adapter ve gerçek sandbox testleri |
 
 ## ACL geçişi
 

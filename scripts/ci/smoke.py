@@ -742,6 +742,55 @@ def check_commerce_cart(client, user_token):
         "permission[modify][]": "tool/upgrade"
     }))
     require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
+
+    # Exercise real HTTP action restrictions using an isolated role/account.
+    role_id = None
+    user_id = None
+    suffix = secrets.token_hex(4)
+    username = "ci-acl-" + suffix
+    password = "Acl-Fixture-9!" + suffix
+    try:
+        created = json.loads(client.request(admin("user/user_permission.save"), [
+            ("name", "CI ACL " + suffix),
+            ("permission[access][]", "catalog/product"),
+            ("permission[modify][]", "catalog/product"),
+            ("permission[access][]", "user/user_permission"),
+            ("permission[modify][]", "user/user_permission"),
+            ("cm_action_policy", "1"),
+            ("cm_actions", "GET catalog/product.index\nPOST user/user_permission.save"),
+        ]))
+        require(created.get("success") and created.get("user_group_id"), "Strict role creation failed.")
+        role_id = int(created["user_group_id"])
+        account = json.loads(client.request(admin("user/user.save"), {
+            "user_group_id": role_id, "username": username, "firstname": "CI", "lastname": "ACL",
+            "email": username + "@example.test", "password": password, "confirm": password, "status": "1"
+        }))
+        require(account.get("success") and account.get("user_id"), "Strict role account creation failed.")
+        user_id = int(account["user_id"])
+        operator = Client(client.base)
+        form = FormParser(operator.request("/admin/"))
+        redirect = operator.json_post(urljoin(operator.base + "admin/", form.forms["form-login"]),
+                                      {"username": username, "password": password}, "ACL operator login")
+        token = parse_qs(urlsplit(redirect).query)["user_token"][0]
+        def restricted(route):
+            return "/admin/index.php?" + urlencode({"route": route, "user_token": token})
+        operator.request(restricted("catalog/product"))
+        operator.request(restricted("catalog/product.form"), expected=401)
+        operator.request(restricted("catalog/product.delete"), form={}, expected=401)
+        operator.request(restricted("catalog/product"), form={}, expected=401)
+        attempt = json.loads(operator.request(restricted("user/user_permission.save"), {"name":"CI blocked", "user_group_id":role_id}))
+        require(attempt.get("error") and not attempt.get("success"), "Delegated role changed its own policy.")
+    finally:
+        if user_id:
+            removed = json.loads(client.request(admin("user/user.delete"), [("selected[]", user_id)]))
+            require(removed.get("success"), "ACL fixture user cleanup failed.")
+        if role_id:
+            removed = json.loads(client.request(admin("user/user_permission.delete"), [("selected[]", role_id)]))
+            require(removed.get("success"), "ACL fixture role cleanup failed.")
+    preview = json.loads(client.request(admin("extension/opencart/shipping/weight.preview"), {"rate":"5:0,10:25.5","weight":"5"}))
+    require(preview.get("result", {}).get("covered") and preview["result"]["cost"] == 0, "Shipping tariff preview failed.")
+    invalid_preview = json.loads(client.request(admin("extension/opencart/shipping/weight.preview"), {"rate":"5:0,4:2","weight":"1"}))
+    require(invalid_preview.get("error"), "Invalid shipping tariff preview accepted.")
     currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
     currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
     require("input-rate-mode" in currency_page and "input-rate-provider" in currency_page and "tcmb_fx_sell" in currency_page and "tcmb_cash_sell" not in currency_page

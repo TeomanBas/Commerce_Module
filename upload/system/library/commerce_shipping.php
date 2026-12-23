@@ -54,6 +54,32 @@ final class CommerceShipping {
 		return is_finite($result) && $result > 0 ? $result : null;
 	}
 
+	/**
+	 * Estimate a tariff without persisting settings. No tax or currency conversion.
+	 *
+	 * @param mixed $raw
+	 * @param mixed $weight
+	 */
+	public static function preview(mixed $raw, mixed $weight): ?array {
+		if (!is_string($raw) || (!is_string($weight) && !is_int($weight) && !is_float($weight))
+			|| !preg_match('/^\d{1,9}(?:\.\d{1,6})?$/D', (string)$weight)) {
+			return null;
+		}
+
+		$rates = self::rates($raw);
+		if ($rates === null) {
+			return null;
+		}
+
+		foreach ($rates as $rate) {
+			if ((float)$weight <= $rate['limit']) {
+				return ['covered' => true, 'limit' => $rate['limit'], 'cost' => $rate['cost']];
+			}
+		}
+
+		return ['covered' => false, 'limit' => null, 'cost' => null];
+	}
+
 	public static function quote(string $raw, float $weight): ?float {
 		if (!is_finite($weight) || $weight < 0) {
 			return null;

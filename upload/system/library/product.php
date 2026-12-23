@@ -65,6 +65,8 @@ final class Product {
 
 	/**
 	 * Return a relative catalog raster path only when the original file is safe to serve.
+	 *
+	 * @param mixed $value
 	 */
 	public static function adminLogoPath(mixed $value): ?string {
 		if (!is_string($value) || strlen($value) > 240) {

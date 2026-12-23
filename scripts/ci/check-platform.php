@@ -3,6 +3,7 @@ define('DIR_OPENCART', dirname(__DIR__, 2) . '/upload/');
 define('DIR_CONFIG', DIR_OPENCART . 'system/config/');
 // Private theme discovery must not read a developer's installed customer themes.
 define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random_bytes(16)) . '/');
+require DIR_OPENCART . 'system/library/commerce_access.php';
 require DIR_OPENCART . 'system/library/commerce_theme_data.php';
 require DIR_OPENCART . 'system/library/commerce_theme.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
@@ -68,6 +69,11 @@ $manifest = ['schema_version' => 1, 'core_api' => 1, 'id' => 'fixture', 'version
 
 foreach ([
 	[$manifest, 'fixture', 'admin/controller/test.php', true],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/test.index']]), 'fixture', 'admin/controller/test.php', true],
+	[array_replace($manifest, ['permissions' => ['GET catalog/product.index']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['POST extension/other/test.save']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/missing.index']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/test', 'GET extension/fixture/test.index']]), 'fixture', 'admin/controller/test.php', false],
 	[$manifest, 'different', 'admin/controller/test.php', false],
 	[array_replace($manifest, ['core_api' => 2]), 'fixture', 'admin/controller/test.php', false],
 	[array_replace($manifest, ['dependencies' => ['other']]), 'fixture', 'admin/controller/test.php', false],
@@ -123,7 +129,6 @@ try {
 	rmdir($healthdir);
 }
 // Action ACL: legacy compatibility, strict verb/method, deny-by-default and invalid input.
-require DIR_OPENCART . 'system/library/commerce_access.php';
 $acl = '\\Opencart\\System\\Library\\CommerceAccess';
 $legacy = ['access' => ['catalog/product'], 'modify' => ['catalog/product']];
 check($acl::allows($legacy, 'catalog/product.save', 'POST'), 'Legacy action access lost');
@@ -151,4 +156,8 @@ foreach (['[]', '{"token":"secret"}', '{"invalid key":true}', '{"nested":{"passw
 	}
 	check($rejected, 'Invalid public theme JSON accepted');
 }
+check(CommerceShipping::preview('5:0,10:25.50', '5') === ['covered' => true, 'limit' => 5.0, 'cost' => 0.0], 'Preview lost zero tariff');
+check(CommerceShipping::preview('5:0,10:25.50', '11')['covered'] === false, 'Preview accepted uncovered weight');
+check(CommerceShipping::preview('5:1,2:2', '1') === null, 'Preview accepted invalid tariff');
+check(CommerceShipping::preview('5:1', '-1') === null, 'Preview accepted negative weight');
 echo "Platform contract checks passed.\n";

@@ -129,6 +129,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 	public function export(): void {
 		$this->load->language('design/theme');
 		$profile = $this->request->get['profile'] ?? '';
+
 		try {
 			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'GET'
 				|| !$this->user->hasActionPermission('design/theme.export', 'GET')

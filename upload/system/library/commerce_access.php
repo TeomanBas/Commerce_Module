@@ -5,7 +5,7 @@ namespace Opencart\System\Library;
 final class CommerceAccess {
 	public static function key(mixed $route, mixed $method): ?string {
 		if (!is_string($route) || !is_string($method) || strlen($route) > 200
-			|| !preg_match('~^[a-z0-9_]+(?:/[a-z0-9_]+)+(?:\.[a-zA-Z][a-zA-Z0-9_]*)?$~D', $route)
+			|| !preg_match('~^[a-z0-9_-]+(?:/[a-z0-9_-]+)+(?:\.[a-zA-Z][a-zA-Z0-9_]*)?$~D', $route)
 			|| !in_array($method, ['GET', 'POST', 'HEAD', 'PUT', 'PATCH', 'DELETE'], true)) {
 			return null;
 		}
@@ -19,6 +19,9 @@ final class CommerceAccess {
 
 	/**
 	 * Return null on any invalid entry; never silently grant a broader policy.
+	 *
+	 * @param mixed $source
+	 * @param array $access
 	 */
 	public static function parse(mixed $source, array $access): ?array {
 		if (!is_string($source) || strlen($source) > 100000) {

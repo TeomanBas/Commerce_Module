@@ -58,3 +58,5 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Bağımsız yönetim paneli logosu; dashboard dünya haritası ve sidebar sipariş durumu göstergeleri kaldırıldı.
 - Tema config/data JSON düzenleme, manifest ile paketleme, Twig public context ve izole ZIP dışa aktarma (v2).
 - Kalan hedefler ve kabul sınırları: docs/commerce/COMBINED_01_11.md.
+- Native SDK isteğe bağlı eklentiye ait işlem izinleri metadata doğrulaması; mevcut yerleşik eklenti envanteri.
+- Ağırlık/desi tarifesi için kaydetmeden önizleme ve negatif doğrulama testleri.
