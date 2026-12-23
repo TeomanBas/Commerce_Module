@@ -20,7 +20,7 @@ final class CommerceAccess {
 	/**
 	 * Return null on any invalid entry; never silently grant a broader policy.
 	 *
-	 * @param mixed $source
+	 * @param mixed                   $source
 	 * @param array<array-key, mixed> $access
 	 *
 	 * @return list<string>|null

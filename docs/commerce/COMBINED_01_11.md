@@ -4,13 +4,13 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 
 | Kapsam | Güncel durum | Kalan kabul |
 |---|---|---|
-| 01 Yetki | İlk HTTP method/route allowlist, sahip grup koruması, negatif unit fixtures | Canlı negatif senaryolar; form verisi/alan/kayıt bazlı kontrol, dahili route ve sistem izinleri, audit, işlem matrisi |
+| 01 Yetki | İlk HTTP method/route allowlist, sahip grup koruması, negatif unit fixtures | CI strict rol negatif senaryoları eklendi; form verisi/alan/kayıt bazlı kontrol, dahili route ve sistem izinleri, audit, işlem matrisi |
 | 02 Admin | Bağımsız değiştirilebilir logo, harita ve sidebar istatistiği çıkarıldı | Canlı görünüm ve rol regresyonu, ek panel kullanım kolaylığı |
 | 03 Config/data | Tema public config.json/data.json, sınırlı site context | Merkezi mağaza ayarlarının tam tipli envanteri, import/export, secrets yönetimi ve migration |
 | 04 Theme package | V2 ZIP upload + public JSON ve paket/override snapshot export | Tam medya/SCSS kaynak round-trip, bağımlılıklar, tüm yerleşik fallback dosya ağacı ve sınırlar |
 | 05 Draft | İzole per-file draft, ayrı GET/POST ve publish izinleri, optimistic conflict ve doğrulanan tek dosya yayını | Gerçek storefront preview, tüm tema atomik publish, draft backup/migration |
 | 06 Lifecycle | Mevcut dosya restore/undo | Tema upgrade/delete, aktif tema koruması, media/SCSS hiyerarşisi |
-| 07 Storefront | Önceki Modern/Classic ve demo mevcut | Orijinal profesyonel storefront, tamamen yeni örnek veri |
+| 07 Storefront | Yeni bağımsız Studio Market ana sayfası ve ortak stil, üç dilli 4 yeni demo ürün ve 2 kategori, özgün görseller | Tüm storefront sayfalarında özel template, görsel QA ve erişilebilirlik |
 | 08 Extensions | Native manifest v1 isteğe bağlı namespaced HTTP action beyanı doğrulanır; otomatik yetki vermez | Bağımsız SDK, event/permissions/lifecycle/compatibility ve güvenli migrations |
 | 09 Critical port | Önceki yerleşik eklentiler korunur | Ödeme, kargo, totals, güvenlik/kur kritik işlevlerini sınıflandır ve port et |
 | 10 Remaining port | 61 yerleşik admin controller envanteri ve sınıflandırması güncellendi | Tüm uzantıları ürünleşme/deprecation ve uyumluluk testlerine göre değerlendir |
@@ -37,3 +37,5 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 - Geliştirme sırasında CI sonuçları yalnız ilgili commit için geçerlidir. PR son SHA tüm zorunlu işler başarılı olmadan ve açık kabul maddeleri kapanmadan hazır değildir.
 
 - Taslak kayıtları ayrı private theme-drafts dizininde tutulur. Yayınlanana kadar runtime ve ZIP dışa aktarımı yalnız live kaynakları okur. Doğrulama tek dosya yayını sırasında gerçekleşir; bütün temayı bir işlemde yayınlama, mağaza preview ve taşınabilir yedek henüz açık.
+
+- Studio Market, yeni studio demo kurulumlarında seçilir. Classic ve Modern profilleri ve mevcut mağazaların kataloğu korunur. Dört özgün oluşturulmuş görsel demo amaçlıdır, gerçek markalı ürün iddiası yoktur.

@@ -130,7 +130,7 @@ final class CommerceThemeDraft {
 			throw new \InvalidArgumentException('Invalid draft source.');
 		}
 
-		return $this->locked(function () use ($path, $source, $draftRevision, $liveRevision): array {
+		return $this->locked(function() use ($path, $source, $draftRevision, $liveRevision): array {
 			$live = $this->live->read($path);
 			$old = $this->record($path);
 			if (!hash_equals($old['draft_revision'] ?? '', $draftRevision)
@@ -175,7 +175,7 @@ final class CommerceThemeDraft {
 	 * @return array<string, mixed>
 	 */
 	public function discard(string $path, string $revision): array {
-		return $this->locked(function () use ($path, $revision): array {
+		return $this->locked(function() use ($path, $revision): array {
 			$this->live->read($path);
 			$old = $this->record($path);
 			if (!$old || !hash_equals($old['draft_revision'], $revision) || !unlink($this->filename($path))) {
@@ -193,7 +193,7 @@ final class CommerceThemeDraft {
 	 * @return array<string, mixed>
 	 */
 	public function publish(string $path, string $revision): array {
-		return $this->locked(function () use ($path, $revision): array {
+		return $this->locked(function() use ($path, $revision): array {
 			$this->live->read($path);
 			$old = $this->record($path);
 			if (!$old || !hash_equals($old['draft_revision'], $revision)) {

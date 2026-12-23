@@ -1232,8 +1232,10 @@ def main():
         home = client.request("/")
         require('id="common-home"' in home, "Home missing.")
         if count:
-            require("STUDIO-" not in home and "cm-showcase" in home and "Atlas" in home,
+            require("STUDIO-" not in home and 'data-cm-template="studio-home"' in home and "Luna" in home,
                     "Studio products did not render.")
+            require(scalar("SELECT COUNT(*) FROM cm_category") == 2 and scalar("SELECT COUNT(*) FROM cm_product_to_category") == 4, "Studio category links missing.")
+            require(scalar("SELECT COUNT(*) FROM cm_product WHERE image LIKE 'catalog/studio/%'") == 4, "New demo assets missing.")
             pid = scalar("SELECT MIN(product_id) FROM cm_product")
             product = client.request(f"/index.php?route=product/product&language=tr-tr&product_id={pid}")
             require("application/ld+json" in product, "Product metadata missing.")
@@ -1304,4 +1306,3 @@ if __name__ == "__main__":
         message = str(error) if isinstance(error, Failure) else type(error).__name__
         print(f"Smoke test failed: {message}", file=sys.stderr)
         sys.exit(1)
-
