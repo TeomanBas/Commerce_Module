@@ -48,24 +48,32 @@ class Theme extends \Opencart\System\Engine\Controller {
 			try {
 				$output = $workspace->render($path, $args);
 
-				if ($output !== '') {
-					return;
+				// The existing view event contract uses a falsy value for fallback.
+				// A deliberately empty published file is not a missing view.
+				if ($output === '' || $output === '0') {
+					$output .= ' ';
 				}
+				return;
 			} catch (\Throwable $error) {
 				// Fall through to the existing theme if the custom source cannot render.
 				$output = '';
 			}
 		}
 
-		if ($code || str_starts_with($route, 'extension/')) {
+		if ($code) {
 			return;
 		}
 
-		$template = \Opencart\System\Library\CommerceTheme::template($this->config->get('theme_basic_profile'), $route);
+		$profile = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		$template = \Opencart\System\Library\CommerceTheme::templateSource($profile, $route);
 
-		if ($template) {
+		if ($template !== null) {
 			try {
-				$output = $this->template->render($route, $args, $template);
+				$manifest = \Opencart\System\Library\CommerceTheme::profiles()[$profile];
+				$output = ($manifest['schema_version'] ?? 1) === 2 ? $workspace->render($path, $args) : $this->template->render($route, $args, $template);
+				if (($manifest['schema_version'] ?? 1) === 2 && ($output === '' || $output === '0')) {
+					$output .= ' ';
+				}
 			} catch (\Throwable $error) {
 				// A broken theme must not hide native storefront controls.
 				$output = '';

@@ -18,7 +18,8 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->load->model('setting/setting');
 		$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
 		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
-		$data['cm_profiles'] = \Opencart\System\Library\CommerceTheme::profiles();
+		$data['cm_active_name'] = \Opencart\System\Library\CommerceTheme::profiles()[$data['cm_active']]['name'];
+		$data['cm_manager'] = $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme');
 		$data['cm_endpoint'] = $this->url->link('design/theme.workspace', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
@@ -39,10 +40,20 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$json = [];
 
 		try {
-			$profile = $this->request->get['profile'] ?? '';
+			$this->load->model('setting/setting');
+			$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+			$profile = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+			$expected = $this->request->get['profile'] ?? $profile;
 			$path = $this->request->get['path'] ?? '';
 
-			if (!$this->user->hasPermission('access', 'design/theme') || !\Opencart\System\Library\CommerceTheme::valid($profile) || !is_string($path)) {
+			if ($expected !== $profile) {
+				$json['error'] = $this->language->get('error_cm_active_changed');
+				$this->response->addHeader('Content-Type: application/json');
+				$this->response->addHeader('Cache-Control: no-store');
+				$this->response->setOutput(json_encode($json));
+				return;
+			}
+			if (!$this->user->hasPermission('access', 'design/theme') || !is_string($path)) {
 				throw new \InvalidArgumentException('Invalid theme request.');
 			}
 
@@ -72,6 +83,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 				$json['file'] = $workspace->read($path);
 			} else {
 				$json['files'] = $workspace->files();
+				$json['active'] = $profile;
 			}
 		} catch (\Twig\Error\Error $error) {
 			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
@@ -82,6 +94,81 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->addHeader('Cache-Control: no-store');
 		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	/**
+	 * Storefront theme selection is deliberately separate from source editing.
+	 */
+	public function manager(): void {
+		$this->load->language('design/theme');
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+		$data['cm_profiles'] = \Opencart\System\Library\CommerceTheme::profiles();
+		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasPermission('modify', 'extension/opencart/theme/basic');
+		$data['cm_upload'] = $this->url->link('design/theme.upload', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_activate'] = $this->url->link('design/theme.activate', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_editor'] = $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_options'] = $this->user->hasPermission('access', 'extension/opencart/theme/basic') ? $this->url->link('extension/opencart/theme/basic', 'user_token=' . $this->session->data['user_token'] . '&store_id=0') : '';
+		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_storefront'] = HTTP_CATALOG;
+		$data['cm_locale'] = substr((string)$this->language->get('code'), 0, 2);
+		$this->document->setTitle($this->language->get('heading_title'));
+		$data['header'] = $this->load->controller('common/header');
+		$data['column_left'] = $this->load->controller('common/column_left');
+		$data['footer'] = $this->load->controller('common/footer');
+		$this->response->setOutput($this->load->view('design/theme_manager', $data));
+	}
+
+	public function activate(): void {
+		$this->load->language('design/theme');
+		$json = [];
+		$profile = $this->request->post['profile'] ?? '';
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+			$json['error'] = $this->language->get('error_permission');
+		} elseif (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		} else {
+			$this->load->model('setting/setting');
+			$this->db->query("START TRANSACTION");
+			try {
+				$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+				$settings['theme_basic_profile'] = $profile;
+				$this->model_setting_setting->editSetting('theme_basic', $settings, 0);
+				$this->db->query("COMMIT");
+				$json['success'] = $this->language->get('text_success');
+				$json['redirect'] = str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']));
+			} catch (\Throwable $error) {
+				$this->db->query("ROLLBACK");
+				$json['error'] = $this->language->get('error_cm_workspace');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/** Install presentation-only packages to private storage; activation is a separate action. */
+	public function upload(): void {
+		$this->load->language('design/theme');
+		$json = [];
+		try {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+			$file = $this->request->files['theme'] ?? [];
+			if (!is_array($file) || (string)($file['error'] ?? '') !== (string)UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
+				throw new \InvalidArgumentException('Missing upload.');
+			}
+			$json['theme'] = \Opencart\System\Library\CommerceThemeArchive::install($file['tmp_name']);
+			$json['success'] = $this->language->get('text_success');
+			$json['redirect'] = str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']));
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_archive');
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json));
 	}
 
 	/**
@@ -357,13 +444,16 @@ class Theme extends \Opencart\System\Engine\Controller {
 
 		$json = [];
 
-		if (isset($this->request->get['path'])) {
+		if (isset($this->request->get['path']) && is_string($this->request->get['path']) && preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $this->request->get['path'])) {
 			$path = $this->request->get['path'];
 		} else {
 			$path = '';
 		}
 
 		// Default template load
+		if (str_starts_with($path, 'extension/') && substr_count($path, '/') < 2) {
+			$path = '';
+		}
 		if (substr($path, 0, 10) != 'extension/') {
 			$directory = DIR_CATALOG . 'view/template';
 			$file = $directory . '/' . $path . '.twig';
@@ -379,7 +469,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 			$file = $directory . '/' . implode('/', $part) . '.twig';
 		}
 
-		if (!is_file($file) || (substr(str_replace('\\', '/', realpath($file)), 0, strlen($directory)) != $directory)) {
+		if (!is_file($file) || !str_starts_with(str_replace('\\', '/', (string)realpath($file)), $directory . '/')) {
 			$json['code'] = '';
 		}
 
@@ -416,10 +506,14 @@ class Theme extends \Opencart\System\Engine\Controller {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
+		if (!is_string($post_info['route']) || !preg_match('~^[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*$~D', $post_info['route']) || (str_starts_with($post_info['route'], 'extension/') && substr_count($post_info['route'], '/') < 2)) {
+			$json['error'] = $this->language->get('error_file');
+			$post_info['route'] = '';
+		}
 		$directory = DIR_CATALOG . 'view/template';
 		$file = $directory . '/' . (string)$post_info['route'] . '.twig';
 
-		if (!is_file($file) || (substr(str_replace('\\', '/', realpath($file)), 0, strlen($directory)) != $directory)) {
+		if (!str_starts_with($post_info['route'], 'extension/') && (!is_file($file) || !str_starts_with(str_replace('\\', '/', (string)realpath($file)), $directory . '/'))) {
 			$json['error'] = $this->language->get('error_file');
 		}
 
@@ -436,7 +530,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 
 			$file = $directory . '/' . $route . '.twig';
 
-			if (!is_file($file) || substr(str_replace('\\', '/', realpath($file)), 0, strlen($directory)) != $directory) {
+			if (!is_file($file) || !str_starts_with(str_replace('\\', '/', (string)realpath($file)), $directory . '/')) {
 				$json['error'] = $this->language->get('error_file');
 			}
 		}

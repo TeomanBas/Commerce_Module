@@ -45,6 +45,7 @@ class Header extends \Opencart\System\Engine\Controller {
 		$data['commerce_theme_stylesheet'] = \Opencart\System\Library\CommerceTheme::stylesheet($this->config->get('theme_basic_profile'));
 		$data['commerce_theme_id'] = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
 		$workspace = new \Opencart\System\Library\CommerceWorkspace($data['commerce_theme_id'], (int)$this->config->get('config_store_id'));
+		$data['cm_storefront_js'] = 'catalog/view/javascript/common.js';
 		$data['cm_custom_styles'] = [];
 		$data['cm_custom_scripts'] = [];
 
@@ -61,6 +62,9 @@ class Header extends \Opencart\System\Engine\Controller {
 			switch ($asset) {
 				case 'storefront.css':
 					$data['stylesheet'] = $link;
+					break;
+				case 'storefront.js':
+					$data['cm_storefront_js'] = $link;
 					break;
 				case 'theme.css':
 					$data['commerce_theme_stylesheet'] = $link;

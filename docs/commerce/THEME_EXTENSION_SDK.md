@@ -63,3 +63,10 @@ Toplam 61. Bu bir controller-tür envanteridir; 61 eklentinin ayrı işlev testi
 - CM-029: optional v1 manifest + mevcut lifecycle; PHP imza/upgrade/dependency/migration/rollback açık.
 - CM-030: tür bazlı inventory ve mevcut smoke; her controller ve eski müşteri paketi kabulü açık.
 - CM-031: v1 örnek manifest/theme ve test harness; versioned event/view-model SDK ve working example extension açık.
+
+
+## PR #28 — Sözleşme v2: mağaza dosya ağacı
+
+V1 ve imza doğrulaması korunur. `schema_version: 2`, `core_api: 1` olan ZIP; manifestte bildirilen herhangi bir storefront Twig route veya include dosyasını, isteğe bağlı `assets/theme.css`, `assets/storefront.css`, `assets/storefront.js`, `assets/custom.css`, `assets/custom.js` ve iç içe `assets/custom/**/*.css|js` dosyalarını içerebilir. `assets` dizisinde theme.css dışındaki dosyalar ayrı ayrı belirtilir. Boş Twig dosyaları geçerlidir. Manifest v1'deki sınırlı route listesi v1 için aynen geçerlidir. Yeni v2 runtime Twig, workspace sandbox ile render edilir. Mevcut legacy DB override kayıtları yeni özel workspace kaydı olmadığında önceliğini korur.
+
+Örnek: `sdk/examples/theme-workspace-starter/`. Python operatör aracı imzalı v1/v2 paketini doğrular ve yönetilen tema köküne kurar. Panelin Mağaza Temaları ekranı yalnız v2 kaynak ZIP'ini güvendiğiniz mağaza tasarım yöneticisi yetkisiyle özel storage'a kurar; hiçbir sunucu kodu kabul edilmez, otomatik aktivasyon veya mevcut paket üzerine yazma yapılmaz. Panel içe aktarması marketplace imzası kontrolü değildir; imzalı dağıtım için operatör aracı kullanılmalıdır.

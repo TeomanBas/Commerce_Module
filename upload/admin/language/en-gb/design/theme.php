@@ -30,3 +30,7 @@ $_['error_file']        = 'Warning: Template file does not exist!';
 
 $_['error_cm_syntax'] = 'Twig syntax or policy error. Line';
 $_['error_cm_workspace'] = 'Workspace request failed. Check the source, Sass syntax and permission; reopen the file if its revision changed.';
+
+$_['error_cm_archive'] = 'Theme package rejected. Check file size, the v2 manifest, security rules and duplicate theme IDs.';
+
+$_['error_cm_active_changed'] = 'The active theme changed. Copy your unsaved code and reopen the theme editor.';

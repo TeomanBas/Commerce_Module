@@ -73,3 +73,7 @@ Admin/catalog startup setting ortak CommerceSettings adapter; mevcut admin kur s
 - Geri alma: bu görünüm commit'ini geri çevir; veri şeması ve kayıtlı temalar değişmez.
 
 - Yönetim navigasyonu aktif gerçek rotayı izler; doğrudan giriş, yenileme ve form rotalarında önceki oturum menüsü gösterilmez. Mod/geçiş sırasında çizim atomiktir; dashboard harita ve satış grafiği semantik renkler ve kullanılabilir genişlikle uyumlu çizilir. Yerleşik grafik Twig kaynakları dışında vendor JavaScript dosyaları değiştirilmez.
+
+
+### PR #28 — Aktif mağaza tema çalışma alanı / sözleşme v2
+`design/theme` aktif store=0 profilini sunucudan belirler; manager/activate/upload aynı erişim kökü ve değişiklikte iki izin kullanır. Core workspace yalnız storefront source path sözleşmesi, profil/dosya/sürüm hash'i, 10 kayıt geçmişi ve runtime sandbox. Existing view event için bilinçli boş çıktı whitespace ile temsil edilir; Loader sözleşmesi değiştirilmez. Yeni `CommerceThemeArchive` v2 ZIP'i private upload dizinine kurar, imzalı operatör CLI v1 ve v2'yi doğrular. Paket ve kullanıcı kayıtları ayrı, veritabanı şeması değişmez. `catalog/common/header` ve `common/theme_asset` mevcut store varlık zincirine JS ve v2 varlıkları ekler. Menüde exact route önce seçilir; yönetim panelinin genel tasarımı değişmez. Rollback öncesi aktif özel temayı yerleşik temaya döndürün; private upload dizinini silmeyin. Bkz. THEME_WORKSPACE.md, THEME_EXTENSION_SDK.md ve CI smoke/ZIP denetimleri.

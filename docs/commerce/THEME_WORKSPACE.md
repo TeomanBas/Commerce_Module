@@ -2,36 +2,54 @@
 
 Yönetim paneli sabit uygulama kabuğudur. Mağaza teması admin tasarımından bağımsızdır. Panelde üst çubuktan gündüz/gece görünümü ve masaüstü simge menüsü değiştirilebilir. Mobilde hamburger tuşu menüyü açar. Tercihler tarayıcıda saklanır.
 
-## Dosyalarla çalışmak
+## Temalar ve aktif çalışma alanı
 
-Tasarım > Tema Düzenleyici açıldığında aktif profil seçilir. Dosya ağacı mağazanın tüm mevcut Twig şablonlarını ve kurulu eklentilerin storefront şablonlarını listeler. Classic ve Modern değişiklikleri birbirinden ayrıdır. Başka profil üzerinde çalışırken aktif mağaza değişmez.
+- **Tasarım > Mağaza Temaları:** Kurulu temaları gösterir. Etkinleştir işlemi POST ve çift değiştirme yetkisiyle yürütülür, eski temanın kaynakları silinmez. ZIP yükleme otomatik etkinleştirme yapmaz. Tema seçeneklerinin eski ekranı korunmuştur.
+- **Tasarım > Tema Düzenleyici:** Yalnızca o anda aktif olan mağaza temasına bağlanır. Tema seçicisi yoktur. Başka sekmede tema değişirse eski editör isteği reddedilir. Kaydedilmemiş kodu kopyalayın ve editörü yeniden açın.
+- Admin paneli, PHP, veritabanı, ortam ayarları, ödeme algoritması ve yetkilendirme müşteri tema ağacına dahil değildir. Panel kabuğunun değişiklikleri yalnız kod incelemesi/commit ile yapılır.
 
-- `templates/common/header.twig`, `templates/common/footer.twig`, `templates/common/home.twig`: ortak alanlar ve ana sayfa.
-- `templates/product/`, `templates/account/`, `templates/checkout/`: ürünler, hesap ve checkout görünümleri. Mevcut form isimleri ve sunucu tarafı işlemleri korunmalıdır.
-- `templates/extension/<paket>/...`: eklentinin mevcut mağaza şablonları.
-- `assets/storefront.css`: mevcut mağaza stil dosyası.
-- `assets/theme.css`: seçili profilin stil dosyası.
-- `assets/custom.css`, `assets/custom.scss`, `assets/custom.js`: ilave kaynaklar.
-- Yeni dosya düğmesiyle `templates/partials/` için Twig veya `assets/custom/` için CSS, SCSS, JS dosyası açılabilir. Bir Twig parçası `{% include 'partials/badge.twig' %}` ile çağrılabilir. Ek stil ve script kaynakları dosya adına göre sıralı yüklenir.
+## Dosya ağacı
 
-Kaydet ve yayınla, aktif profil için değişikliği sonraki sayfa isteğine uygular. Geçersiz Twig veya SCSS kaydedilmez; Sass CSS'ye dönüştürülür. Sass dosyaları bağımsız derlenir, dış dosya importlarına izin verilmez. JavaScript tarayıcıda çalışır, sunucu PHP çalıştırmaz. JavaScript hatalarını tarayıcı konsoluyla kontrol edin. Bir dosyanın önceki kayıtlı sürümü geri alınabilir veya varsayılan sürüme dönülebilir. Profil geçişi, kaynakları silmez. Kaydetmeden ayrılma uyarısı ve içerik özetiyle eşzamanlı kayıt denetimi vardır.
+```
+templates/
+  common/header.twig
+  common/home.twig       # ana sayfa, index.php yerine gerçek MVC görünümü
+  common/footer.twig
+  product/               # katalog, kategori, arama, ürün detay ve kartlar
+  account/               # müşteri hesap ekranları
+  checkout/              # sepet, ödeme akışı görünümü
+  information/           # içerik ve iletişim
+  extension/<paket>/     # kurulu storefront şablonları
+  sections/              # kullanıcı tarafından oluşturulan klasör örneği
+assets/
+  storefront.css         # yerleşik mağaza stylesheet kaynağı
+  storefront.js          # yerleşik mağaza common.js kaynağı
+  theme.css              # paketin ana CSS kaynağı
+  custom.css
+  custom.scss
+  custom.js
+  custom/<klasör>/...     # yeni CSS, SCSS, JS dosyaları
+```
 
-Tema editöründe yerleşik Twig sandbox kullanılır; izin verilen Twig özellikleri ile mevcut şablon değişkenleri kullanılabilir. PHP dosyası, konfigürasyon, admin şablonu ve sunucu dosyası düzenlenemez. Tema düzenleme yetkisi güvenilir tasarım yöneticilerine verilmelidir. HTML/JavaScript canlı mağazanın davranışını etkileyebilir. Çalışma zamanı Twig hatasında paket veya mevcut şablon kullanılır. Twig sözdizimi kontrolü tüm satın alma akışının doğrulanması anlamına gelmez.
+Dosya ağacı diskteki admin/çekirdek dosya ağacı değildir: aktif temanın paket kaynaklarını, mevcut mağaza görünümlerinin düzenlenebilir fallback kaynaklarını ve özel kayıtlarını birleştiren sanal kaynaktır. Herhangi bir mevcut Twig dosyası boşaltılabilir, tamamen yeniden yazılabilir ve kaydedilebilir. Yeni dosyada tam yolu girin; örneğin `templates/sections/home/promo.twig` veya `assets/custom/components/cart.scss`. Klasörler dosyayla oluşur. Yeni Twig dosyalarını mevcut bir sayfadan `{% include 'sections/home/promo.twig' %}` ile çağırın veya Twig inheritance kullanın. Yeni dosya yaratmak yeni PHP route/controller yaratmaz; yeni sunucu özellikleri kod geliştirmesi gerektirir.
 
-## Kalıcılık
+Kaydet ve yayınla sonraki mağaza isteğine yansır. Boş Twig bilinçli bir boş çıktı olarak yayınlanır. Kaydedilmiş kaynakların 10 önceki sürümü dosya başına tutulur; geri alma zincirinden önceki sürüme dönülür. Varsayılan kaynağa dönmek özel kaydı kaldırır; özel yeni dosyada bu işlem dosyayı ağaçtan kaldırır. İçerik, profil, dosya ve sürüm özeti eşzamanlı düzenleme çatışmasını kontrol eder. Twig syntax/sandbox ve SCSS kontrolü kayıt öncesinde çalışır. Runtime Twig hata verdiğinde mevcut paket veya native fallback uygulanır; görsel doğruluk ve iş akışlarının işlevselliği ayrıca test edilmelidir.
 
-Değişiklikler `DIR_UPLOAD/theme-workspaces/<store_id>/<profile>/` altında içerik ve önceki sürüm olarak özel JSON kaydında tutulur. Çekirdek Twig/CSS, paket dosyaları ve veritabanı şeması değiştirilmez. Bu dizin mevcut özel upload yedekleme/managed-update veri kapsamındadır. Yedek alırken yazma işlemlerini durdurun. Yeni sunucuya taşıma veya güncelleme provasında workspace dizini de korunmalıdır. Varsayılan dosyalar güncellenebilir; özel kaynaklar korunur, yeni veri sözleşmelerine uyumluluğu geliştirici test etmelidir.
+SCSS entry dosyaları ayrı ayrı CSS üretir; dosya importları ve Sass modülleri kapalıdır. Ek CSS/JS/SCSS çıktıları isim sırasıyla bağlanır. Javascript tarayıcıda çalışır. Ödeme bileşenlerini yeniden tasarlarken mevcut form adları, token'lar ve ödeme sağlayıcısının istemci sözleşmeleri korunmalıdır. Editör güvenilen mağaza tasarım yöneticisine verilmelidir; HTML/JS ile storefront davranışı değiştirilebilir.
 
-Önce pasif bir profilde değişiklik denemesi yapılabilir. Eski veritabanı Twig kayıtları ayrı bağlantıdan yönetilmeye devam eder. Aynı rota için geçerli çalışma alanı kaydı önceliklidir. Kaldırıldığında önceki davranış geri gelir.
+## Tema yükleme ve taşıma
 
-## Kabul kontrolü
+Panelde tema ZIP yüklemesi sadece **v2 presentation-only** sözleşmesini kabul eder. Örnek: `sdk/examples/theme-workspace-starter/`. Örnek klasörün kendisini değil içeriğini ZIP'e alın: kökte `theme.json` olmalı. Benzersiz tema ID'si ve geçerli sürüm gereklidir. Sözleşme: [SDK](THEME_EXTENSION_SDK.md).
 
-- Tasarım menüsü mevcut erişim ve değiştirme izinlerini kullanır.
-- Kaynaklar dizin dışına çıkmadan okunur, syntax denetimi ve hash çatışma kontrolü yapılır.
-- Aktif profilin Twig, SCSS ve JS değişiklikleri gerçek mağaza isteğinde doğrulanır.
-- İki profilin kayıtları birbirinden izole edilir; geri alma ve varsayılan dönüşü sınanır.
-- Masaüstünde menü ikonlara daraltılabilir; mobilde overlay ile kapatılır. Gündüz/gece modu yalnız admin görünümünü değiştirir.
-- Kapsamlı görsel regresyon, tüm ödeme akışlarının farklı tema kaynaklarıyla denetimi ve çok sürümlü tema geçmişi takip işidir.
+Arşiv doğrulanır, Twig syntax ve sandbox kontrol edilir; PHP, ikili dosyalar, mutlak/yukarı dizin yolları, bağlantılar, yinelenen, tanımsız dosyalar ve mevcut tema ID'si reddedilir. Limitler: ZIP en fazla 16 MiB (PHP upload limitleri daha düşük olabilir), 32 MiB açılmış veri, 256 KiB/dosya, 1000 Twig ve 500 asset. Tema özel storage altına atomik olarak yerleştirilir. Etkinleştirme ayrı işlemdir. Yüklü bir paketin kendi PHP, görsel medya veya Sass kaynak paketi yoktur; SCSS dosyası editörden oluşturulabilir. Görseller medya yöneticisi üzerinden kullanılır. İmzalı operatör paketleri için önceki CLI yolu da korunur.
+
+- Paketler: `DIR_UPLOAD/theme-packages/<id>/`.
+- Özel kaynak ve geçmiş: `DIR_UPLOAD/theme-workspaces/<store_id>/<theme_id>/`.
+- Her iki dizin özel upload portable-backup kapsamındadır. Birlikte DB ve medya yedeği alınır; yedek öncesinde yazmalar durdurulur. Çekirdeğin güncellenmesi özel kaynakları ezmez, fakat yeni Twig veri sözleşmeleriyle uyumluluk sınanmalıdır.
+
+## Kabul kontrolü ve açık sınırlar
+
+CI smoke denetimi aktif olmayan temanın okunmasını/yazılmasını, tema geçişini, eski editörün reddini, iç içe Twig/include/JS, boş dosyayı yayınlama, syntax/sandbox, restore ve imzalı/özel ZIP kabul-red senaryolarını kapsar. Paket ve admin UI testlerinin gerçek çalıştırma sonucunu PR üzerinden kontrol edin. Özellikle ödeme, sepet, hesap, mobil ve iki admin modu kullanıcı kabul testinden geçmelidir. Taslak önizleme, paket bazında dosya dışa aktarma, bağımlı SCSS modülleri, görsel medya paketleme ve tema silme/güncelleme UI'sı bu sürümde tamamlanmamıştır. Eski DB Twig kayıtları geriye uyum için ayrı bağlantıda korunur; yeni kaynak editörü bunları değiştirmez.
 
 ## Yönetim paneli görünüm regresyonu
 

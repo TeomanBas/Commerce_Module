@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline theme package contract v1. Only trusted, signed, presentation-only packages."""
+"""Offline theme package contracts v1 and v2. Only trusted, signed, presentation-only packages."""
 import argparse
 import fcntl
 import io
@@ -16,7 +16,11 @@ from zipfile import BadZipFile, ZipFile
 
 ROUTES = {"common/home", "common/footer", "product/category", "product/search", "information/information"}
 RESERVED = {"classic", "modern"}
-LIMIT = 2 * 1024 * 1024
+LIMIT = 16 * 1024 * 1024
+EXPANDED_LIMIT = 32 * 1024 * 1024
+ROUTE = re.compile(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*")
+CUSTOM_ASSET = re.compile(r"assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js)")
+FIXED_ASSETS = {"assets/storefront.css", "assets/storefront.js", "assets/custom.css", "assets/custom.js"}
 
 
 def read_regular(path, limit):
@@ -33,16 +37,17 @@ def read_regular(path, limit):
 def inspect(payload):
     with ZipFile(io.BytesIO(payload)) as archive:
         entries = archive.infolist()
-        if not 1 <= len(entries) <= 8:
+        if not 1 <= len(entries) <= 1502 or sum(info.file_size for info in entries) > EXPANDED_LIMIT:
             raise ValueError("Invalid entry count")
         files = {}
         for info in entries:
             name = info.filename
             kind = (info.external_attr >> 16) & 0o170000
             if (info.is_dir() or kind not in (0, stat.S_IFREG) or info.flag_bits & 1
-                    or name in files or not 0 < info.file_size <= 262144
-                    or not (name in ("theme.json", "assets/theme.css")
-                            or name in {"templates/" + route + ".twig" for route in ROUTES})):
+                    or name in files or not 0 <= info.file_size <= 262144 or len(name) > 180
+                    or not (name in {"theme.json", "assets/theme.css"} | FIXED_ASSETS
+                            or (name.startswith("templates/") and name.endswith(".twig") and ROUTE.fullmatch(name[10:-5]))
+                            or CUSTOM_ASSET.fullmatch(name))):
                 raise ValueError("Unapproved theme file")
             files[name] = archive.read(info)
         if "theme.json" not in files or len(files["theme.json"]) > 65536:
@@ -52,19 +57,26 @@ def inspect(payload):
             raise ValueError("Invalid manifest")
         code, version, name = (manifest.get(k) for k in ("id", "version", "name"))
         routes, css = manifest.get("templates"), manifest.get("stylesheet")
-        if (type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1
+        schema = manifest.get("schema_version")
+        assets = manifest.get("assets", []) if schema == 2 else []
+        if (type(manifest.get("schema_version")) is not int or schema not in (1, 2)
                 or type(manifest.get("core_api")) is not int or manifest["core_api"] != 1
                 or not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", code)
                 or code in RESERVED or not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
                 or not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9 _-]{1,60}", name)
-                or not isinstance(routes, list) or not routes
-                or any(not isinstance(route, str) or route not in ROUTES for route in routes)
+                or not isinstance(routes, list) or not 1 <= len(routes) <= 1000
+                or any(not isinstance(route, str) or (route not in ROUTES if schema == 1 else
+                        len(route) > 165 or not ROUTE.fullmatch(route)) for route in routes)
+                or not isinstance(assets, list) or len(assets) > 500
+                or any(not isinstance(asset, str) or len(asset) > 180 or
+                       not (asset in FIXED_ASSETS or CUSTOM_ASSET.fullmatch(asset)) for asset in assets)
+                or len(set(assets)) != len(assets)
                 or len(set(routes)) != len(routes) or css not in ("", "assets/theme.css")):
             raise ValueError("Incompatible theme manifest")
-        expected = {"theme.json", *("templates/" + route + ".twig" for route in routes)}
+        expected = {"theme.json", *("templates/" + route + ".twig" for route in routes), *assets}
         if css:
             expected.add(css)
-        if set(files) != expected:
+        if set(files) != expected or (schema == 1 and any(not data for data in files.values())):
             raise ValueError("Undeclared or missing file")
         for data in files.values():
             data.decode("utf-8")

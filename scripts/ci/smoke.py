@@ -377,9 +377,17 @@ def check_theme_workspace(client, user_token):
     page = client.request(url(route="design/theme"))
     require("cm-theme-studio" in page and "cm-mode-toggle" in page and "cm-menu-collapse" in page,
             "Theme editor or admin shell missing.")
+    require('id="cm-profile"' not in page and "design/theme.manager" in page, "Profile picker leaked into editor.")
+    def activate(profile):
+        return json.loads(client.request(url(route="design/theme.activate"), form={"profile": profile}))
+    manager = client.request(url(route="design/theme.manager"))
+    require('value="modern"' in manager and "cm-theme-archive" in manager, "Separate theme manager missing.")
+    require(json.loads(client.request(url(route="design/theme.activate"))).get("error"), "GET activation accepted.")
     result = json.loads(client.request(url()))
+    require(result.get("active") == "classic", "Workspace did not bind to the active theme.")
     files = result.get("files", {})
     require(all(p in files for p in ("templates/common/home.twig", "templates/product/product.twig",
+                                     "templates/checkout/checkout.twig", "templates/account/login.twig", "assets/storefront.js",
                                      "assets/custom.scss", "assets/custom.js")), "Theme file tree missing sources.")
     storefront = Client(client.base)
     def read(path, profile="classic"):
@@ -398,7 +406,8 @@ def check_theme_workspace(client, user_token):
     updated = write(path, original, original["source"] + "\n<!-- cm-workspace-smoke -->\n")
     require(updated.get("file", {}).get("modified"), "Could not publish workspace Twig.")
     require("cm-workspace-smoke" in storefront.request("/"), "Twig edit was not rendered.")
-    require("cm-workspace-smoke" not in read(path, "modern")["source"], "Theme isolation failed.")
+    require(json.loads(client.request(url(path, "modern"))).get("error"), "Inactive theme read accepted.")
+    require(write(path, updated["file"], "not active", profile="modern").get("error"), "Inactive theme write accepted.")
     require(write(path, original, "stale").get("error"), "Stale edit accepted.")
     invalid = write(path, updated["file"], "{% if broken %}")
     require(invalid.get("error") and "cm-workspace-smoke" in storefront.request("/"), "Invalid Twig replaced live source.")
@@ -412,6 +421,24 @@ def check_theme_workspace(client, user_token):
     require(write(path, restored, "", "undo").get("file"), "Undo failed.")
     require("cm-workspace-smoke" in storefront.request("/"), "Undo not visible.")
     require(write(path, read(path), "", "restore").get("file"), "Final restore failed.")
+    nested = "templates/sections/marketing/badge.twig"
+    fresh = read(nested)
+    require(not fresh["exists"] and fresh["source"] == "", "New Twig did not start blank.")
+    saved = write(nested, fresh, "<span>cm-nested-partial</span>")
+    require(saved.get("file", {}).get("exists"), "New Twig in nested folder failed.")
+    base = read(path)
+    included = write(path, base, base["source"] + "\n{% include 'sections/marketing/badge.twig' %}")
+    require(included.get("file") and "cm-nested-partial" in storefront.request("/"), "Nested Twig include did not render.")
+    require(activate("modern").get("success"), "Manager activation failed.")
+    require("cm-nested-partial" not in storefront.request("/"), "Custom source leaked to another theme.")
+    require(json.loads(client.request(url(path))).get("error"), "Old editor remained writable after switch.")
+    require(activate("classic").get("success") and "cm-nested-partial" in storefront.request("/"), "Switch-back lost sources.")
+    require(write(path, read(path), "", "restore").get("file"), "Nested include cleanup failed.")
+    require(write(nested, read(nested), "", "restore").get("file"), "Custom file removal failed.")
+    require(nested not in json.loads(client.request(url()))["files"], "Removed file still in tree.")
+    empty = write(path, read(path), "")
+    require(empty.get("file", {}).get("modified") and not storefront.request("/").strip(), "Blank live template rejected.")
+    require(write(path, read(path), "", "undo").get("file") and "{{ header }}" in read(path)["source"], "Blank template recovery failed.")
 
     asset = "assets/custom.scss"
     before = read(asset)
@@ -430,7 +457,52 @@ def check_theme_workspace(client, user_token):
     js = "/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom.js"))
     require("cm-workspace-js" in storefront.request(js), "Custom JS not served.")
     require(write(script, code["file"], "", "restore").get("file"), "JS restore failed.")
-    print("Theme workspace: native Twig, live rendering, source isolation, conflict, syntax, traversal, CSS/JS and rollback OK.")
+    nested_asset = "assets/custom/scripts/menu/site.js"
+    new_script = write(nested_asset, read(nested_asset), "/* cm-nested-js */")
+    require(new_script.get("file", {}).get("exists"), "Nested JS not created.")
+    nested_link = "/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset=nested_asset[7:]))
+    require("cm-nested-js" in storefront.request(nested_link) and "site.js" in storefront.request("/"), "Nested JS not linked.")
+    require(write(nested_asset, read(nested_asset), "", "restore").get("file"), "Nested JS removal failed.")
+    storefront.request(nested_link, expected=404)
+
+    # Native presentation-only ZIP import: no activation, no overwrites, no arbitrary extraction.
+    def upload_theme(extra=None):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            manifest = {"schema_version": 2, "core_api": 1, "id": "ci-workspace-theme",
+                        "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
+                        "templates": ["common/home", "sections/promo", "checkout/cart"],
+                        "assets": ["assets/custom/scripts/example.js"]}
+            z.writestr("theme.json", json.dumps(manifest))
+            z.writestr("templates/common/home.twig", "{{ header }}{% include 'sections/promo.twig' %}{{ footer }}")
+            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme</p>")
+            z.writestr("templates/checkout/cart.twig", "{{ header }}<p>cm-custom-cart</p>{{ footer }}")
+            z.writestr("assets/custom/scripts/example.js", "/* cm-uploaded-js */")
+            if extra:
+                z.writestr(extra, "invalid")
+        boundary = "CM" + secrets.token_hex(12)
+        body = (("--" + boundary + "\r\nContent-Disposition: form-data; name=\"theme\"; filename=\"theme.zip\"\r\n"
+                 + "Content-Type: application/zip\r\n\r\n").encode("ascii") + archive.getvalue()
+                + ("\r\n--" + boundary + "--\r\n").encode("ascii"))
+        req = Request(urljoin(client.base, url(route="design/theme.upload")), data=body,
+                      headers={"Content-Type": "multipart/form-data; boundary=" + boundary,
+                               "X-Requested-With": "XMLHttpRequest", "User-Agent": "CommerceModule-CI"})
+        with client.opener.open(req, timeout=90) as response:
+            return json.loads(response.read().decode("utf-8"))
+
+    require(upload_theme("../unsafe.php").get("error"), "Theme traversal ZIP accepted.")
+    require(upload_theme("arbitrary.php").get("error"), "Server code ZIP accepted.")
+    require(upload_theme().get("success"), "Valid v2 storefront package could not install.")
+    require(upload_theme().get("error"), "Duplicate theme replaced installed package.")
+    require("ci-workspace-theme" in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
+    require("cm-uploaded-theme" not in storefront.request("/"), "Upload activated a theme automatically.")
+    require(activate("ci-workspace-theme").get("success"), "Installed theme activation failed.")
+    require("cm-uploaded-theme" in storefront.request("/"), "Installed theme include failed.")
+    require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
+    installed = json.loads(client.request(url(profile="ci-workspace-theme")))["files"]
+    require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")
+    require(activate("classic").get("success"), "Final classic restoration failed.")
+    print("Theme workspace: active-only editing, full nested tree, package isolation, conflicts, syntax, traversal, CSS/JS, upload and rollback OK.")
 
 
 def check_native_package(client, user_token):

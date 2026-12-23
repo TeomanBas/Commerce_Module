@@ -297,6 +297,11 @@ class ColumnLeft extends \Opencart\System\Engine\Controller {
 					'href'     => $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token']),
 					'children' => []
 				];
+				$design[] = [
+					'name'     => match (substr((string)$this->language->get('code'), 0, 2)) {'tr' => 'Mağaza Temaları', 'fr' => 'Thèmes de la boutique', default => 'Storefront Themes'},
+					'href'     => $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']),
+					'children' => []
+				];
 			}
 
 			if ($this->user->hasPermission('access', 'design/translation')) {

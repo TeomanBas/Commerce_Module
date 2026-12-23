@@ -4,7 +4,7 @@ namespace Opencart\System\Library;
 /** Store-scoped source overrides, separate from installed theme packages and core. */
 final class CommerceWorkspace {
 	private const LIMIT = 262144;
-	private const ASSETS = ['assets/storefront.css', 'assets/theme.css', 'assets/custom.css', 'assets/custom.scss', 'assets/custom.js'];
+	private const ASSETS = ['assets/storefront.css', 'assets/storefront.js', 'assets/theme.css', 'assets/custom.css', 'assets/custom.scss', 'assets/custom.js'];
 
 	public function __construct(private string $profile, private int $store = 0) {
 		if (!preg_match('/^[a-z][a-z0-9_-]{0,47}$/D', $profile) || $store < 0) {
@@ -23,43 +23,44 @@ final class CommerceWorkspace {
 		return $base && $file === $base . DIRECTORY_SEPARATOR . $relative && is_file($file) && filesize($file) <= self::LIMIT ? $file : null;
 	}
 
-	private static function isAsset(string $path): bool {
-		return in_array($path, self::ASSETS, true) || (bool)preg_match('~^assets/custom/[a-zA-Z0-9_-]+\.(?:css|scss|js)$~D', $path);
+	public static function isAsset(string $path): bool {
+		return strlen($path) <= 180 && (in_array($path, self::ASSETS, true) || (bool)preg_match('~^assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|scss|js)$~D', $path));
 	}
 
+	private static function validPath(string $path): bool {
+		return self::isAsset($path) || (strlen($path) <= 180 && (bool)preg_match('~^templates/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.twig$~D', $path));
+	}
+
+	/** Null means a new file, rather than a native or packaged source. */
 	private function base(string $path): ?string {
-		if (self::isAsset($path)) {
-			$file = match ($path) {
-				'assets/storefront.css' => self::native(DIR_OPENCART . 'catalog/view/stylesheet', 'stylesheet.css'),
-				'assets/theme.css'      => self::native(DIR_OPENCART . 'catalog/view/theme/' . $this->profile, 'assets/theme.css'),
-				default                 => null
-			};
-
-			return $file ? (string)file_get_contents($file) : '';
-		}
-
-		if (!preg_match('~^templates/([a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.twig$~D', $path)) {
+		if (!self::validPath($path)) {
 			return null;
 		}
 
-		$route = substr($path, 10, -5);
+		if (self::isAsset($path)) {
+			$packaged = CommerceTheme::assetSource($this->profile, $path);
+			if ($packaged !== null) {
+				return $packaged;
+			}
+			$file = match ($path) {
+				'assets/storefront.css' => self::native(DIR_OPENCART . 'catalog/view/stylesheet', 'stylesheet.css'),
+				'assets/storefront.js'  => self::native(DIR_OPENCART . 'catalog/view/javascript', 'common.js'),
+				default                 => null
+			};
 
-		if (str_starts_with($route, 'partials/')) {
-			return '';
+			return $file ? (string)file_get_contents($file) : (in_array($path, self::ASSETS, true) ? '' : null);
+		}
+
+		$route = substr($path, 10, -5);
+		$packaged = CommerceTheme::templateSource($this->profile, $route);
+		if ($packaged !== null) {
+			return $packaged;
 		}
 
 		if (preg_match('~^extension/([a-zA-Z0-9_-]+)/(.*)$~D', $route, $matches)) {
 			$file = self::native(DIR_OPENCART . 'extension/' . $matches[1] . '/catalog/view/template', $matches[2] . '.twig');
 		} else {
 			$file = self::native(DIR_OPENCART . 'catalog/view/template', $route . '.twig');
-
-			if ($file) {
-				$packaged = CommerceTheme::template($this->profile, $route);
-
-				if ($packaged !== '') {
-					return $packaged;
-				}
-			}
 		}
 
 		return $file ? (string)file_get_contents($file) : null;
@@ -77,7 +78,7 @@ final class CommerceWorkspace {
 	private function record(string $path): ?array {
 		$file = $this->filename($path);
 
-		if (!is_file($file) || is_link($file) || filesize($file) > 8 * self::LIMIT) {
+		if (!is_file($file) || is_link($file) || filesize($file) > 32 * self::LIMIT) {
 			return null;
 		}
 
@@ -92,23 +93,33 @@ final class CommerceWorkspace {
 	 * @return array<string, mixed>
 	 */
 	public function read(string $path): array {
-		$base = $this->base($path);
-
-		if ($base === null) {
+		if (!self::validPath($path)) {
 			throw new \InvalidArgumentException('Unknown theme file.');
 		}
-
+		$base = $this->base($path);
 		$record = $this->record($path);
-		$source = $record['source'] ?? $base;
+		$source = $record['source'] ?? $base ?? '';
+		$modified = isset($record['source']);
+		$history = $this->history($record);
 
 		return [
 			'path'     => $path,
 			'source'   => $source,
-			'revision' => hash('sha256', $source),
-			'modified' => $record !== null && $record['source'] !== null,
-			'previous' => $record !== null && array_key_exists('previous', $record),
-			'base'     => hash('sha256', $base)
+			'revision' => hash('sha256', json_encode([$this->profile, $path, $modified, $source, $record['generation'] ?? 0])),
+			'modified' => $modified,
+			'exists'   => $modified || $base !== null,
+			'created'  => $base === null,
+			'previous' => count($history) > 0,
+			'history'  => count($history),
+			'base'     => hash('sha256', $base ?? '')
 		];
+	}
+
+	private function history(?array $record): array {
+		if (is_array($record['history'] ?? null)) {
+			return $record['history'];
+		}
+		return $record && array_key_exists('previous', $record) ? [$record['previous']] : [];
 	}
 
 	/**
@@ -148,20 +159,29 @@ final class CommerceWorkspace {
 				throw new \RuntimeException('Revision conflict.');
 			}
 
-			if ($action === 'undo' && (!$old || !array_key_exists('previous', $old))) {
+			$history = $this->history($old);
+			if ($action === 'undo' && !$history) {
 				throw new \InvalidArgumentException('No previous revision.');
 			}
 
 			$next = match ($action) {
 				'restore' => null,
-				'undo'    => $old['previous'],
+				'undo'    => array_shift($history),
 				default   => $source
 			};
+
+			if ($action !== 'undo') {
+				array_unshift($history, $old['source'] ?? null);
+				$history = array_slice($history, 0, 10);
+			}
+			if (!$old && count(glob($dir . '*.json') ?: []) >= 2000) {
+				throw new \RuntimeException('Workspace limit reached.');
+			}
 
 			$compiled = null;
 
 			if ($next !== null && str_ends_with($path, '.twig')) {
-				$this->environment($path, $next)->load($path)->unwrap()->ensureSecurityChecked();
+				$this->validateTemplate($path, $next);
 			} elseif ($next !== null && str_ends_with($path, '.scss')) {
 				// The editable entry is self-contained. Do not let Sass read server files.
 				if (str_contains($next, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $next)) {
@@ -179,7 +199,7 @@ final class CommerceWorkspace {
 				}
 			}
 
-			$record = ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'previous' => $old['source'] ?? null];
+			$record = ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'history' => $history, 'generation' => ($old['generation'] ?? 0) + 1];
 			$temp = tempnam($dir, '.write-');
 
 			if (!$temp) {
@@ -189,7 +209,7 @@ final class CommerceWorkspace {
 			try {
 				$encoded = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-				if (file_put_contents($temp, $encoded, LOCK_EX) !== strlen($encoded) || !chmod($temp, 0600) || !rename($temp, $this->filename($path))) {
+				if (strlen($encoded) > 32 * self::LIMIT || file_put_contents($temp, $encoded, LOCK_EX) !== strlen($encoded) || !chmod($temp, 0600) || !rename($temp, $this->filename($path))) {
 					throw new \RuntimeException('Workspace write failed.');
 				}
 			} finally {
@@ -210,6 +230,13 @@ final class CommerceWorkspace {
 	 */
 	public function files(): array {
 		$files = array_fill_keys(self::ASSETS, false);
+		$profile = CommerceTheme::profiles()[$this->profile] ?? [];
+		foreach ($profile['templates'] ?? [] as $route) {
+			$files['templates/' . $route . '.twig'] = false;
+		}
+		foreach ($profile['assets'] ?? [] as $asset) {
+			$files[$asset] = false;
+		}
 		$roots = ['templates/' => DIR_OPENCART . 'catalog/view/template'];
 
 		foreach (glob(DIR_OPENCART . 'extension/*', GLOB_ONLYDIR) ?: [] as $extension) {
@@ -226,18 +253,18 @@ final class CommerceWorkspace {
 			foreach ($iterator as $file) {
 				$relative = substr($file->getPathname(), strlen($root) + 1);
 
-				if (str_ends_with($relative, '.twig') && self::native($root, $relative)) {
+				if (self::validPath($prefix . $relative) && self::native($root, $relative)) {
 					$files[$prefix . $relative] = false;
 				}
 			}
 		}
 
 		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
-			if (!is_link($file) && filesize($file) <= 8 * self::LIMIT) {
+			if (!is_link($file) && filesize($file) <= 32 * self::LIMIT) {
 				$record = json_decode((string)file_get_contents($file), true);
 				$path = $record['path'] ?? '';
 
-				if (is_string($path) && $this->base($path) !== null && $file === $this->filename($path) && $record['source'] !== null) {
+				if (is_string($path) && self::validPath($path) && $file === $this->filename($path) && isset($record['source'])) {
 					$files[$path] = true;
 				}
 			}
@@ -252,26 +279,29 @@ final class CommerceWorkspace {
 	 * @return list<string>
 	 */
 	public function assets(): array {
-		$assets = self::ASSETS;
+		$assets = array_values(array_unique(array_merge(self::ASSETS, CommerceTheme::profiles()[$this->profile]['assets'] ?? [])));
 
 		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
-			if (!is_link($file) && filesize($file) <= 8 * self::LIMIT) {
+			if (!is_link($file) && filesize($file) <= 32 * self::LIMIT) {
 				$record = json_decode((string)file_get_contents($file), true);
 				$path = $record['path'] ?? '';
 
-				if (is_string($path) && str_starts_with($path, 'assets/custom/') && self::isAsset($path) && $file === $this->filename($path)) {
+				if (is_string($path) && str_starts_with($path, 'assets/custom/') && self::isAsset($path) && $file === $this->filename($path) && isset($record['source'])) {
 					$assets[] = $path;
 				}
 			}
 		}
 
-		$custom = array_slice($assets, count(self::ASSETS));
+		$custom = array_values(array_diff(array_unique($assets), self::ASSETS));
 		sort($custom);
 
 		return array_merge(self::ASSETS, $custom);
 	}
 
 	public function source(string $path): ?string {
+		if (!self::validPath($path)) {
+			return null;
+		}
 		$record = $this->record($path);
 
 		return $record['source'] ?? $this->base($path);
@@ -282,13 +312,24 @@ final class CommerceWorkspace {
 	}
 
 	public function asset(string $path): ?string {
-		if (!self::isAsset($path) || !$this->changed($path)) {
+		if (!self::isAsset($path)) {
 			return null;
+		}
+		if (!$this->changed($path)) {
+			// Package files are immutable, and Sass source is never served publicly.
+			return str_ends_with($path, '.scss') || ($path === 'assets/theme.css' && (CommerceTheme::profiles()[$this->profile]['schema_version'] ?? 1) === 1) ? null : CommerceTheme::assetSource($this->profile, $path);
 		}
 
 		$record = $this->record($path);
 
 		return str_ends_with($path, '.scss') ? $record['compiled'] : $record['source'];
+	}
+
+	public function validateTemplate(string $path, string $source): void {
+		if (!self::validPath($path) || !str_ends_with($path, '.twig') || strlen($source) > self::LIMIT) {
+			throw new \InvalidArgumentException('Invalid template.');
+		}
+		$this->environment($path, $source)->load($path)->unwrap()->ensureSecurityChecked();
 	}
 
 	private function environment(string $path, string $source): \Twig\Environment {

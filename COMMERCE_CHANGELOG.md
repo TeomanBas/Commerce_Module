@@ -4,6 +4,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 ## Unreleased — v0.0.2 hazırlığı
 
+- CM-039–045: ayrı tema yönetimi, yalnız aktif mağaza için iç içe kaynak ağacı, boş Twig yayınlama, 10 kayıt geçmişi, v2 storefront tema ZIP yüklemesi ve sandbox render; admin kabuğu korunur.
+
 - CM-039–045: yönetim panelinde gündüz/gece bileşenleri, profil/marka üst çubuğu ve gerçek tarayıcı regresyon denetimi.
 
 - CM-002: Yerel PHP/Apache ve MariaDB Docker ortamı, güvenli yerel hazırlık ve kontrol betikleri; temiz kurulum doğrulaması bekleniyor.

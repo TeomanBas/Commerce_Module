@@ -476,7 +476,8 @@ $(document).ready(function() {
     const currentRoute = new URL(window.location.href).searchParams.get('route') || 'common/dashboard';
     const menuRoute = currentRoute === 'setting/setting' ? 'setting/store' : currentRoute.split('.')[0];
     const menuLinks = Array.from(document.querySelectorAll('#menu a[href]:not([href^="#"])'));
-    const activeLink = menuLinks.find(link => new URL(link.href).searchParams.get('route') === menuRoute);
+    const activeLink = menuLinks.find(link => new URL(link.href).searchParams.get('route') === currentRoute)
+        || menuLinks.find(link => new URL(link.href).searchParams.get('route') === menuRoute);
 
     if (activeLink) {
         activeLink.setAttribute('aria-current', 'page');

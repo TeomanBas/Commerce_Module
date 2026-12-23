@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "core_api": 1,
+  "id": "workspace-starter",
+  "name": "Workspace Starter",
+  "version": "1.0.0",
+  "stylesheet": "",
+  "templates": ["common/home", "sections/welcome"],
+  "assets": ["assets/custom/welcome.css"]
+}
