@@ -4,6 +4,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 ## Unreleased — v0.0.2 hazırlığı
 
+- PR #30: kayıtlı tema taslaklarının tek index geçişiyle toplu yayını, revision conflict ve bağımsız publishAll izni; eski workspace kayıtları lazy migration ile korunur.
+
 - CM-040/052: standart ZIP araçlarının eklediği güvenli klasör girdileri tema yükleyicisi ve imzalı doğrulayıcıda kabul edilir; manifest dışı dizin, yol taşması, bağlantı ve yinelenen girdi reddedilir.
 
 - CM-039–045: ayrı tema yönetimi, yalnız aktif mağaza için iç içe kaynak ağacı, boş Twig yayınlama, 10 kayıt geçmişi, v2 storefront tema ZIP yüklemesi ve sandbox render; admin kabuğu korunur.

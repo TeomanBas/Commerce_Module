@@ -6,6 +6,7 @@ define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random
 require DIR_OPENCART . 'system/library/commerce_access.php';
 require DIR_OPENCART . 'system/library/commerce_theme_data.php';
 require DIR_OPENCART . 'system/library/commerce_theme.php';
+require DIR_OPENCART . 'system/library/commerce_workspace.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
 require DIR_OPENCART . 'system/library/commerce_health.php';
 require DIR_OPENCART . 'system/library/commerce_shipping.php';
@@ -160,4 +161,41 @@ check(CommerceShipping::preview('5:0,10:25.50', '5') === ['covered' => true, 'li
 check(CommerceShipping::preview('5:0,10:25.50', '11')['covered'] === false, 'Preview accepted uncovered weight');
 check(CommerceShipping::preview('5:1,2:2', '1') === null, 'Preview accepted invalid tariff');
 check(CommerceShipping::preview('5:1', '-1') === null, 'Preview accepted negative weight');
+// Migration from the previous per-file storage format; all fixtures are in a
+// random temp directory, never the installed shop's private storage.
+$workspace = new \Opencart\System\Library\CommerceWorkspace('classic');
+$dir = DIR_UPLOAD . 'theme-workspaces/0/classic/';
+mkdir($dir, 0700, true);
+$path = 'assets/custom.css';
+$legacy_file = $dir . hash('sha256', $path) . '.json';
+$old = json_encode(['path' => $path, 'source' => '.old{}', 'compiled' => null, 'history' => [null], 'generation' => 3], JSON_THROW_ON_ERROR);
+file_put_contents($legacy_file, $old);
+try {
+	$before = $workspace->read($path);
+	check($before['source'] === '.old{}' && $before['history'] === 1, 'Legacy workspace source missing');
+	$second = $workspace->read('config.json');
+	$edits = [
+		['path' => $path, 'source' => '.new{}', 'revision' => $before['revision'], 'action' => 'save'],
+		['path' => 'config.json', 'source' => '[]', 'revision' => $second['revision'], 'action' => 'save']
+	];
+	$rejected = false;
+	try {
+		$workspace->saveBatch($edits);
+	} catch (\Throwable $error) {
+		$rejected = true;
+	}
+	check($rejected && !is_file($dir . 'published.json') && $workspace->source($path) === '.old{}', 'Invalid batch partly published');
+	$edits[1]['source'] = '{"enabled":true}';
+	$workspace->saveBatch($edits);
+	check($workspace->source($path) === '.new{}' && $workspace->source('config.json') === '{"enabled":true}', 'Batch did not commit');
+	check(file_get_contents($legacy_file) === $old && is_file($dir . 'published.json'), 'Legacy migration destroyed sources');
+	$workspace->save($path, '', $workspace->read($path)['revision'], 'undo');
+	check($workspace->source($path) === '.old{}' && $workspace->source('config.json') === '{"enabled":true}', 'Migrated history lost');
+} finally {
+	$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DIR_UPLOAD, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+	foreach ($iterator as $entry) {
+		$entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+	}
+	rmdir(DIR_UPLOAD);
+}
 echo "Platform contract checks passed.\n";

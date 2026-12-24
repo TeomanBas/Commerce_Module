@@ -60,3 +60,10 @@ CI'daki `scripts/ci/admin_ui.py` gerçek izole Studio yönetim oturumunda menüd
 
 ## Public tema belgeleri ve ZIP kopyası (birleşik geliştirme)
 Dosya ağacındaki config.json ve data.json yalnız public tema içeriği içindir; secret/PII yazılmaz. Twig değişkenleri cm_theme_config, cm_theme_data, cm_site. V2 manifest isteğe bağlı "config":"config.json" ve "data":"data.json" bildirir. ZIP dışa aktarma kurulu tema + yayınlanmış override kaynaklarından yeni ID'li paket üretir. V2 paket sözleşmesindeki Twig/CSS/JS/JSON ile sınırlıdır; özelleştirilmiş SCSS varsa dışa aktarma hata verir. Editor taslağı ayrı kaydeder; açık yayınlama tek dosya için validate ve optimistic conflict kontrolü yapar. Eski live API uyumluluk için publish izniyle korunur. Gerçek storefront preview, tam tema atomik yayını ve draft taşınabilirliği ayrı kabul aşamalarıdır. Bkz. COMBINED_01_11.md.
+
+## Toplu yayın ve kayıt geçişi
+
+- Tüm kayıtlı taslakları yayınla düğmesi dosyaları listeler; onaylanan taslak kümesi hash'i değişmişse işlem reddedilir. Bir Twig/JSON/SCSS doğrulama hatası veya live revision çatışması hiçbir taslağı yayına almaz.
+- `POST design/theme.publishAll` bağımsız action iznidir (strict gruplarda ayrıca tanımlanır), `GET design/theme.draft` ve tema modify izinleriyle kullanılır. Tekli yayın izni toplu yayın izni vermez.
+- `theme-workspaces/<store>/<theme>/published.json` tek canlı index; `records/<sha256>.json` immutable özel dosyalar. İlk yazmada eski dosya başına JSON kayıtları kopyalanıp index oluşturulur; eski dosyalar değiştirilmez. Okuyan istek index'i kendi süresince sabitler. Ayrı HTTP isteklerindeki CSS/JS ve HTML için tam sürüm sabitleme henüz yoktur.
+- Limitler: 2000 kayıt, 32 MiB toplu kaynak, 8 MiB tek geçmiş kaydı. Staging veya disk hatası önceki index'i değiştirmez. Başarılı yayın sonrası taslak silme hatası ayrıca bildirilir. Eski nesneleri çalışan uygulamada elle silmeyin; ileride bakım modunda offline GC geliştirilecek. Yedekte workspace ve theme-drafts dizinleri korunmalı. Eski koda dönülürse eski legacy kayıtlar görülür; son yayını kaybetmemek için tam storage/DB backup ve uyumlu geri yükleme gerekir.

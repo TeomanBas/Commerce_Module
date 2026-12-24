@@ -4,6 +4,10 @@ namespace Opencart\System\Library;
 /** Store-scoped source overrides, separate from installed theme packages and core. */
 final class CommerceWorkspace {
 	private const LIMIT = 262144;
+	private const RECORD_LIMIT = 8388608;
+	private const INDEX_LIMIT = 1048576;
+	/** @var array<string, array<string, string>|null> */
+	private static array $indexes = [];
 	private const ASSETS = ['assets/storefront.css', 'assets/storefront.js', 'assets/theme.css', 'assets/custom.css', 'assets/custom.scss', 'assets/custom.js'];
 
 	public function __construct(private string $profile, private int $store = 0) {
@@ -79,20 +83,139 @@ final class CommerceWorkspace {
 	}
 
 	/**
-	 * @param string $path
+	 * Pin the published index for the lifetime of a request. Legacy files stay
+	 * untouched after migration so a request that started before publication
+	 * cannot see a mixture of the two versions.
 	 *
+	 * @return array<string, string>|null
+	 */
+	private function index(): ?array {
+		$dir = $this->directory();
+		if (array_key_exists($dir, self::$indexes)) {
+			return self::$indexes[$dir];
+		}
+
+		$file = $dir . 'published.json';
+		clearstatcache(true, $file);
+		if (!file_exists($file) && !is_link($file)) {
+			return self::$indexes[$dir] = null;
+		}
+		$source = self::readPrivate($file, self::INDEX_LIMIT);
+		$document = json_decode($source, true, 8, JSON_THROW_ON_ERROR);
+		$entries = $document['records'] ?? null;
+		if (($document['format'] ?? null) !== 1 || !is_array($entries) || count($entries) > 2000) {
+			throw new \RuntimeException('Invalid published theme index.');
+		}
+		foreach ($entries as $path => $digest) {
+			if (!is_string($path) || !self::validPath($path) || !is_string($digest) || !preg_match('/^[a-f0-9]{64}$/D', $digest)) {
+				throw new \RuntimeException('Invalid published theme index.');
+			}
+		}
+
+		return self::$indexes[$dir] = $entries;
+	}
+
+	private static function readPrivate(string $file, int $limit): string {
+		clearstatcache(true, $file);
+		if (is_link($file) || !is_file($file) || filesize($file) > $limit) {
+			throw new \RuntimeException('Theme storage unavailable.');
+		}
+		$source = file_get_contents($file, false, null, 0, $limit + 1);
+		if (!is_string($source) || strlen($source) > $limit) {
+			throw new \RuntimeException('Invalid private theme record.');
+		}
+
+		return $source;
+	}
+
+	/**
+	 * @param string $path
+	 * @return array<string, mixed>|null
+	 */
+	private function legacyRecord(string $path): ?array {
+		$file = $this->filename($path);
+		if (!is_file($file) || is_link($file) || filesize($file) > self::RECORD_LIMIT) {
+			return null;
+		}
+		$data = json_decode(self::readPrivate($file, self::RECORD_LIMIT), true);
+
+		return is_array($data) && ($data['path'] ?? null) === $path ? $data : null;
+	}
+
+	/**
+	 * @param string $path
 	 * @return array<string, mixed>|null
 	 */
 	private function record(string $path): ?array {
-		$file = $this->filename($path);
-
-		if (!is_file($file) || is_link($file) || filesize($file) > 32 * self::LIMIT) {
+		$entries = $this->index();
+		if ($entries === null) {
+			return $this->legacyRecord($path);
+		}
+		if (!isset($entries[$path])) {
 			return null;
 		}
+		$digest = $entries[$path];
+		$source = self::readPrivate($this->directory() . 'records/' . $digest . '.json', self::RECORD_LIMIT);
+		$record = json_decode($source, true, 32, JSON_THROW_ON_ERROR);
+		if (!hash_equals($digest, hash('sha256', $source)) || !is_array($record) || ($record['path'] ?? null) !== $path) {
+			throw new \RuntimeException('Invalid published theme record.');
+		}
 
-		$data = json_decode((string)file_get_contents($file), true);
+		return $record;
+	}
 
-		return is_array($data) && ($data['path'] ?? null) === $path ? $data : null;
+	/** @return list<string> */
+	private function recordPaths(): array {
+		$entries = $this->index();
+		if ($entries !== null) {
+			return array_keys($entries);
+		}
+		$paths = [];
+		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
+			if (!is_link($file) && is_file($file) && filesize($file) <= self::RECORD_LIMIT) {
+				$record = json_decode(self::readPrivate($file, self::RECORD_LIMIT), true);
+				$path = $record['path'] ?? '';
+				if (is_string($path) && self::validPath($path) && $file === $this->filename($path)) {
+					$paths[] = $path;
+				}
+			}
+		}
+
+		return $paths;
+	}
+
+	private static function atomicWrite(string $file, string $source, int $limit): void {
+		$temp = tempnam(dirname($file), '.write-');
+		if (!$temp) {
+			throw new \RuntimeException('Workspace unavailable.');
+		}
+		try {
+			if (strlen($source) > $limit || file_put_contents($temp, $source, LOCK_EX) !== strlen($source) || !chmod($temp, 0600) || !rename($temp, $file)) {
+				throw new \RuntimeException('Workspace write failed.');
+			}
+		} finally {
+			if (is_file($temp)) {
+				unlink($temp);
+			}
+		}
+	}
+
+	/** @param array<string, mixed> $record */
+	private function stageRecord(array $record): string {
+		$source = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+		$digest = hash('sha256', $source);
+		$dir = $this->directory() . 'records/';
+		if (is_link($dir) || (!is_dir($dir) && !mkdir($dir, 0700) && !is_dir($dir))) {
+			throw new \RuntimeException('Workspace unavailable.');
+		}
+		$file = $dir . $digest . '.json';
+		if (!file_exists($file)) {
+			self::atomicWrite($file, $source, self::RECORD_LIMIT);
+		} elseif (!hash_equals($digest, hash('sha256', self::readPrivate($file, self::RECORD_LIMIT)))) {
+			throw new \RuntimeException('Invalid published theme record.');
+		}
+
+		return $digest;
 	}
 
 	/**
@@ -145,18 +268,26 @@ final class CommerceWorkspace {
 	 * @return array<string, mixed>
 	 */
 	public function save(string $path, string $source, string $revision, string $action = 'save'): array {
-		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || !in_array($action, ['save', 'restore', 'undo'], true)) {
-			throw new \InvalidArgumentException('Invalid theme source.');
+		$this->saveBatch([['path' => $path, 'source' => $source, 'revision' => $revision, 'action' => $action]]);
+
+		return $this->read($path);
+	}
+
+	/**
+	 * Validate every edit against one live version, stage immutable records,
+	 * and publish exactly one index using rename on the same filesystem.
+	 *
+	 * @param list<array{path: string, source: string, revision: string, action: string}> $edits
+	 */
+	public function saveBatch(array $edits): void {
+		if (!$edits || count($edits) > 2000) {
+			throw new \InvalidArgumentException('Invalid theme batch.');
 		}
-
 		$dir = $this->directory();
-
 		if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
 			throw new \RuntimeException('Workspace unavailable.');
 		}
-
 		$lock = fopen($dir . 'workspace.lock', 'c');
-
 		if (!$lock) {
 			throw new \RuntimeException('Workspace unavailable.');
 		}
@@ -165,80 +296,102 @@ final class CommerceWorkspace {
 			if (!flock($lock, LOCK_EX)) {
 				throw new \RuntimeException('Workspace busy.');
 			}
-
-			$current = $this->read($path);
-			$old = $this->record($path);
-
-			if (!hash_equals($current['revision'], $revision)) {
-				throw new \RuntimeException('Revision conflict.');
+			unset(self::$indexes[$dir]);
+			$entries = $this->index();
+			$next = [];
+			$size = 0;
+			foreach ($edits as $edit) {
+				$path = $edit['path'];
+				$source = $edit['source'];
+				$size += strlen($source);
+				if (isset($next[$path]) || !self::validPath($path) || $size > 33554432) {
+					throw new \InvalidArgumentException('Invalid theme batch.');
+				}
+				$next[$path] = $this->stageRecord($this->nextRecord($path, $source, $edit['revision'], $edit['action']));
 			}
-
-			$history = $this->history($old);
-			if ($action === 'undo' && !$history) {
-				throw new \InvalidArgumentException('No previous revision.');
-			}
-
-			$next = match ($action) {
-				'restore' => null,
-				'undo'    => array_shift($history),
-				default   => $source
-			};
-
-			if ($action !== 'undo') {
-				array_unshift($history, $old['source'] ?? null);
-				$history = array_slice($history, 0, 10);
-			}
-			if (!$old && count(glob($dir . '*.json') ?: []) >= 2000) {
+			$paths = $this->recordPaths();
+			if (count(array_unique(array_merge($paths, array_keys($next)))) > 2000) {
 				throw new \RuntimeException('Workspace limit reached.');
 			}
-
-			$compiled = null;
-
-			if ($next !== null && in_array($path, CommerceThemeData::FILES, true)) {
-				CommerceThemeData::decode($next);
-			} elseif ($next !== null && str_ends_with($path, '.twig')) {
-				$this->validateTemplate($path, $next);
-			} elseif ($next !== null && str_ends_with($path, '.scss')) {
-				// The editable entry is self-contained. Do not let Sass read server files.
-				if (str_contains($next, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $next)) {
-					throw new \InvalidArgumentException('Sass file imports are disabled.');
-				}
-
-				$compiler = new \ScssPhp\ScssPhp\Compiler();
-				$compiler->setImportPaths([static function(string $path): ?string {
-					throw new \InvalidArgumentException('Sass file imports are disabled.');
-				}]);
-				$compiled = $compiler->compileString($next)->getCss();
-
-				if (strlen($compiled) > self::LIMIT) {
-					throw new \InvalidArgumentException('Compiled stylesheet too large.');
+			if ($entries === null) {
+				// Migrate legacy records lazily. Do not delete or modify them.
+				$entries = [];
+				foreach ($paths as $path) {
+					$old = $this->legacyRecord($path);
+					if ($old !== null && !isset($next[$path])) {
+						$entries[$path] = $this->stageRecord($old);
+					}
 				}
 			}
-
-			$record = ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'history' => $history, 'generation' => ($old['generation'] ?? 0) + 1];
-			$temp = tempnam($dir, '.write-');
-
-			if (!$temp) {
-				throw new \RuntimeException('Workspace unavailable.');
-			}
-
-			try {
-				$encoded = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-				if (strlen($encoded) > 32 * self::LIMIT || file_put_contents($temp, $encoded, LOCK_EX) !== strlen($encoded) || !chmod($temp, 0600) || !rename($temp, $this->filename($path))) {
-					throw new \RuntimeException('Workspace write failed.');
-				}
-			} finally {
-				if (is_file($temp)) {
-					unlink($temp);
-				}
-			}
-
-			return $this->read($path);
+			$entries = array_replace($entries, $next);
+			ksort($entries);
+			self::atomicWrite($dir . 'published.json', json_encode(['format' => 1, 'records' => $entries], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), self::INDEX_LIMIT);
+			self::$indexes[$dir] = $entries;
 		} finally {
 			flock($lock, LOCK_UN);
 			fclose($lock);
 		}
+	}
+
+	/**
+	 * @param string $path
+	 * @param string $source
+	 * @param string $revision
+	 * @param string $action
+	 * @return array<string, mixed>
+	 */
+	private function nextRecord(string $path, string $source, string $revision, string $action): array {
+		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || !in_array($action, ['save', 'restore', 'undo'], true)) {
+			throw new \InvalidArgumentException('Invalid theme source.');
+		}
+
+		$current = $this->read($path);
+		$old = $this->record($path);
+
+		if (!hash_equals($current['revision'], $revision)) {
+			throw new \RuntimeException('Revision conflict.');
+		}
+
+		$history = $this->history($old);
+		if ($action === 'undo' && !$history) {
+			throw new \InvalidArgumentException('No previous revision.');
+		}
+
+		$next = match ($action) {
+			'restore' => null,
+			'undo'    => array_shift($history),
+			default   => $source
+		};
+
+		if ($action !== 'undo') {
+			array_unshift($history, $old['source'] ?? null);
+			$history = array_slice($history, 0, 10);
+		}
+
+		$compiled = null;
+
+		if ($next !== null && in_array($path, CommerceThemeData::FILES, true)) {
+			CommerceThemeData::decode($next);
+		} elseif ($next !== null && str_ends_with($path, '.twig')) {
+			$this->validateTemplate($path, $next);
+		} elseif ($next !== null && str_ends_with($path, '.scss')) {
+			// The editable entry is self-contained. Do not let Sass read server files.
+			if (str_contains($next, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $next)) {
+				throw new \InvalidArgumentException('Sass file imports are disabled.');
+			}
+
+			$compiler = new \ScssPhp\ScssPhp\Compiler();
+			$compiler->setImportPaths([static function(string $path): ?string {
+				throw new \InvalidArgumentException('Sass file imports are disabled.');
+			}]);
+			$compiled = $compiler->compileString($next)->getCss();
+
+			if (strlen($compiled) > self::LIMIT) {
+				throw new \InvalidArgumentException('Compiled stylesheet too large.');
+			}
+		}
+
+		return ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'history' => $history, 'generation' => ($old['generation'] ?? 0) + 1];
 	}
 
 	/**
@@ -275,14 +428,9 @@ final class CommerceWorkspace {
 			}
 		}
 
-		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
-			if (!is_link($file) && filesize($file) <= 32 * self::LIMIT) {
-				$record = json_decode((string)file_get_contents($file), true);
-				$path = $record['path'] ?? '';
-
-				if (is_string($path) && self::validPath($path) && $file === $this->filename($path) && isset($record['source'])) {
-					$files[$path] = true;
-				}
+		foreach ($this->recordPaths() as $path) {
+			if (isset($this->record($path)['source'])) {
+				$files[$path] = true;
 			}
 		}
 
@@ -309,6 +457,7 @@ final class CommerceWorkspace {
 			if (!flock($lock, LOCK_SH)) {
 				throw new \RuntimeException('Workspace busy.');
 			}
+			unset(self::$indexes[$directory]);
 
 			$profile = CommerceTheme::profiles()[$this->profile] ?? [];
 			$paths = CommerceThemeData::FILES;
@@ -369,14 +518,9 @@ final class CommerceWorkspace {
 	public function assets(): array {
 		$assets = array_values(array_unique(array_merge(self::ASSETS, CommerceTheme::profiles()[$this->profile]['assets'] ?? [])));
 
-		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
-			if (!is_link($file) && filesize($file) <= 32 * self::LIMIT) {
-				$record = json_decode((string)file_get_contents($file), true);
-				$path = $record['path'] ?? '';
-
-				if (is_string($path) && str_starts_with($path, 'assets/custom/') && self::isAsset($path) && $file === $this->filename($path) && isset($record['source'])) {
-					$assets[] = $path;
-				}
+		foreach ($this->recordPaths() as $path) {
+			if (str_starts_with($path, 'assets/custom/') && self::isAsset($path) && isset($this->record($path)['source'])) {
+				$assets[] = $path;
 			}
 		}
 

@@ -23,6 +23,8 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.draft', 'POST') && $this->user->hasActionPermission('design/theme.draft', 'GET');
 		$data['cm_can_publish'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.publish', 'POST');
 		$data['cm_draft_endpoint'] = $this->user->hasActionPermission('design/theme.draft', 'GET') ? $this->url->link('design/theme.draft', 'user_token=' . $this->session->data['user_token']) : '';
+		$data['cm_can_publish_all'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.publishAll', 'POST') && $this->user->hasActionPermission('design/theme.draft', 'GET');
+		$data['cm_batch_endpoint'] = $this->url->link('design/theme.publishAll', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_publish_endpoint'] = $this->url->link('design/theme.publish', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_endpoint'] = $this->url->link('design/theme.workspace', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
@@ -116,7 +118,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 			}
 
 			if ($method === 'GET') {
-				$json = $path === '' ? ['files' => $draft->files(), 'active' => $this->request->get['profile']] : ['file' => $draft->read($path)];
+				$json = $path === '' ? ['files' => $draft->files(), 'active' => $this->request->get['profile'], 'batch' => $draft->summary()] : ['file' => $draft->read($path)];
 			} elseif ($this->user->hasPermission('modify', 'design/theme')) {
 				$revision = $this->request->post['draft_revision'] ?? null;
 				$action = $this->request->post['action'] ?? '';
@@ -165,6 +167,31 @@ class Theme extends \Opencart\System\Engine\Controller {
 			}
 
 			$json['file'] = $this->activeDraft()->publish($path, $revision);
+		} catch (\Twig\Error\Error $error) {
+			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	public function publishAll(): void {
+		$this->load->language('design/theme');
+		$json = [];
+
+		try {
+			$revision = $this->request->post['revision'] ?? null;
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST'
+				|| !$this->user->hasPermission('modify', 'design/theme')
+				|| !$this->user->hasActionPermission('design/theme.publishAll', 'POST')
+				|| !is_string($revision) || !preg_match('/^[a-f0-9]{64}$/D', $revision)) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+
+			$json = $this->activeDraft()->publishAll($revision);
 		} catch (\Twig\Error\Error $error) {
 			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
 		} catch (\Throwable $error) {

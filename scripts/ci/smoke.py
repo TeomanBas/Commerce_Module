@@ -417,6 +417,45 @@ def check_theme_workspace(client, user_token):
     invalid_draft = draft_request(path, {"action":"save","source64":base64.b64encode(b"{% if broken %}").decode(), "draft_revision":snapshot["draft_revision"], "live_revision":snapshot["live_revision"]})["file"]
     require(draft_request(path, {"draft_revision":invalid_draft["draft_revision"]}, "design/theme.publish").get("error"), "Invalid draft published.")
     require(draft_request(path, {"action":"discard", "draft_revision":invalid_draft["draft_revision"]}).get("file"), "Discard draft failed.")
+    def save_draft(file_path, source):
+        before = draft_request(file_path)["file"]
+        return draft_request(file_path, {"action":"save", "source64":base64.b64encode(source.encode()).decode(),
+                                         "draft_revision":before["draft_revision"], "live_revision":before["live_revision"]})["file"]
+
+    batch_path = "templates/sections/ci-batch.twig"
+    live_home = read(path)["source"]
+    save_draft(path, live_home + "\n{% include 'sections/ci-batch.twig' %}")
+    save_draft(batch_path, "{% if broken %}")
+    first_batch = draft_request("")["batch"]
+    require(set(first_batch["paths"]) == {path, batch_path}, "Batch did not enumerate exact draft files.")
+    require(draft_request("", {"revision":first_batch["revision"]}, "design/theme.publishAll").get("error"),
+            "Invalid batch published.")
+    require(read(path)["source"] == live_home and not read(batch_path)["exists"], "Batch failed after partial publication.")
+    save_draft(batch_path, "<p>cm-atomic-batch</p>")
+    require(draft_request("", {"revision":first_batch["revision"]}, "design/theme.publishAll").get("error"),
+            "Stale set of drafts was published.")
+    current_batch = draft_request("")["batch"]
+    require("cm-atomic-batch" not in storefront.request("/"), "Batch draft leaked.")
+    require(draft_request("", route="design/theme.publishAll").get("error"), "GET batch publication accepted.")
+    batch_result = draft_request("", {"revision":current_batch["revision"]}, "design/theme.publishAll")
+    require(batch_result.get("published") == 2 and not batch_result.get("cleanup_pending"), "Batch publication failed.")
+    require("cm-atomic-batch" in storefront.request("/") and not draft_request("")["batch"]["paths"],
+            "Both published files did not render or drafts remain.")
+    require(write(path, read(path), "", "restore").get("file"), "Batch home restore failed.")
+    require(write(batch_path, read(batch_path), "", "restore").get("file"), "Batch partial restore failed.")
+    # A live edit made after draft creation conflicts with the entire batch.
+    save_draft(path, live_home + "<!-- cm-batch-stale -->")
+    save_draft(batch_path, "cm-batch-other")
+    require(write(path, read(path), live_home + "<!-- cm-live-concurrent -->").get("file"), "Concurrent live fixture failed.")
+    stale = draft_request("")["batch"]
+    require(draft_request("", {"revision":stale["revision"]}, "design/theme.publishAll").get("error")
+            and not read(batch_path)["exists"] and "cm-live-concurrent" in storefront.request("/"),
+            "Conflicting batch changed live sources.")
+    for file_path in (path, batch_path):
+        entry = draft_request(file_path)["file"]
+        require(draft_request(file_path, {"action":"discard", "draft_revision":entry["draft_revision"]}).get("file"),
+                "Batch conflict cleanup failed.")
+    require(write(path, read(path), "", "restore").get("file"), "Concurrent fixture restore failed.")
     original = read(path)
     updated = write(path, original, original["source"] + "\n<!-- cm-workspace-smoke -->\n")
     require(updated.get("file", {}).get("modified"), "Could not publish workspace Twig.")

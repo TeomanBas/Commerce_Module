@@ -88,6 +88,88 @@ final class CommerceThemeDraft {
 	}
 
 	/**
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function pending(): array {
+		$records = [];
+		$size = 0;
+		foreach (glob($this->directory() . '*.json') ?: [] as $file) {
+			if (is_link($file) || !is_file($file) || filesize($file) > 1048576) {
+				throw new \RuntimeException('Invalid draft record.');
+			}
+			$data = json_decode((string)file_get_contents($file), true);
+			$path = $data['path'] ?? null;
+			$record = is_string($path) && $file === $this->filename($path) ? $this->record($path) : null;
+			if (!$record || !is_string($path)) {
+				throw new \RuntimeException('Invalid draft record.');
+			}
+			$this->live->read($path);
+			$size += strlen($record['source']);
+			if ($size > 33554432 || count($records) >= 2000) {
+				throw new \RuntimeException('Draft batch limit reached.');
+			}
+			$records[$path] = $record;
+		}
+		ksort($records);
+
+		return $records;
+	}
+
+	/**
+	 * @param array<string, array<string, mixed>> $records
+	 */
+	private function batchRevision(array $records): string {
+		$revisions = [];
+		foreach ($records as $path => $record) {
+			$revisions[$path] = $record['draft_revision'];
+		}
+
+		return hash('sha256', json_encode($revisions, JSON_THROW_ON_ERROR));
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function summary(): array {
+		return $this->locked(function(): array {
+			$records = $this->pending();
+
+			return ['paths' => array_keys($records), 'revision' => $this->batchRevision($records)];
+		});
+	}
+
+	/**
+	 * Publish the exact inspected set of drafts; a stale or invalid file
+	 * prevents publication of the entire set.
+	 *
+	 * @param string $revision
+	 * @return array<string, mixed>
+	 */
+	public function publishAll(string $revision): array {
+		return $this->locked(function() use ($revision): array {
+			$records = $this->pending();
+			if (!$records || !hash_equals($this->batchRevision($records), $revision)) {
+				throw new \RuntimeException('Draft batch revision conflict.');
+			}
+			$edits = [];
+			foreach ($records as $path => $record) {
+				$edits[] = ['path' => $path, 'source' => $record['source'], 'revision' => $record['base'], 'action' => 'save'];
+			}
+			$this->live->saveBatch($edits);
+			$cleanup = [];
+			foreach (array_keys($records) as $path) {
+				// Publication has already committed, so a cleanup failure is
+				// reported separately rather than pretending it was rolled back.
+				if (!unlink($this->filename($path))) {
+					$cleanup[] = $path;
+				}
+			}
+
+			return ['published' => count($records), 'cleanup_pending' => $cleanup];
+		});
+	}
+
+	/**
 	 * @param callable(): array<string, mixed> $callback
 	 *
 	 * @return array<string, mixed>

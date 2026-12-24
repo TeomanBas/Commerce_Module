@@ -12,8 +12,12 @@
   const save = $('save'), undo = $('undo'), restore = $('restore'), status = $('studio-status');
   const canEdit = root.dataset.modify === '1' && !!root.dataset.draftEndpoint;
   const canPublish = root.dataset.canPublish === '1';
+  const canPublishAll = root.dataset.canPublishAll === '1';
+  const publishAll = $('publish-all');
+  const batchText = {tr:['Tüm taslakları yayınla','Yayınlanacak dosyalar:','Yayınlanmış taslak kalmadı.','Dosyalar yayınlandı.','Yayın başarılı; bazı taslaklar temizlenemedi.'],en:['Publish all drafts','Files to publish:','No unpublished drafts.','Files published.','Published; some drafts could not be removed.'],fr:['Publier tous les brouillons','Fichiers à publier :','Aucun brouillon non publié.','Fichiers publiés.','Publication réussie ; certains brouillons subsistent.']}[root.dataset.locale] || ['Publish all drafts','Files to publish:','No unpublished drafts.','Files published.','Published; some drafts could not be removed.'];
+  publishAll.textContent=batchText[0]; publishAll.hidden=!canPublishAll;
   const publishDraft = $('publish-draft'), discardDraft = $('discard-draft');
-  const draftText = {tr:['Taslağı kaydet','Yayınla','Taslağı sil','Taslak — yayında değil','Yayındaki dosya değişmiş; taslağı silip tekrar başlayın.','Bu dosyayı yayına al?','Yayınlanmamış taslak silinsin mi?','Taslak düzenlemeleri canlı mağazayı değiştirmez. Yayınlama tek dosya için doğrulama ve çakışma kontrolü yapar.'],en:['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Drafts do not change the live store. Publishing validates and checks conflicts for one file.'],fr:['Enregistrer le brouillon','Publier','Supprimer le brouillon','Brouillon non publié','Le fichier publié a changé ; abandonnez le brouillon.','Publier ce fichier ?','Supprimer le brouillon non publié ?','Le brouillon ne modifie pas la boutique. La publication vérifie chaque fichier.']}[root.dataset.locale] || ['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Publishing validates one file.'];
+  const draftText = {tr:['Taslağı kaydet','Yayınla','Taslağı sil','Taslak — yayında değil','Yayındaki dosya değişmiş; taslağı silip tekrar başlayın.','Bu dosyayı yayına al?','Yayınlanmamış taslak silinsin mi?','Taslak düzenlemeleri canlı mağazayı değiştirmez. Tek dosya veya tüm kayıtlı taslaklar doğrulanarak yayınlanabilir.'],en:['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Drafts do not change the live store. Publish one file or all saved drafts after validation and conflict checks.'],fr:['Enregistrer le brouillon','Publier','Supprimer le brouillon','Brouillon non publié','Le fichier publié a changé ; abandonnez le brouillon.','Publier ce fichier ?','Supprimer le brouillon non publié ?','Le brouillon ne modifie pas la boutique. La publication vérifie chaque fichier.']}[root.dataset.locale] || ['Save draft','Publish','Discard draft','Draft — not live','Live source changed; discard the draft and start again.','Publish this file?','Discard the unpublished draft?','Publishing validates one file.'];
   publishDraft.textContent=draftText[1]; discardDraft.textContent=draftText[2];
   const selected = root.dataset.active;
   const publicNote = {tr:'Herkese açık tema verisi; parola, anahtar veya kişisel veri eklemeyin. Twig: cm_theme_config / cm_theme_data.',en:'Public theme data; do not enter passwords, keys or personal data. Twig: cm_theme_config / cm_theme_data.',fr:'Données publiques du thème ; aucun mot de passe, clé ou donnée personnelle. Twig : cm_theme_config / cm_theme_data.'}[root.dataset.locale] || 'Public theme data; no secrets.';
@@ -39,6 +43,7 @@
     save.disabled = busy || !current || (!dirty && current.exists) || !canEdit;
     undo.disabled = busy || !current?.previous || !canPublish || dirty || current?.draft_exists;
     restore.disabled = busy || !current?.modified || !canPublish || dirty || current?.draft_exists;
+    publishAll.disabled = busy || dirty || !canPublishAll;
     publishDraft.disabled = busy || !canPublish || !current?.draft_exists || dirty || current?.conflict;
     discardDraft.disabled = busy || !canEdit || !current?.draft_exists || dirty;
     $('blank').disabled = busy || !current || !canEdit || !value();
@@ -128,6 +133,19 @@
       setFile(file);say(t[11]);
     }catch(error){say(error.message,true);}finally{busy=false;ui();}
   }
+  publishAll.onclick=async()=>{
+    if(busy||dirty||!canPublishAll)return;
+    busy=true;ui();say(t[10]);
+    try{
+      const batch=(await request()).batch;
+      if(!batch?.paths?.length){say(batchText[2]);return;}
+      const paths=batch.paths.slice(0,12).join('\n')+(batch.paths.length>12?'\n…':'');
+      if(!confirm(batchText[1]+' '+batch.paths.length+'\n'+paths)){say('');return;}
+      const result=await request('',{revision:batch.revision},root.dataset.batchEndpoint);
+      await list();
+      say(result.cleanup_pending?.length?batchText[4]:result.published+' '+batchText[3],!!result.cleanup_pending?.length);
+    }catch(error){say(error.message,true);}finally{busy=false;ui();}
+  };
   publishDraft.onclick=()=>draftAction(false);discardDraft.onclick=()=>draftAction(true);
   $('add-partial').onclick=()=>{newForm.hidden=false;newPath.focus();};
   $('new-cancel').onclick=()=>{newForm.hidden=true;};
@@ -144,4 +162,3 @@
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
   list();
 })();
-
