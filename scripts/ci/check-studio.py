@@ -33,7 +33,7 @@ with subprocess.Popen(["chromedriver", "--port=9515", "--allowed-ips=127.0.0.1"]
                 "params": {"width": width, "height": 900, "deviceScaleFactor": 1, "mobile": width < 768}})
             call(session+"url", {"url": "http://127.0.0.1:"+str(int(os.environ["DEV_HTTP_PORT"]))+"/"})
             metrics = call(session+"execute/sync", {"script": """
-                const hero = document.querySelector('.cm-lead');
+                const hero = document.querySelector('[data-cm-template=studio-home] .cm-studio-lead');
                 const photo = hero?.querySelector('img');
                 const cta = hero?.querySelector('a');
                 return [document.documentElement.clientWidth, document.documentElement.scrollWidth,

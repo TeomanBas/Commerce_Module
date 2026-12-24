@@ -42,6 +42,13 @@ class Theme extends \Opencart\System\Engine\Controller {
 		}
 
 		$workspace = new \Opencart\System\Library\CommerceWorkspace(\Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile')), (int)$this->config->get('config_store_id'));
+		$args = $workspace->withPublicData($args);
+		// Public site values are explicit; never pass the complete config registry.
+		$args['cm_site'] = [
+			'name'     => (string)$this->config->get('config_name'),
+			'language' => (string)$this->config->get('config_language'),
+			'currency' => (string)($this->config->get('config_sale_currency') ?: $this->config->get('config_currency'))
+		];
 		$path = 'templates/' . $route . '.twig';
 
 		if ($workspace->changed($path)) {

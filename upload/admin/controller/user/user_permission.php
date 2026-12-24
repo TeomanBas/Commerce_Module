@@ -316,6 +316,8 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 			$data['modify'] = [];
 		}
 
+		$data['cm_action_policy'] = isset($user_group_info['permission']['action']) || !$data['user_group_id'];
+		$data['cm_actions'] = implode("\n", (array)($user_group_info['permission']['action'] ?? []));
 		$data['user_token'] = $this->session->data['user_token'];
 
 		$data['header'] = $this->load->controller('common/header');
@@ -335,7 +337,7 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 
 		$json = [];
 
-		if (!$this->user->hasPermission('modify', 'user/user_permission')) {
+		if ($this->user->getGroupId() !== 1 || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'user/user_permission')) {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
@@ -364,6 +366,17 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 				if (!is_string($route) || !$this->user->hasPermission($type, $route) || ($type == 'modify' && !in_array($route, $access, true))) {
 					$json['error']['warning'] = $this->language->get('error_cm_role');
 				}
+			}
+		}
+
+		// Discard unexpected permission keys. An empty strict list denies every protected HTTP action.
+		$post_info['permission'] = ['access' => array_values(array_unique(array_filter($access, 'is_string'))), 'modify' => array_values(array_unique(array_filter($modify, 'is_string')))];
+		if (($this->request->post['cm_action_policy'] ?? '') === '1') {
+			$actions = \Opencart\System\Library\CommerceAccess::parse($this->request->post['cm_actions'] ?? '', $access);
+			if ($actions === null) {
+				$json['error']['warning'] = $this->language->get('error_cm_actions');
+			} else {
+				$post_info['permission']['action'] = $actions;
 			}
 		}
 
@@ -400,7 +413,7 @@ class UserPermission extends \Opencart\System\Engine\Controller {
 			$selected = [];
 		}
 
-		if (!$this->user->hasPermission('modify', 'user/user_permission')) {
+		if ($this->user->getGroupId() !== 1 || ($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'user/user_permission')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 

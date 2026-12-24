@@ -388,7 +388,7 @@ def check_theme_workspace(client, user_token):
     files = result.get("files", {})
     require(all(p in files for p in ("templates/common/home.twig", "templates/product/product.twig",
                                      "templates/checkout/checkout.twig", "templates/account/login.twig", "assets/storefront.js",
-                                     "assets/custom.scss", "assets/custom.js")), "Theme file tree missing sources.")
+                                     "assets/custom.scss", "assets/custom.js", "config.json", "data.json")), "Theme file tree missing sources.")
     storefront = Client(client.base)
     def read(path, profile="classic"):
         result = json.loads(client.request(url(path, profile)))
@@ -403,6 +403,60 @@ def check_theme_workspace(client, user_token):
     path = "templates/common/home.twig"
     original = read(path)
     require("{{ header }}" in original["source"], "Native Twig missing.")
+    def draft_request(file_path, form=None, route="design/theme.draft"):
+        return json.loads(client.request(url(file_path, route=route), form=form))
+    snapshot = draft_request(path)["file"]
+    draft_saved = draft_request(path, {"action":"save", "source64":base64.b64encode((original["source"] + "\n<!-- cm-draft-smoke -->").encode()).decode(),
+                                      "draft_revision":snapshot["draft_revision"], "live_revision":snapshot["live_revision"]})["file"]
+    require(draft_saved["draft_exists"] and "cm-draft-smoke" not in storefront.request("/"), "Draft leaked into published page.")
+    require(draft_request(path, {"action":"save","source64":"", "draft_revision":"", "live_revision":snapshot["live_revision"]}).get("error"), "Stale draft write accepted.")
+    published = draft_request(path, {"draft_revision":draft_saved["draft_revision"]}, "design/theme.publish")
+    require(published.get("file") and not published["file"]["draft_exists"] and "cm-draft-smoke" in storefront.request("/"), "Explicit draft publish failed.")
+    require(write(path, read(path), "", "restore").get("file"), "Published draft restoration failed.")
+    snapshot = draft_request(path)["file"]
+    invalid_draft = draft_request(path, {"action":"save","source64":base64.b64encode(b"{% if broken %}").decode(), "draft_revision":snapshot["draft_revision"], "live_revision":snapshot["live_revision"]})["file"]
+    require(draft_request(path, {"draft_revision":invalid_draft["draft_revision"]}, "design/theme.publish").get("error"), "Invalid draft published.")
+    require(draft_request(path, {"action":"discard", "draft_revision":invalid_draft["draft_revision"]}).get("file"), "Discard draft failed.")
+    def save_draft(file_path, source):
+        before = draft_request(file_path)["file"]
+        return draft_request(file_path, {"action":"save", "source64":base64.b64encode(source.encode()).decode(),
+                                         "draft_revision":before["draft_revision"], "live_revision":before["live_revision"]})["file"]
+
+    batch_path = "templates/sections/ci-batch.twig"
+    live_home = read(path)["source"]
+    save_draft(path, live_home + "\n{% include 'sections/ci-batch.twig' %}")
+    save_draft(batch_path, "{% if broken %}")
+    first_batch = draft_request("")["batch"]
+    require(set(first_batch["paths"]) == {path, batch_path}, "Batch did not enumerate exact draft files.")
+    require(draft_request("", {"revision":first_batch["revision"]}, "design/theme.publishAll").get("error"),
+            "Invalid batch published.")
+    require(read(path)["source"] == live_home and not read(batch_path)["exists"], "Batch failed after partial publication.")
+    save_draft(batch_path, "<p>cm-atomic-batch</p>")
+    require(draft_request("", {"revision":first_batch["revision"]}, "design/theme.publishAll").get("error"),
+            "Stale set of drafts was published.")
+    current_batch = draft_request("")["batch"]
+    require("cm-atomic-batch" not in storefront.request("/"), "Batch draft leaked.")
+    require(draft_request("", route="design/theme.publishAll").get("error"), "GET batch publication accepted.")
+    batch_result = draft_request("", {"revision":current_batch["revision"]}, "design/theme.publishAll")
+    require(batch_result.get("published") == 2 and not batch_result.get("cleanup_pending"), "Batch publication failed.")
+    require("cm-atomic-batch" in storefront.request("/") and not draft_request("")["batch"]["paths"],
+            "Both published files did not render or drafts remain.")
+    require(write(path, read(path), "", "restore").get("file"), "Batch home restore failed.")
+    require(write(batch_path, read(batch_path), "", "restore").get("file"), "Batch partial restore failed.")
+    # A live edit made after draft creation conflicts with the entire batch.
+    save_draft(path, live_home + "<!-- cm-batch-stale -->")
+    save_draft(batch_path, "cm-batch-other")
+    require(write(path, read(path), live_home + "<!-- cm-live-concurrent -->").get("file"), "Concurrent live fixture failed.")
+    stale = draft_request("")["batch"]
+    require(draft_request("", {"revision":stale["revision"]}, "design/theme.publishAll").get("error")
+            and not read(batch_path)["exists"] and "cm-live-concurrent" in storefront.request("/"),
+            "Conflicting batch changed live sources.")
+    for file_path in (path, batch_path):
+        entry = draft_request(file_path)["file"]
+        require(draft_request(file_path, {"action":"discard", "draft_revision":entry["draft_revision"]}).get("file"),
+                "Batch conflict cleanup failed.")
+    require(write(path, read(path), "", "restore").get("file"), "Concurrent fixture restore failed.")
+    original = read(path)
     updated = write(path, original, original["source"] + "\n<!-- cm-workspace-smoke -->\n")
     require(updated.get("file", {}).get("modified"), "Could not publish workspace Twig.")
     require("cm-workspace-smoke" in storefront.request("/"), "Twig edit was not rendered.")
@@ -469,7 +523,7 @@ def check_theme_workspace(client, user_token):
     # Local DB resets intentionally preserve the private upload workspace. Use a fresh ID
     # on each smoke invocation, while retaining the duplicate-ID refusal within this test.
     theme_id = "ci-workspace-" + secrets.token_hex(8)
-    def upload_theme(extra=None, directories=False, extra_entries=()):
+    def upload_theme(extra=None, directories=False, extra_entries=(), payload=None):
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             if directories:
@@ -479,10 +533,12 @@ def check_theme_workspace(client, user_token):
             manifest = {"schema_version": 2, "core_api": 1, "id": theme_id,
                         "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
                         "templates": ["common/home", "sections/promo", "checkout/cart"],
-                        "assets": ["assets/custom/scripts/example.js"]}
+                        "assets": ["assets/custom/scripts/example.js"], "config": "config.json", "data": "data.json"}
             z.writestr("theme.json", json.dumps(manifest))
             z.writestr("templates/common/home.twig", "{{ header }}{% include 'sections/promo.twig' %}{{ footer }}")
-            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme</p>")
+            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme {{ cm_theme_data.headline|e }} {{ cm_theme_config.accent|e }}</p>")
+            z.writestr("config.json", '{"accent":"cm-ci-blue"}')
+            z.writestr("data.json", '{"headline":"cm-ci-headline"}')
             z.writestr("templates/checkout/cart.twig", "{{ header }}<p>cm-custom-cart</p>{{ footer }}")
             z.writestr("assets/custom/scripts/example.js", "/* cm-uploaded-js */")
             if extra:
@@ -491,7 +547,7 @@ def check_theme_workspace(client, user_token):
                 z.writestr(entry, content)
         boundary = "CM" + secrets.token_hex(12)
         body = (("--" + boundary + "\r\nContent-Disposition: form-data; name=\"theme\"; filename=\"theme.zip\"\r\n"
-                 + "Content-Type: application/zip\r\n\r\n").encode("ascii") + archive.getvalue()
+                 + "Content-Type: application/zip\r\n\r\n").encode("ascii") + (payload if payload is not None else archive.getvalue())
                 + ("\r\n--" + boundary + "--\r\n").encode("ascii"))
         req = Request(urljoin(client.base, url(route="design/theme.upload")), data=body,
                       headers={"Content-Type": "multipart/form-data; boundary=" + boundary,
@@ -513,10 +569,39 @@ def check_theme_workspace(client, user_token):
     require(theme_id in client.request(url(route="design/theme.manager")), "Installed theme absent from manager.")
     require("cm-uploaded-theme" not in storefront.request("/"), "Upload activated a theme automatically.")
     require(activate(theme_id).get("success"), "Installed theme activation failed.")
-    require("cm-uploaded-theme" in storefront.request("/"), "Installed theme include failed.")
+    require("cm-uploaded-theme cm-ci-headline cm-ci-blue" in storefront.request("/"), "Installed theme JSON or include failed.")
+    require(write("data.json", read("data.json", theme_id), '{"secret":"no"}', profile=theme_id).get("error"),
+            "Secret-like key accepted in theme data.")
+    require(write("data.json", read("data.json", theme_id), '{"headline":"cm-exported-headline"}', profile=theme_id).get("file"),
+            "Theme data could not be edited.")
+    req = Request(urljoin(client.base, url(profile=theme_id, route="design/theme.export")), headers={"User-Agent":"CommerceModule-CI"})
+    with client.opener.open(req, timeout=90) as response:
+        require(response.headers.get_content_type() == "application/zip", "ZIP download headers missing.")
+        exported = response.read()
+    with zipfile.ZipFile(io.BytesIO(exported)) as archive:
+        copied = json.loads(archive.read("theme.json"))["id"]
+        require(copied != theme_id and json.loads(archive.read("data.json"))["headline"] == "cm-exported-headline",
+                "Theme export snapshot lost edited data.")
+        require(not any(name.startswith("system/") for name in archive.namelist()), "Private files exported.")
+    require(upload_theme(payload=exported).get("success"), "Export/import round trip failed.")
+    require(activate(copied).get("success") and "cm-exported-headline" in storefront.request("/"), "Imported copy lost edited theme.")
+    require(activate(theme_id).get("success"), "Original theme restoration failed.")
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
     installed = json.loads(client.request(url(profile=theme_id)))["files"]
     require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")
+    require(activate("studio").get("success"), "Studio Market activation failed.")
+    require('data-cm-template="studio-home"' in storefront.request("/") and "cm-studio-lead" in storefront.request("/"),
+            "Built-in Studio home dynamic catalogue unavailable.")
+    req = Request(urljoin(client.base, url(profile="studio", route="design/theme.export")), headers={"User-Agent":"CommerceModule-CI"})
+    with client.opener.open(req, timeout=90) as response:
+        studio_zip = response.read()
+    with zipfile.ZipFile(io.BytesIO(studio_zip)) as archive:
+        studio_copy = json.loads(archive.read("theme.json"))["id"]
+        require("assets/theme.css" in archive.namelist() and "collection_tr" in json.loads(archive.read("data.json")),
+                "Studio archive lost its stylesheet or theme data.")
+    require(upload_theme(payload=studio_zip).get("success"), "Studio export import failed.")
+    require(activate(studio_copy).get("success") and 'data-cm-template="studio-home"' in storefront.request("/")
+            and "cm-studio-lead" in storefront.request("/"), "Imported Studio copy lost live catalogue context.")
     require(activate("classic").get("success"), "Final classic restoration failed.")
     print("Theme workspace: active-only editing, full nested tree, package isolation, conflicts, syntax, traversal, CSS/JS, upload and rollback OK.")
 
@@ -708,7 +793,7 @@ def check_commerce_cart(client, user_token):
         return "/admin/index.php?" + urlencode({"route": route, "user_token": user_token, **params})
 
     page = client.request(admin("catalog/product.form", product_id=43))
-    require("cm-brand-name" in page and "product-logo-compact.png" in page
+    require("cm-brand-name" not in page and "product-logo.png" in page and 'id="stats"' not in page
             and page.index('id="button-menu"') < page.index('class="navbar-brand product-brand'),
             "Responsive brand or menu order missing.")
     require("input-price-currency" in page and "input-tax-class" in page
@@ -717,13 +802,62 @@ def check_commerce_cart(client, user_token):
     require("menu-commerce-finance" not in page and "localisation/currency" in unescape(page)
             and "localisation/tax_class" in unescape(page), "Original localization menus missing.")
     role = client.request(admin("user/user_permission.form"))
-    require("input-cm-role" in role, "Role templates missing.")
+    require("input-cm-role" in role and "input-cm-actions" in role, "Role templates/action policy missing.")
     denied = json.loads(client.request(admin("user/user_permission.save"), {
         "name": "CI invalid role",
         "permission[access][]": "catalog/product",
         "permission[modify][]": "tool/upgrade"
     }))
     require(denied.get("error") and not denied.get("success"), "Modify permission without access was granted.")
+
+    # Exercise real HTTP action restrictions using an isolated role/account.
+    role_id = None
+    user_id = None
+    suffix = secrets.token_hex(4)
+    username = "ci-acl-" + suffix
+    password = "Acl-Fixture-9!" + suffix
+    try:
+        created = json.loads(client.request(admin("user/user_permission.save"), [
+            ("name", "CI ACL " + suffix),
+            ("permission[access][]", "catalog/product"),
+            ("permission[modify][]", "catalog/product"),
+            ("permission[access][]", "user/user_permission"),
+            ("permission[modify][]", "user/user_permission"),
+            ("cm_action_policy", "1"),
+            ("cm_actions", "GET catalog/product.index\nPOST user/user_permission.save"),
+        ]))
+        require(created.get("success") and created.get("user_group_id"), "Strict role creation failed.")
+        role_id = int(created["user_group_id"])
+        account = json.loads(client.request(admin("user/user.save"), {
+            "user_group_id": role_id, "username": username, "firstname": "CI", "lastname": "ACL",
+            "email": username + "@example.test", "password": password, "confirm": password, "status": "1"
+        }))
+        require(account.get("success") and account.get("user_id"), "Strict role account creation failed.")
+        user_id = int(account["user_id"])
+        operator = Client(client.base)
+        form = FormParser(operator.request("/admin/"))
+        redirect = operator.json_post(urljoin(operator.base + "admin/", form.forms["form-login"]),
+                                      {"username": username, "password": password}, "ACL operator login")
+        token = parse_qs(urlsplit(redirect).query)["user_token"][0]
+        def restricted(route):
+            return "/admin/index.php?" + urlencode({"route": route, "user_token": token})
+        operator.request(restricted("catalog/product"))
+        operator.request(restricted("catalog/product.form"), expected=401)
+        operator.request(restricted("catalog/product.delete"), form={}, expected=401)
+        operator.request(restricted("catalog/product"), form={}, expected=401)
+        attempt = json.loads(operator.request(restricted("user/user_permission.save"), {"name":"CI blocked", "user_group_id":role_id}))
+        require(attempt.get("error") and not attempt.get("success"), "Delegated role changed its own policy.")
+    finally:
+        if user_id:
+            removed = json.loads(client.request(admin("user/user.delete"), [("selected[]", user_id)]))
+            require(removed.get("success"), "ACL fixture user cleanup failed.")
+        if role_id:
+            removed = json.loads(client.request(admin("user/user_permission.delete"), [("selected[]", role_id)]))
+            require(removed.get("success"), "ACL fixture role cleanup failed.")
+    preview = json.loads(client.request(admin("extension/opencart/shipping/weight.preview"), {"rate":"5:0,10:25.5","weight":"5"}))
+    require(preview.get("result", {}).get("covered") and preview["result"]["cost"] == 0, "Shipping tariff preview failed.")
+    invalid_preview = json.loads(client.request(admin("extension/opencart/shipping/weight.preview"), {"rate":"5:0,4:2","weight":"1"}))
+    require(invalid_preview.get("error"), "Invalid shipping tariff preview accepted.")
     currency_id = scalar("SELECT currency_id FROM cm_currency WHERE code='USD'")
     currency_page = client.request(admin("localisation/currency.form", currency_id=currency_id))
     require("input-rate-mode" in currency_page and "input-rate-provider" in currency_page and "tcmb_fx_sell" in currency_page and "tcmb_cash_sell" not in currency_page
@@ -1150,8 +1284,10 @@ def main():
         home = client.request("/")
         require('id="common-home"' in home, "Home missing.")
         if count:
-            require("STUDIO-" not in home and "cm-showcase" in home and "Atlas" in home,
+            require("STUDIO-" not in home and 'data-cm-template="studio-home"' in home and "Luna" in home,
                     "Studio products did not render.")
+            require(scalar("SELECT COUNT(*) FROM cm_category") == 2 and scalar("SELECT COUNT(*) FROM cm_product_to_category") == 4, "Studio category links missing.")
+            require(scalar("SELECT COUNT(*) FROM cm_product WHERE image LIKE 'catalog/studio/%'") == 4, "New demo assets missing.")
             pid = scalar("SELECT MIN(product_id) FROM cm_product")
             product = client.request(f"/index.php?route=product/product&language=tr-tr&product_id={pid}")
             require("application/ld+json" in product, "Product metadata missing.")

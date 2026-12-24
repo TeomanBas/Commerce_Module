@@ -321,3 +321,7 @@ $_['error_cm_sale_currency'] = 'The sale currency must be enabled with a valid r
 $_['entry_cm_currency_update_time'] = 'Daily currency refresh time';
 $_['help_cm_currency_update_time'] = 'When automatic currency refresh is enabled, the system performs the daily refresh after this time.';
 $_['error_cm_currency_update_time'] = 'Enter a valid time (HH:MM).';
+
+$_['entry_cm_admin_logo'] = 'Admin logo';
+$_['help_cm_admin_logo'] = 'Independent of the storefront logo. PNG, JPEG, WebP or GIF; up to 5 MB. Clear to restore the default product logo.';
+$_['error_cm_admin_logo'] = 'Select a valid admin logo.';

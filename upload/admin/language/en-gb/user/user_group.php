@@ -32,3 +32,8 @@ $_['text_cm_role_catalog'] = 'Catalogue manager';
 $_['text_cm_role_sales'] = 'Sales operator';
 $_['text_cm_role_read'] = 'Read-only sales';
 $_['help_cm_role'] = 'The template replaces selections; review permissions before saving.';
+
+$_['entry_cm_action_policy'] = 'Action permissions';
+$_['text_cm_action_policy'] = 'Allow only listed HTTP actions';
+$_['help_cm_action_policy'] = 'One method and route per line (e.g. GET catalog/product.index). Access/modify permissions still apply. An empty list denies all protected actions. Account and group management is reserved for the owner group.';
+$_['error_cm_actions'] = 'Invalid action list or an action without route access.';

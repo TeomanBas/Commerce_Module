@@ -34,3 +34,4 @@ $_['error_cm_workspace'] = 'Échec de la requête. Vérifiez le code, la syntaxe
 $_['error_cm_archive'] = 'Archive de thème refusée. Vérifiez la taille, le manifeste v2, les règles de sécurité et les identifiants.';
 
 $_['error_cm_active_changed'] = 'Le thème actif a changé. Copiez votre code non enregistré et rouvrez l’éditeur.';
+$_['error_cm_export'] = 'Export impossible. Le contrat v2 accepte Twig, CSS, JS et les documents JSON config/data valides ; vérifiez les sources SCSS personnalisées.';

@@ -321,3 +321,7 @@ $_['error_cm_sale_currency'] = 'La devise de vente doit être active avec un tau
 $_['entry_cm_currency_update_time'] = 'Heure quotidienne de mise à jour des taux';
 $_['help_cm_currency_update_time'] = 'Lorsque la mise à jour automatique est active, la mise à jour quotidienne a lieu après cette heure.';
 $_['error_cm_currency_update_time'] = 'Saisissez une heure valide (HH:MM).';
+
+$_['entry_cm_admin_logo'] = 'Logo administration';
+$_['help_cm_admin_logo'] = 'Indépendant du logo de la boutique. PNG, JPEG, WebP ou GIF ; 5 Mo maximum. Effacer pour restaurer le logo par défaut.';
+$_['error_cm_admin_logo'] = 'Sélectionnez un logo administration valide.';

@@ -34,3 +34,4 @@ $_['error_cm_workspace'] = 'Workspace request failed. Check the source, Sass syn
 $_['error_cm_archive'] = 'Theme package rejected. Check file size, the v2 manifest, security rules and duplicate theme IDs.';
 
 $_['error_cm_active_changed'] = 'The active theme changed. Copy your unsaved code and reopen the theme editor.';
+$_['error_cm_export'] = 'Theme export failed. The v2 contract supports Twig, CSS, JS and valid config/data JSON documents; review custom SCSS sources first.';

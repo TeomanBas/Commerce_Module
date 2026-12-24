@@ -28,6 +28,9 @@
                 {% if id == cm_active %}<span class="badge bg-success">{{ tr ? 'Yayında' : (fr ? 'Actif' : 'Live') }}</span>{% else %}<span class="badge bg-secondary">{{ tr ? 'Kurulu' : (fr ? 'Installé' : 'Installed') }}</span>{% endif %}
               </div>
               <div class="mt-auto">
+                {% if cm_export_allowed %}
+                  <a class="btn btn-outline-secondary w-100 mb-2" href="{{ cm_exports[id]|e('html_attr') }}"><i class="fa-solid fa-download me-1"></i>{{ tr ? 'ZIP olarak dışa aktar' : (fr ? 'Exporter en ZIP' : 'Export ZIP') }}</a>
+                {% endif %}
                 {% if id == cm_active %}<a class="btn btn-outline-primary w-100" href="{{ cm_editor }}">{{ tr ? 'Dosyaları düzenle' : (fr ? 'Modifier les fichiers' : 'Edit files') }}</a>
                 {% else %}
                   <form action="{{ cm_activate }}" method="post" class="cm-theme-action cm-activate-theme" data-confirm="{{ (tr ? 'Bu tema hemen yayına alınacak. Diğer temanın kayıtları korunur. Devam edilsin mi?' : (fr ? 'Activer ce thème ? Les modifications précédentes sont conservées.' : 'Activate this theme now? Previous theme edits are preserved.'))|e('html_attr') }}">
@@ -65,3 +68,4 @@ document.querySelectorAll('.cm-theme-action').forEach(form => form.addEventListe
 }));
 </script>
 {{ footer }}
+

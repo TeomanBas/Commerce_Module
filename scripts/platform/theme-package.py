@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -15,7 +16,7 @@ import tempfile
 from zipfile import BadZipFile, ZipFile
 
 ROUTES = {"common/home", "common/footer", "product/category", "product/search", "information/information"}
-RESERVED = {"classic", "modern"}
+RESERVED = {"classic", "modern", "studio"}
 LIMIT = 16 * 1024 * 1024
 EXPANDED_LIMIT = 32 * 1024 * 1024
 ROUTE = re.compile(r"[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*")
@@ -31,6 +32,38 @@ def read_regular(path, limit):
         value = source.read(limit + 1)
     if not 0 < len(value) <= limit:
         raise ValueError("Invalid package size")
+    return value
+
+
+def public_document(data):
+    if len(data) > 65536:
+        raise ValueError("Theme JSON too large")
+    def reject_constant(value):
+        raise ValueError("Invalid JSON number")
+    value = json.loads(data.decode("utf-8"), parse_constant=reject_constant)
+    def valid(item, depth=0):
+        if depth >= 15:
+            return False
+        if isinstance(item, dict):
+            return len(item) <= 1000 and all(
+                re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{0,63}", key)
+                and not re.fullmatch(r"(?:password|secret|token|api[_-]?key|private[_-]?key|credential)s?", key, re.I)
+                and valid(child, depth + 1) for key, child in item.items()
+            )
+        if isinstance(item, list):
+            return len(item) <= 1000 and all(valid(child, depth + 1) for child in item)
+        if isinstance(item, str):
+            return len(item.encode("utf-8")) <= 8192
+        if isinstance(item, float):
+            return math.isfinite(item)
+        if type(item) is int:
+            try:
+                return math.isfinite(float(item))
+            except OverflowError:
+                return False
+        return item is None or isinstance(item, bool)
+    if not isinstance(value, dict) or not valid(value):
+        raise ValueError("Invalid public theme JSON")
     return value
 
 
@@ -51,9 +84,9 @@ def inspect(payload):
                     raise ValueError("Invalid theme directory")
                 directories.add(name)
                 continue
-            if (len(files) >= 1502 or kind not in (0, stat.S_IFREG) or info.flag_bits & 1
+            if (len(files) >= 1504 or kind not in (0, stat.S_IFREG) or info.flag_bits & 1
                     or name in files or not 0 <= info.file_size <= 262144 or len(name) > 180
-                    or not (name in {"theme.json", "assets/theme.css"} | FIXED_ASSETS
+                    or not (name in {"theme.json", "config.json", "data.json", "assets/theme.css"} | FIXED_ASSETS
                             or (name.startswith("templates/") and name.endswith(".twig") and ROUTE.fullmatch(name[10:-5]))
                             or CUSTOM_ASSET.fullmatch(name))):
                 raise ValueError("Unapproved theme file")
@@ -84,6 +117,12 @@ def inspect(payload):
         expected = {"theme.json", *("templates/" + route + ".twig" for route in routes), *assets}
         if css:
             expected.add(css)
+        for key, document in (("config", "config.json"), ("data", "data.json")):
+            if key in manifest:
+                if schema != 2 or manifest[key] != document or document not in files:
+                    raise ValueError("Invalid theme document")
+                public_document(files[document])
+                expected.add(document)
         if set(files) != expected or (schema == 1 and any(not data for data in files.values())):
             raise ValueError("Undeclared or missing file")
         parents = set()
@@ -165,3 +204,4 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -4,6 +4,8 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 
 ## Unreleased — v0.0.2 hazırlığı
 
+- PR #30: kayıtlı tema taslaklarının tek index geçişiyle toplu yayını, revision conflict ve bağımsız publishAll izni; eski workspace kayıtları lazy migration ile korunur.
+
 - CM-040/052: standart ZIP araçlarının eklediği güvenli klasör girdileri tema yükleyicisi ve imzalı doğrulayıcıda kabul edilir; manifest dışı dizin, yol taşması, bağlantı ve yinelenen girdi reddedilir.
 
 - CM-039–045: ayrı tema yönetimi, yalnız aktif mağaza için iç içe kaynak ağacı, boş Twig yayınlama, 10 kayıt geçmişi, v2 storefront tema ZIP yüklemesi ve sandbox render; admin kabuğu korunur.
@@ -51,3 +53,13 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - CM-026–031: İki bağımsız manifest/ana sayfa Twig, mevcut admin tema seçimi, tipli görünüm seçenekleri, imzalı offline tema paketi ve extension manifest v1 pilotu. Tam tema editörü, PHP eklenti imza/upgrade ve marketplace açık.
 
 - CM-032–038 pilot: sipariş ilk onay finans snapshot, transaction kilitli stok hareketleri/geri yükleme, offline onay denetimi, güncel kargo teklifi, kupon sınırları, hash onaylı stok CSV ve ödeme/sevk/iade sözleşme fixture'ları. Gerçek sağlayıcı, süreli rezervasyon, B2B ve tam yönetim/iade kabulü açık.
+
+
+## Birleşik yol haritası 01–11 (geliştirme, tamamlanmadı)
+- İsteğe bağlı ayrıntılı admin HTTP işlem politikası, mevcut rota yetkisi üst sınırı ve sahip grup koruması.
+- Bağımsız yönetim paneli logosu; dashboard dünya haritası ve sidebar sipariş durumu göstergeleri kaldırıldı.
+- Tema config/data JSON düzenleme, manifest ile paketleme, Twig public context ve izole ZIP dışa aktarma (v2).
+- Kalan hedefler ve kabul sınırları: docs/commerce/COMBINED_01_11.md.
+- Native SDK isteğe bağlı eklentiye ait işlem izinleri metadata doğrulaması; mevcut yerleşik eklenti envanteri.
+- Ağırlık/desi tarifesi için kaydetmeden önizleme ve negatif doğrulama testleri.
+- Tema editor per-file draft, açık yayınlama, discard ve stale revision kontrolü; henüz tüm tema preview ve çok dosyalı atomik publish yok.

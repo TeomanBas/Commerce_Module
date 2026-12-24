@@ -1,0 +1,43 @@
+{{ header }}
+{% set heading = cm_lang == 'tr' ? 'Yeni ürünler' : (cm_lang == 'fr' ? 'Nouveautés' : 'New arrivals') %}
+{% set action = cm_lang == 'tr' ? 'Ürünü incele' : (cm_lang == 'fr' ? 'Voir le produit' : 'View product') %}
+{% set collection = cm_lang == 'tr' ? cm_theme_data.collection_tr|default('Keşfet') : (cm_lang == 'fr' ? cm_theme_data.collection_fr|default('Découvrir') : cm_theme_data.collection_en|default('Explore')) %}
+<div id="common-home" class="container cm-studio-home" data-cm-template="studio-home">
+  <div class="row g-4">
+    {{ column_left }}
+    <main id="content" class="col">
+      {% for block in cm_blocks %}
+        {% if block == 'focus' and cm_picks %}
+          <section class="cm-showcase cm-studio-showcase" aria-label="{{ heading }}">
+            {% for item in cm_picks %}
+              {% if loop.first %}
+                <article class="cm-lead cm-studio-lead">
+                  <div class="cm-studio-copy">
+                    <p>{{ heading }}</p>
+                    <h1>{{ item.name|e }}</h1>
+                    <a class="cm-studio-cta" href="{{ item.href }}">{{ action }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                  </div>
+                  <a class="cm-studio-photo" href="{{ item.href }}" aria-label="{{ item.name|e }}"><img src="{{ item.image }}" fetchpriority="high" width="700" height="560" alt=""/></a>
+                </article>
+                {% if cm_picks|length > 1 and (cm_theme_config.collection_heading is not defined or cm_theme_config.collection_heading) %}<h2 class="cm-studio-section-title">{{ collection|e }}</h2>{% endif %}
+              {% else %}
+                <a class="cm-mini cm-studio-item" href="{{ item.href }}">
+                  <img src="{{ item.image }}" width="700" height="560" loading="lazy" alt=""/>
+                  <div><strong>{{ item.name|e }}</strong><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div>
+                </a>
+              {% endif %}
+            {% endfor %}
+          </section>
+        {% elseif block == 'focus' %}
+          <h1 class="py-5">{{ cm_store|e }}</h1>
+        {% elseif block == 'top' %}
+          <div class="cm-studio-content">{{ content_top }}</div>
+        {% elseif block == 'bottom' %}
+          <div class="cm-studio-content">{{ content_bottom }}</div>
+        {% endif %}
+      {% endfor %}
+    </main>
+    {{ column_right }}
+  </div>
+</div>
+{{ footer }}

@@ -26,3 +26,4 @@ $_['error_cm_workspace'] = 'Dosya kaydedilemedi veya sürüm değişti. Kaynağ�
 $_['error_cm_archive'] = 'Tema paketi yüklenemedi. Dosya boyutunu, v2 manifestini, güvenlik kurallarını ve mevcut tema kimliğini kontrol edin.';
 
 $_['error_cm_active_changed'] = 'Aktif tema değişti. Kaydedilmemiş kodunuzu kopyalayın ve tema düzenleyicisini yeniden açın.';
+$_['error_cm_export'] = 'Tema dışa aktarılamadı. Sürüm 2 sözleşmesi yalnız Twig, CSS, JS ve geçerli config/data JSON dosyalarını destekler; özel SCSS kaynakları varsa önce bunları değerlendirin.';

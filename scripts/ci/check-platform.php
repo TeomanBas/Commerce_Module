@@ -3,7 +3,10 @@ define('DIR_OPENCART', dirname(__DIR__, 2) . '/upload/');
 define('DIR_CONFIG', DIR_OPENCART . 'system/config/');
 // Private theme discovery must not read a developer's installed customer themes.
 define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random_bytes(16)) . '/');
+require DIR_OPENCART . 'system/library/commerce_access.php';
+require DIR_OPENCART . 'system/library/commerce_theme_data.php';
 require DIR_OPENCART . 'system/library/commerce_theme.php';
+require DIR_OPENCART . 'system/library/commerce_workspace.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
 require DIR_OPENCART . 'system/library/commerce_health.php';
 require DIR_OPENCART . 'system/library/commerce_shipping.php';
@@ -67,6 +70,11 @@ $manifest = ['schema_version' => 1, 'core_api' => 1, 'id' => 'fixture', 'version
 
 foreach ([
 	[$manifest, 'fixture', 'admin/controller/test.php', true],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/test.index']]), 'fixture', 'admin/controller/test.php', true],
+	[array_replace($manifest, ['permissions' => ['GET catalog/product.index']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['POST extension/other/test.save']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/missing.index']]), 'fixture', 'admin/controller/test.php', false],
+	[array_replace($manifest, ['permissions' => ['GET extension/fixture/test', 'GET extension/fixture/test.index']]), 'fixture', 'admin/controller/test.php', false],
 	[$manifest, 'different', 'admin/controller/test.php', false],
 	[array_replace($manifest, ['core_api' => 2]), 'fixture', 'admin/controller/test.php', false],
 	[array_replace($manifest, ['dependencies' => ['other']]), 'fixture', 'admin/controller/test.php', false],
@@ -120,5 +128,74 @@ try {
 } finally {
 	unlink($healthdir . '/commerce-rate-health.json');
 	rmdir($healthdir);
+}
+// Action ACL: legacy compatibility, strict verb/method, deny-by-default and invalid input.
+$acl = '\\Opencart\\System\\Library\\CommerceAccess';
+$legacy = ['access' => ['catalog/product'], 'modify' => ['catalog/product']];
+check($acl::allows($legacy, 'catalog/product.save', 'POST'), 'Legacy action access lost');
+check(!$acl::allows($legacy, 'catalog/category', 'GET'), 'Missing route access granted');
+$actions = $acl::parse("GET catalog/product\nPOST catalog/product.save\nGET catalog/product.index", $legacy['access']);
+check($actions === ['GET catalog/product.index', 'POST catalog/product.save'], 'Action normalization');
+$strict = $legacy + ['action' => $actions];
+check($acl::allows($strict, 'catalog/product', 'GET'), 'Granted list action denied');
+check($acl::allows($strict, 'catalog/product.SAVE', 'POST'), 'PHP method alias denied');
+check(!$acl::allows($strict, 'catalog/product.save', 'GET'), 'Verb bypass');
+check(!$acl::allows($strict, 'catalog/product.delete', 'POST'), 'Unlisted action allowed');
+check(!$acl::allows($legacy + ['action' => []], 'catalog/product', 'GET'), 'Empty strict policy granted');
+check(!$acl::allows($legacy + ['action' => 'GET catalog/product.index'], 'catalog/product', 'GET'), 'Malformed strict policy granted');
+check($acl::parse('GET catalog/category', $legacy['access']) === null, 'Action outside access ceiling allowed');
+check($acl::parse('POST catalog/product.*', $legacy['access']) === null, 'Wildcard allowed');
+check(!$acl::allows($strict, 'catalog/product../save', 'POST'), 'Malformed route allowed');
+$documents = '\Opencart\System\Library\CommerceThemeData';
+check($documents::decode('{"headline":"Hello","colors":["blue"],"enabled":true}')['enabled'] === true, 'Public theme JSON invalid');
+foreach (['[]', '{"token":"secret"}', '{"invalid key":true}', '{"nested":{"password":"secret"}}', '{"bad":NaN}'] as $invalid) {
+	$rejected = false;
+	try {
+		$documents::decode($invalid);
+	} catch (\Throwable $error) {
+		$rejected = true;
+	}
+	check($rejected, 'Invalid public theme JSON accepted');
+}
+check(CommerceShipping::preview('5:0,10:25.50', '5') === ['covered' => true, 'limit' => 5.0, 'cost' => 0.0], 'Preview lost zero tariff');
+check(CommerceShipping::preview('5:0,10:25.50', '11')['covered'] === false, 'Preview accepted uncovered weight');
+check(CommerceShipping::preview('5:1,2:2', '1') === null, 'Preview accepted invalid tariff');
+check(CommerceShipping::preview('5:1', '-1') === null, 'Preview accepted negative weight');
+// Migration from the previous per-file storage format; all fixtures are in a
+// random temp directory, never the installed shop's private storage.
+$workspace = new \Opencart\System\Library\CommerceWorkspace('classic');
+$dir = DIR_UPLOAD . 'theme-workspaces/0/classic/';
+mkdir($dir, 0700, true);
+$path = 'assets/custom.css';
+$legacy_file = $dir . hash('sha256', $path) . '.json';
+$old = json_encode(['path' => $path, 'source' => '.old{}', 'compiled' => null, 'history' => [null], 'generation' => 3], JSON_THROW_ON_ERROR);
+file_put_contents($legacy_file, $old);
+try {
+	$before = $workspace->read($path);
+	check($before['source'] === '.old{}' && $before['history'] === 1, 'Legacy workspace source missing');
+	$second = $workspace->read('config.json');
+	$edits = [
+		['path' => $path, 'source' => '.new{}', 'revision' => $before['revision'], 'action' => 'save'],
+		['path' => 'config.json', 'source' => '[]', 'revision' => $second['revision'], 'action' => 'save']
+	];
+	$rejected = false;
+	try {
+		$workspace->saveBatch($edits);
+	} catch (\Throwable $error) {
+		$rejected = true;
+	}
+	check($rejected && !is_file($dir . 'published.json') && $workspace->source($path) === '.old{}', 'Invalid batch partly published');
+	$edits[1]['source'] = '{"enabled":true}';
+	$workspace->saveBatch($edits);
+	check($workspace->source($path) === '.new{}' && $workspace->source('config.json') === '{"enabled":true}', 'Batch did not commit');
+	check(file_get_contents($legacy_file) === $old && is_file($dir . 'published.json'), 'Legacy migration destroyed sources');
+	$workspace->save($path, '', $workspace->read($path)['revision'], 'undo');
+	check($workspace->source($path) === '.old{}' && $workspace->source('config.json') === '{"enabled":true}', 'Migrated history lost');
+} finally {
+	$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(DIR_UPLOAD, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+	foreach ($iterator as $entry) {
+		$entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+	}
+	rmdir(DIR_UPLOAD);
 }
 echo "Platform contract checks passed.\n";
