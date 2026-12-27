@@ -187,6 +187,9 @@ final class CommerceTheme {
 
 	/**
 	 * Explicit raster types only; no SVG, HTML or executable content types.
+	 *
+	 * @param string $path
+	 * @param string $source
 	 */
 	public static function mediaType(string $path, string $source): ?string {
 		if (!self::mediaPath($path) || strlen($source) > 262144 || $source === '') {

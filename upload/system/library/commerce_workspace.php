@@ -393,6 +393,8 @@ final class CommerceWorkspace {
 
 	/**
 	 * Compile an isolated Sass entry; filesystem imports and modules are disabled.
+	 *
+	 * @param string $source
 	 */
 	public static function compileScss(string $source): string {
 		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || str_contains($source, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $source)) {
