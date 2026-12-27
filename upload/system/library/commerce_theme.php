@@ -11,7 +11,7 @@ final class CommerceTheme {
 		if ($cached !== null) {
 			return $cached;
 		}
-		$profiles = ['classic' => ['name' => 'Classic', 'version' => '1.0.0', 'stylesheet' => '', 'templates' => [], 'assets' => [], 'schema_version' => 1]];
+		$profiles = ['classic' => ['name' => 'Classic', 'version' => '1.0.0', 'stylesheet' => '', 'templates' => [], 'assets' => [], 'media' => [], 'schema_version' => 1]];
 		$builtin = DIR_OPENCART . 'catalog/view/theme/';
 		$private = DIR_UPLOAD . 'theme-packages/';
 		$contract = require DIR_CONFIG . 'commerce_themes.php';
@@ -62,7 +62,22 @@ final class CommerceTheme {
 					$valid = false;
 					break;
 				}
+				if (str_ends_with($asset, '.scss') && !self::safeFile($root, $id . '/' . self::compiledPath($asset), 262144, true)) {
+					$valid = false;
+					break;
+				}
 				$seen[$asset] = true;
+			}
+
+			$media = $data['schema_version'] === 2 ? ($data['media'] ?? []) : [];
+			if (!is_array($media) || !array_is_list($media) || count($media) > 100 || count(array_unique($media, SORT_REGULAR)) !== count($media)) {
+				continue;
+			}
+			foreach ($media as $path) {
+				if (!is_string($path) || !self::mediaPath($path) || !self::safeFile($root, $id . '/' . $path, 262144)) {
+					$valid = false;
+					break;
+				}
 			}
 
 			$documents = [];
@@ -95,6 +110,7 @@ final class CommerceTheme {
 				'root'           => $root,
 				'templates'      => $routes,
 				'assets'         => $assets,
+				'media'          => $media,
 				'documents'      => $documents,
 				'schema_version' => $data['schema_version']
 			];
@@ -141,13 +157,66 @@ final class CommerceTheme {
 	}
 
 	/**
-	 * v2 supports storefront code only, never raw Sass, PHP, admin or executable server files.
+	 * v2 storefront assets; Sass sources require an accompanying compiled CSS file.
 	 *
 	 * @param string $path
 	 */
 	public static function packageAsset(string $path): bool {
-		return strlen($path) <= 180 && (in_array($path, ['assets/storefront.css', 'assets/storefront.js', 'assets/custom.css', 'assets/custom.js'], true)
-			|| (bool)preg_match('~^assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js)$~D', $path));
+		return strlen($path) <= 180 && (in_array($path, ['assets/storefront.css', 'assets/storefront.js', 'assets/custom.css', 'assets/custom.js', 'assets/custom.scss'], true)
+			|| (bool)preg_match('~^assets/custom/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js|scss)$~D', $path));
+	}
+
+	public static function compiledPath(string $path): string {
+		return 'compiled/' . hash('sha256', $path) . '.css';
+	}
+
+	public static function compiledSource(string $id, string $path): ?string {
+		$profile = self::profiles()[$id] ?? null;
+		if (!$profile || !str_ends_with($path, '.scss') || !in_array($path, $profile['assets'], true)) {
+			return null;
+		}
+		$root = $profile['root'];
+		$file = $id . '/' . self::compiledPath($path);
+
+		return self::safeFile($root, $file, 262144, true) ? (string)file_get_contents($root . $file) : null;
+	}
+
+	public static function mediaPath(string $path): bool {
+		return strlen($path) <= 180 && (bool)preg_match('~^media/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp)$~D', $path);
+	}
+
+	/** Explicit raster types only; no SVG, HTML or executable content types. */
+	public static function mediaType(string $path, string $source): ?string {
+		if (!self::mediaPath($path) || strlen($source) > 262144 || $source === '') {
+			return null;
+		}
+		$type = match (pathinfo($path, PATHINFO_EXTENSION)) {
+			'png' => IMAGETYPE_PNG,
+			'jpg', 'jpeg' => IMAGETYPE_JPEG,
+			'webp' => IMAGETYPE_WEBP,
+			default => 0
+		};
+		$size = @getimagesizefromstring($source);
+		if (!$size || $size[2] !== $type || $size[0] < 1 || $size[1] < 1 || $size[0] > 2048 || $size[1] > 2048) {
+			return null;
+		}
+
+		return image_type_to_mime_type($type);
+	}
+
+	public static function mediaSource(string $id, string $path): ?string {
+		$profile = self::profiles()[$id] ?? null;
+		if (!$profile || !in_array($path, $profile['media'] ?? [], true) || !self::mediaPath($path)) {
+			return null;
+		}
+		$root = $profile['root'];
+		$file = $id . '/' . $path;
+		if (!self::safeFile($root, $file, 262144)) {
+			return null;
+		}
+		$source = (string)file_get_contents($root . $file);
+
+		return self::mediaType($path, $source) !== null ? $source : null;
 	}
 
 	public static function template(mixed $value, string $route): string {

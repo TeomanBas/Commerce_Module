@@ -49,6 +49,11 @@ class Theme extends \Opencart\System\Engine\Controller {
 			'language' => (string)$this->config->get('config_language'),
 			'currency' => (string)($this->config->get('config_sale_currency') ?: $this->config->get('config_currency'))
 		];
+		$args['cm_theme_media'] = [];
+		$media_profile = \Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile'));
+		foreach (\Opencart\System\Library\CommerceTheme::profiles()[$media_profile]['media'] ?? [] as $media) {
+			$args['cm_theme_media'][$media] = $this->url->link('common/theme_media', ['language' => $this->config->get('config_language'), 'asset' => $media], true);
+		}
 		$path = 'templates/' . $route . '.twig';
 
 		if ($workspace->changed($path)) {

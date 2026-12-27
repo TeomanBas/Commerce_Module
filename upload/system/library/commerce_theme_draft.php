@@ -143,6 +143,7 @@ final class CommerceThemeDraft {
 	 * prevents publication of the entire set.
 	 *
 	 * @param string $revision
+	 *
 	 * @return array<string, mixed>
 	 */
 	public function publishAll(string $revision): array {

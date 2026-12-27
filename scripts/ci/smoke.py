@@ -1,6 +1,7 @@
 """Loopback-only smoke test for a disposable CI Compose installation."""
 import argparse
 import base64
+import hashlib
 from functools import lru_cache
 from html import escape, unescape
 from http.cookiejar import CookieJar
@@ -523,20 +524,23 @@ def check_theme_workspace(client, user_token):
     # Local DB resets intentionally preserve the private upload workspace. Use a fresh ID
     # on each smoke invocation, while retaining the duplicate-ID refusal within this test.
     theme_id = "ci-workspace-" + secrets.token_hex(8)
-    def upload_theme(extra=None, directories=False, extra_entries=(), payload=None):
+    media_path = "media/banner.png"
+    pixel = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQMgkDAAD4AJ3MaiF4AAAAAElFTkSuQmCC")
+    def upload_theme(extra=None, directories=False, extra_entries=(), payload=None, media=pixel):
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
             if directories:
                 for folder in ("templates/", "templates/common/", "templates/sections/", "templates/checkout/",
-                               "assets/", "assets/custom/", "assets/custom/scripts/"):
+                               "assets/", "assets/custom/", "assets/custom/scripts/", "media/"):
                     z.writestr(folder, "")
             manifest = {"schema_version": 2, "core_api": 1, "id": theme_id,
                         "name": "CI Workspace", "version": "1.0.0", "stylesheet": "",
                         "templates": ["common/home", "sections/promo", "checkout/cart"],
-                        "assets": ["assets/custom/scripts/example.js"], "config": "config.json", "data": "data.json"}
+                        "assets": ["assets/custom/scripts/example.js"], "config": "config.json", "data": "data.json", "media": [media_path]}
             z.writestr("theme.json", json.dumps(manifest))
             z.writestr("templates/common/home.twig", "{{ header }}{% include 'sections/promo.twig' %}{{ footer }}")
-            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme {{ cm_theme_data.headline|e }} {{ cm_theme_config.accent|e }}</p>")
+            z.writestr("templates/sections/promo.twig", "<p>cm-uploaded-theme {{ cm_theme_data.headline|e }} {{ cm_theme_config.accent|e }}</p><img src=\"{{ cm_theme_media['media/banner.png']|e('html_attr') }}\" alt=\"\">")
+            z.writestr(media_path, media)
             z.writestr("config.json", '{"accent":"cm-ci-blue"}')
             z.writestr("data.json", '{"headline":"cm-ci-headline"}')
             z.writestr("templates/checkout/cart.twig", "{{ header }}<p>cm-custom-cart</p>{{ footer }}")
@@ -557,6 +561,7 @@ def check_theme_workspace(client, user_token):
 
     require(upload_theme("../unsafe.php").get("error"), "Theme traversal ZIP accepted.")
     require(upload_theme("arbitrary.php").get("error"), "Server code ZIP accepted.")
+    require(upload_theme(media=b"<svg></svg>").get("error"), "Invalid raster accepted.")
     require(upload_theme(extra_entries=[("templates/../", "")]).get("error"), "Directory traversal ZIP accepted.")
     require(upload_theme(extra_entries=[("templates/unlisted/", "")]).get("error"), "Undeclared directory accepted.")
     require(upload_theme(extra_entries=[("templates/common/", "payload")]).get("error"), "Directory payload accepted.")
@@ -574,6 +579,13 @@ def check_theme_workspace(client, user_token):
             "Secret-like key accepted in theme data.")
     require(write("data.json", read("data.json", theme_id), '{"headline":"cm-exported-headline"}', profile=theme_id).get("file"),
             "Theme data could not be edited.")
+    require(write("assets/custom.scss", read("assets/custom.scss", theme_id), "$tone: #123456; .cm-portable-sass { color: $tone; }", profile=theme_id).get("file"), "SCSS source fixture failed.")
+    def check_media():
+        link = "/index.php?" + urlencode(dict(route="common/theme_media", language="tr-tr", asset=media_path))
+        with storefront.opener.open(urljoin(storefront.base, link), timeout=90) as response:
+            require(response.headers.get_content_type() == "image/png" and response.read() == pixel, "Theme media not served intact.")
+        storefront.request("/index.php?" + urlencode(dict(route="common/theme_media", asset="../config.php")), expected=404)
+    check_media()
     req = Request(urljoin(client.base, url(profile=theme_id, route="design/theme.export")), headers={"User-Agent":"CommerceModule-CI"})
     with client.opener.open(req, timeout=90) as response:
         require(response.headers.get_content_type() == "application/zip", "ZIP download headers missing.")
@@ -583,8 +595,15 @@ def check_theme_workspace(client, user_token):
         require(copied != theme_id and json.loads(archive.read("data.json"))["headline"] == "cm-exported-headline",
                 "Theme export snapshot lost edited data.")
         require(not any(name.startswith("system/") for name in archive.namelist()), "Private files exported.")
+        compiled = "compiled/" + hashlib.sha256(b"assets/custom.scss").hexdigest() + ".css"
+        require(archive.read(media_path) == pixel and b"$tone" in archive.read("assets/custom.scss")
+                and b".cm-portable-sass" in archive.read(compiled), "Media or Sass lost in export.")
     require(upload_theme(payload=exported).get("success"), "Export/import round trip failed.")
     require(activate(copied).get("success") and "cm-exported-headline" in storefront.request("/"), "Imported copy lost edited theme.")
+    check_media()
+    require("cm-portable-sass" in storefront.request(link) and "$tone" not in storefront.request(link),
+            "Imported Sass did not serve compiled CSS.")
+    require("$tone" in read("assets/custom.scss", copied)["source"], "Imported Sass source missing.")
     require(activate(theme_id).get("success"), "Original theme restoration failed.")
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
     installed = json.loads(client.request(url(profile=theme_id)))["files"]

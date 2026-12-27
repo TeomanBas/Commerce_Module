@@ -26,7 +26,7 @@ final class CommerceThemeArchive {
 			'schema_version' => 2, 'core_api' => 1, 'id' => $id,
 			'name'           => substr('Copy of ' . $original['name'], 0, 60),
 			'version'        => $original['version'], 'stylesheet' => '',
-			'templates'      => [], 'assets' => [],
+			'templates'      => [], 'assets' => [], 'media' => [],
 			'config'         => 'config.json', 'data' => 'data.json'
 		];
 
@@ -41,10 +41,15 @@ final class CommerceThemeArchive {
 				$manifest['stylesheet'] = $path;
 			} elseif (CommerceTheme::packageAsset($path)) {
 				$manifest['assets'][] = $path;
+				if (str_ends_with($path, '.scss')) {
+					$files[CommerceTheme::compiledPath($path)] = CommerceWorkspace::compileScss($files[$path]);
+				}
+			} elseif (CommerceTheme::mediaPath($path)) {
+				$manifest['media'][] = $path;
 			}
 		}
 
-		if (!$manifest['templates'] || count($manifest['templates']) > 1000 || count($manifest['assets']) > 500) {
+		if (!$manifest['templates'] || count($manifest['templates']) > 1000 || count($manifest['assets']) > 500 || count($manifest['media']) > 100 || count($files) > 2103 || array_sum(array_map('strlen', $files)) > 33000000) {
 			throw new \InvalidArgumentException('Theme exceeds package limits.');
 		}
 
@@ -112,7 +117,7 @@ final class CommerceThemeArchive {
 		$size = 0;
 
 		try {
-			if ($zip->numFiles < 2 || $zip->numFiles > 3502) {
+			if ($zip->numFiles < 2 || $zip->numFiles > 4502) {
 				throw new \InvalidArgumentException('Invalid entry count.');
 			}
 			for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -129,19 +134,19 @@ final class CommerceThemeArchive {
 				if (str_ends_with($name, '/')) {
 					if ($length !== 0 || strlen($name) > 180 || isset($directories[$name])
 						|| !in_array($kind, [0, 0040000], true)
-						|| !preg_match('~^(?:templates|assets)/(?:[a-zA-Z0-9_-]+/)*$~D', $name)) {
+						|| !preg_match('~^(?:templates|assets|media|compiled)/(?:[a-zA-Z0-9_-]+/)*$~D', $name)) {
 						throw new \InvalidArgumentException('Invalid theme directory.');
 					}
 					$directories[$name] = true;
 					continue;
 				}
 				$twig = str_starts_with($name, 'templates/') && str_ends_with($name, '.twig') && CommerceTheme::routeName(substr($name, 10, -5));
-				if (count($files) >= 1504 || isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
-					|| !in_array($kind, [0, 0100000], true) || !($name === 'theme.json' || in_array($name, CommerceThemeData::FILES, true) || $name === 'assets/theme.css' || $twig || CommerceTheme::packageAsset($name))) {
+				if (count($files) >= 2104 || isset($files[$name]) || $length < 0 || $length > self::FILE_LIMIT || $size > self::EXPANDED || strlen($name) > 180
+					|| !in_array($kind, [0, 0100000], true) || !($name === 'theme.json' || in_array($name, CommerceThemeData::FILES, true) || $name === 'assets/theme.css' || $twig || CommerceTheme::packageAsset($name) || CommerceTheme::mediaPath($name) || preg_match('~^compiled/[a-f0-9]{64}\.css$~D', $name))) {
 					throw new \InvalidArgumentException('Invalid theme entry.');
 				}
 				$value = $zip->getFromIndex($i, self::FILE_LIMIT + 1);
-				if (!is_string($value) || strlen($value) !== $length || !preg_match('//u', $value)) {
+				if (!is_string($value) || strlen($value) !== $length || (CommerceTheme::mediaPath($name) ? CommerceTheme::mediaType($name, $value) === null : !preg_match('//u', $value))) {
 					throw new \InvalidArgumentException('Invalid theme source.');
 				}
 				$files[$name] = $value;
@@ -157,13 +162,14 @@ final class CommerceThemeArchive {
 		$id = $manifest['id'] ?? '';
 		$routes = $manifest['templates'] ?? null;
 		$assets = $manifest['assets'] ?? [];
+		$media = $manifest['media'] ?? [];
 		$stylesheet = $manifest['stylesheet'] ?? null;
 		if (!is_array($manifest) || ($manifest['schema_version'] ?? null) !== 2 || ($manifest['core_api'] ?? null) !== 1
 			|| !is_string($id) || !preg_match('/^[a-z][a-z0-9_-]{0,47}$/D', $id) || in_array($id, ['classic', 'modern', 'studio'], true)
 			|| CommerceTheme::valid($id) || !is_string($manifest['name'] ?? null) || !preg_match('/^[a-zA-Z0-9 _-]{1,60}$/D', $manifest['name'])
 			|| !is_string($manifest['version'] ?? null) || !preg_match('/^\d+\.\d+\.\d+$/D', $manifest['version'])
 			|| !is_array($routes) || !array_is_list($routes) || !$routes || count($routes) > 1000
-			|| !is_array($assets) || !array_is_list($assets) || count($assets) > 500 || !in_array($stylesheet, ['', 'assets/theme.css'], true)) {
+			|| !is_array($assets) || !array_is_list($assets) || count($assets) > 500 || !is_array($media) || !array_is_list($media) || count($media) > 100 || !in_array($stylesheet, ['', 'assets/theme.css'], true)) {
 			throw new \InvalidArgumentException('Incompatible theme manifest.');
 		}
 		$expected = ['theme.json' => true];
@@ -178,6 +184,19 @@ final class CommerceThemeArchive {
 				throw new \InvalidArgumentException('Invalid theme asset.');
 			}
 			$expected[$asset] = true;
+			if (str_ends_with($asset, '.scss')) {
+				$compiled = CommerceTheme::compiledPath($asset);
+				if (!isset($files[$asset], $files[$compiled]) || !hash_equals(CommerceWorkspace::compileScss($files[$asset]), $files[$compiled])) {
+					throw new \InvalidArgumentException('Invalid compiled Sass source.');
+				}
+				$expected[$compiled] = true;
+			}
+		}
+		foreach ($media as $path) {
+			if (!is_string($path) || !CommerceTheme::mediaPath($path) || isset($expected[$path])) {
+				throw new \InvalidArgumentException('Invalid theme media.');
+			}
+			$expected[$path] = true;
 		}
 		if ($stylesheet) {
 			$expected[$stylesheet] = true;

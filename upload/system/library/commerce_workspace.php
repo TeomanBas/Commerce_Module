@@ -6,7 +6,9 @@ final class CommerceWorkspace {
 	private const LIMIT = 262144;
 	private const RECORD_LIMIT = 8388608;
 	private const INDEX_LIMIT = 1048576;
-	/** @var array<string, array<string, string>|null> */
+	/**
+	 * @var array<string, array<string, string>|null>
+	 */
 	private static array $indexes = [];
 	private const ASSETS = ['assets/storefront.css', 'assets/storefront.js', 'assets/theme.css', 'assets/custom.css', 'assets/custom.scss', 'assets/custom.js'];
 
@@ -130,6 +132,7 @@ final class CommerceWorkspace {
 
 	/**
 	 * @param string $path
+	 *
 	 * @return array<string, mixed>|null
 	 */
 	private function legacyRecord(string $path): ?array {
@@ -144,6 +147,7 @@ final class CommerceWorkspace {
 
 	/**
 	 * @param string $path
+	 *
 	 * @return array<string, mixed>|null
 	 */
 	private function record(string $path): ?array {
@@ -164,7 +168,9 @@ final class CommerceWorkspace {
 		return $record;
 	}
 
-	/** @return list<string> */
+	/**
+	 * @return list<string>
+	 */
 	private function recordPaths(): array {
 		$entries = $this->index();
 		if ($entries !== null) {
@@ -189,6 +195,7 @@ final class CommerceWorkspace {
 		if (!$temp) {
 			throw new \RuntimeException('Workspace unavailable.');
 		}
+
 		try {
 			if (strlen($source) > $limit || file_put_contents($temp, $source, LOCK_EX) !== strlen($source) || !chmod($temp, 0600) || !rename($temp, $file)) {
 				throw new \RuntimeException('Workspace write failed.');
@@ -200,7 +207,9 @@ final class CommerceWorkspace {
 		}
 	}
 
-	/** @param array<string, mixed> $record */
+	/**
+	 * @param array<string, mixed> $record
+	 */
 	private function stageRecord(array $record): string {
 		$source = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		$digest = hash('sha256', $source);
@@ -338,6 +347,7 @@ final class CommerceWorkspace {
 	 * @param string $source
 	 * @param string $revision
 	 * @param string $action
+	 *
 	 * @return array<string, mixed>
 	 */
 	private function nextRecord(string $path, string $source, string $revision, string $action): array {
@@ -375,23 +385,28 @@ final class CommerceWorkspace {
 		} elseif ($next !== null && str_ends_with($path, '.twig')) {
 			$this->validateTemplate($path, $next);
 		} elseif ($next !== null && str_ends_with($path, '.scss')) {
-			// The editable entry is self-contained. Do not let Sass read server files.
-			if (str_contains($next, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $next)) {
-				throw new \InvalidArgumentException('Sass file imports are disabled.');
-			}
-
-			$compiler = new \ScssPhp\ScssPhp\Compiler();
-			$compiler->setImportPaths([static function(string $path): ?string {
-				throw new \InvalidArgumentException('Sass file imports are disabled.');
-			}]);
-			$compiled = $compiler->compileString($next)->getCss();
-
-			if (strlen($compiled) > self::LIMIT) {
-				throw new \InvalidArgumentException('Compiled stylesheet too large.');
-			}
+			$compiled = self::compileScss($next);
 		}
 
 		return ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'history' => $history, 'generation' => ($old['generation'] ?? 0) + 1];
+	}
+
+	/** Compile an isolated Sass entry; filesystem imports and modules are disabled. */
+	public static function compileScss(string $source): string {
+		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || str_contains($source, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $source)) {
+			throw new \InvalidArgumentException('Sass file imports are disabled or source is invalid.');
+		}
+
+		$compiler = new \ScssPhp\ScssPhp\Compiler();
+		$compiler->setImportPaths([static function(string $path): ?string {
+			throw new \InvalidArgumentException('Sass file imports are disabled.');
+		}]);
+		$compiled = $compiler->compileString($source)->getCss();
+		if (strlen($compiled) > self::LIMIT) {
+			throw new \InvalidArgumentException('Compiled stylesheet too large.');
+		}
+
+		return $compiled;
 	}
 
 	/**
@@ -467,6 +482,9 @@ final class CommerceWorkspace {
 			foreach ($profile['assets'] ?? [] as $asset) {
 				$paths[] = $asset;
 			}
+			foreach ($profile['media'] ?? [] as $media) {
+				$paths[] = $media;
+			}
 			if (!empty($profile['has_stylesheet'])) {
 				$paths[] = 'assets/theme.css';
 			}
@@ -485,11 +503,11 @@ final class CommerceWorkspace {
 			$total = 0;
 			foreach ($paths as $path) {
 				if (!str_starts_with($path, 'templates/') && !in_array($path, CommerceThemeData::FILES, true)
-					&& $path !== 'assets/theme.css' && !CommerceTheme::packageAsset($path)) {
-					// Do not silently discard unsupported (e.g. editable SCSS) sources.
+					&& $path !== 'assets/theme.css' && !CommerceTheme::packageAsset($path) && !CommerceTheme::mediaPath($path)) {
+					// Do not silently discard unsupported source types.
 					throw new \InvalidArgumentException('Source is not supported by the ZIP contract.');
 				}
-				$source = $this->source($path);
+				$source = CommerceTheme::mediaPath($path) ? CommerceTheme::mediaSource($this->profile, $path) : $this->source($path);
 				if ($source === null || strlen($source) > self::LIMIT) {
 					throw new \RuntimeException('Theme source unavailable.');
 				}
@@ -499,7 +517,7 @@ final class CommerceWorkspace {
 					CommerceThemeData::decode($source);
 				}
 				$total += strlen($source);
-				if ($total > 32000000 || count($files) >= 1503) {
+				if ($total > 32000000 || count($files) >= 1603) {
 					throw new \RuntimeException('Theme export exceeds archive limits.');
 				}
 				$files[$path] = $source;
@@ -548,8 +566,12 @@ final class CommerceWorkspace {
 			return null;
 		}
 		if (!$this->changed($path)) {
-			// Package files are immutable, and Sass source is never served publicly.
-			return str_ends_with($path, '.scss') || ($path === 'assets/theme.css' && (CommerceTheme::profiles()[$this->profile]['schema_version'] ?? 1) === 1) ? null : CommerceTheme::assetSource($this->profile, $path);
+			// Package files are immutable. Serve only the accompanying compiled CSS.
+			if (str_ends_with($path, '.scss')) {
+				return CommerceTheme::compiledSource($this->profile, $path);
+			}
+
+			return ($path === 'assets/theme.css' && (CommerceTheme::profiles()[$this->profile]['schema_version'] ?? 1) === 1) ? null : CommerceTheme::assetSource($this->profile, $path);
 		}
 
 		$record = $this->record($path);
