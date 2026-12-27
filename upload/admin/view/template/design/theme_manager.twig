@@ -10,7 +10,7 @@
   </div></div>
   <div class="container-fluid">
     <div id="cm-theme-message" class="mb-3" role="status" aria-live="polite"></div>
-    {% if cm_modify %}
+    {% if cm_can_upload %}
     <div class="card mb-3"><div class="card-body">
       <form action="{{ cm_upload }}" method="post" enctype="multipart/form-data" class="cm-theme-action d-flex flex-wrap align-items-end gap-2">
         <div class="flex-grow-1"><label for="cm-theme-archive" class="form-label">{{ tr ? 'Tema paketi (.zip)' : (fr ? 'Archive de thème (.zip)' : 'Theme package (.zip)') }}</label><input id="cm-theme-archive" name="theme" type="file" accept=".zip,application/zip" class="form-control" required/><div class="form-text">{{ tr ? 'Yalnızca Commerce_Module tema sözleşmesi v2. Kurulum temayı otomatik etkinleştirmez. Güvendiğiniz kaynakları yükleyin.' : (fr ? 'Contrat de thème v2 uniquement. L’installation n’active pas le thème.' : 'Theme contract v2 only. Installation does not activate the theme. Upload only trusted sources.') }}</div></div>
@@ -32,10 +32,10 @@
                   <a class="btn btn-outline-secondary w-100 mb-2" href="{{ cm_exports[id]|e('html_attr') }}"><i class="fa-solid fa-download me-1"></i>{{ tr ? 'ZIP olarak dışa aktar' : (fr ? 'Exporter en ZIP' : 'Export ZIP') }}</a>
                 {% endif %}
                 {% if id == cm_active %}<a class="btn btn-outline-primary w-100" href="{{ cm_editor }}">{{ tr ? 'Dosyaları düzenle' : (fr ? 'Modifier les fichiers' : 'Edit files') }}</a>
-                {% else %}
+                {% elseif cm_can_activate %}
                   <form action="{{ cm_activate }}" method="post" class="cm-theme-action cm-activate-theme" data-confirm="{{ (tr ? 'Bu tema hemen yayına alınacak. Diğer temanın kayıtları korunur. Devam edilsin mi?' : (fr ? 'Activer ce thème ? Les modifications précédentes sont conservées.' : 'Activate this theme now? Previous theme edits are preserved.'))|e('html_attr') }}">
                     <input type="hidden" name="profile" value="{{ id|e('html_attr') }}"/>
-                    <button class="btn btn-outline-primary w-100" type="submit"{% if not cm_modify %} disabled{% endif %}>{{ tr ? 'Etkinleştir' : (fr ? 'Activer' : 'Activate') }}</button>
+                    <button class="btn btn-outline-primary w-100" type="submit">{{ tr ? 'Etkinleştir' : (fr ? 'Activer' : 'Activate') }}</button>
                   </form>
                 {% endif %}
               </div>

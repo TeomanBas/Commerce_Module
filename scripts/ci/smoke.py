@@ -842,8 +842,13 @@ def check_commerce_cart(client, user_token):
             ("permission[modify][]", "catalog/product"),
             ("permission[access][]", "user/user_permission"),
             ("permission[modify][]", "user/user_permission"),
+            ("permission[access][]", "design/theme"),
+            ("permission[modify][]", "design/theme"),
+            ("permission[access][]", "extension/opencart/theme/basic"),
+            ("permission[modify][]", "extension/opencart/theme/basic"),
             ("cm_action_policy", "1"),
-            ("cm_actions", "GET catalog/product.index\nPOST user/user_permission.save"),
+            ("cm_actions", "GET catalog/product.index\nPOST user/user_permission.save\n"
+                           "GET design/theme.manager\nPOST extension/opencart/theme/basic.save"),
         ]))
         require(created.get("success") and created.get("user_group_id"), "Strict role creation failed.")
         role_id = int(created["user_group_id"])
@@ -866,6 +871,17 @@ def check_commerce_cart(client, user_token):
         operator.request(restricted("catalog/product"), form={}, expected=401)
         attempt = json.loads(operator.request(restricted("user/user_permission.save"), {"name":"CI blocked", "user_group_id":role_id}))
         require(attempt.get("error") and not attempt.get("success"), "Delegated role changed its own policy.")
+        manager = operator.request(restricted("design/theme.manager"))
+        require('id="cm-theme-archive"' not in manager and "cm-activate-theme" not in manager,
+                "Theme manager offered unauthorized write actions.")
+        current = scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='theme_basic_profile' AND value='modern'")
+        alternate = "classic" if current else "modern"
+        operator.request(restricted("design/theme.activate"), form={"profile": alternate}, expected=401)
+        bypass = json.loads(operator.request(restricted("extension/opencart/theme/basic.save"),
+                                              {"theme_basic_profile": alternate}))
+        require(bypass.get("error") and not bypass.get("success"), "Legacy settings bypassed activation permission.")
+        require(current == scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='theme_basic_profile' AND value='modern'"),
+                "Denied activation changed the theme.")
     finally:
         if user_id:
             removed = json.loads(client.request(admin("user/user.delete"), [("selected[]", user_id)]))

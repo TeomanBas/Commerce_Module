@@ -89,11 +89,20 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$store_id = 0;
 		}
 
-		if (!$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$profile = $this->request->post['theme_basic_profile'] ?? 'classic';
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
+		$current = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+		$profile = $this->request->post['theme_basic_profile'] ?? $current;
+		$currentStatus = (int)($settings['theme_basic_status'] ?? 0);
+		$status = array_key_exists('theme_basic_status', $this->request->post) ? (int)(!empty($this->request->post['theme_basic_status'])) : $currentStatus;
+
+		if (($profile !== $current || $status !== $currentStatus) && (!$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasActionPermission('design/theme.activate', 'POST'))) {
+			$json['error'] = $this->language->get('error_permission');
+		}
 
 		if (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
 			$json['error'] = $this->language->get('error_profile');
@@ -124,15 +133,13 @@ class Basic extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			$this->load->model('setting/setting');
-			$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
 			$saved = is_array($settings['theme_basic_options'] ?? null) ? $settings['theme_basic_options'] : [];
 
 			foreach ($options as $id => $appearance) {
 				$saved[$id] = \Opencart\System\Library\CommerceTheme::appearance($appearance);
 			}
 
-			$settings['theme_basic_status'] = !empty($this->request->post['theme_basic_status']) ? 1 : 0;
+			$settings['theme_basic_status'] = $status;
 			$settings['theme_basic_profile'] = $profile;
 			$settings['theme_basic_options'] = $saved;
 
@@ -158,3 +165,4 @@ class Basic extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 }
+

@@ -185,7 +185,9 @@ final class CommerceTheme {
 		return strlen($path) <= 180 && (bool)preg_match('~^media/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:png|jpg|jpeg|webp)$~D', $path);
 	}
 
-	/** Explicit raster types only; no SVG, HTML or executable content types. */
+	/**
+	 * Explicit raster types only; no SVG, HTML or executable content types.
+	 */
 	public static function mediaType(string $path, string $source): ?string {
 		if (!self::mediaPath($path) || strlen($source) > 262144 || $source === '') {
 			return null;
@@ -193,7 +195,7 @@ final class CommerceTheme {
 		$type = match (pathinfo($path, PATHINFO_EXTENSION)) {
 			'png' => IMAGETYPE_PNG,
 			'jpg', 'jpeg' => IMAGETYPE_JPEG,
-			'webp' => IMAGETYPE_WEBP,
+			'webp'  => IMAGETYPE_WEBP,
 			default => 0
 		};
 		$size = @getimagesizefromstring($source);

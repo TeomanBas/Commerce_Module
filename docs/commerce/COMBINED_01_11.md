@@ -4,7 +4,7 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 
 | Kapsam | Güncel durum | Kalan kabul |
 |---|---|---|
-| 01 Yetki | İlk HTTP method/route allowlist, sahip grup koruması, negatif unit fixtures | CI strict rol negatif senaryoları eklendi; form verisi/alan/kayıt bazlı kontrol, dahili route ve sistem izinleri, audit, işlem matrisi |
+| 01 Yetki | İlk HTTP method/route allowlist, sahip grup koruması, negatif unit fixtures | CI strict rol negatif senaryoları ve tema yükleme/etkinleştirme arayüz izinleri eklendi; form verisi/alan/kayıt bazlı kontrol, dahili route ve sistem izinleri, audit, işlem matrisi |
 | 02 Admin | Bağımsız değiştirilebilir logo, harita ve sidebar istatistiği çıkarıldı | Canlı görünüm ve rol regresyonu, ek panel kullanım kolaylığı |
 | 03 Config/data | Tema public config.json/data.json, sınırlı site context | Merkezi mağaza ayarlarının tam tipli envanteri, import/export, secrets yönetimi ve migration |
 | 04 Theme package | V2 ZIP upload + public JSON, paket/override snapshot, declared raster media ve bağımsız SCSS kaynak/derleme taşınabilirliği | Bağımlılıklar, tüm yerleşik fallback dosya ağacı ve medya düzenleme UI |
@@ -21,6 +21,7 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 - Grup 1, mevcut sahip grubu korumasıdır. Hesap/grup yazma bu ilk dilimde yalnız sahip grup içindir. Var olan gruplar action alanı eklenmedikçe eski erişim davranışını korur; yeni role formu strict'i seçili açar.
 - Strict listesinde yöntemi ve tam route'u ayrı ayrı girin: GET catalog/product.index, GET catalog/product.form, POST catalog/product.save. Route access zorunlu; controller modify kontrolü ayrıca yürür. Boş liste korumalı HTTP girişlerini kapatır. Login/logout ve mevcut temel framework istisnaları korunur.
 - HTTP action denetimi her field mutasyonu, model, queue, event veya public API denetimi anlamına gelmez. Menü ve form tuşlarının tamamı henüz granular sonuçları yansıtmaz.
+- Tema paketi yükleme ve etkinleştirme ayrı HTTP action izinleridir; legacy tema ayarları da profil veya durum değiştirildiğinde aynı etkinleştirme iznini ve design/theme modify iznini ister. Eşzamanlı ayar yazımı/aktivasyon için lifecycle kilidi ayrı kabul maddesidir.
 - Rollback'te eski kod action alanını kullanmaz, bu nedenle strict grupların route izinleri ve erişimi önce gözden geçirilmeli.
 
 ## Tema dosyaları

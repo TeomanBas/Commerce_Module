@@ -224,6 +224,8 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
 		$data['cm_profiles'] = \Opencart\System\Library\CommerceTheme::profiles();
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasPermission('modify', 'extension/opencart/theme/basic');
+		$data['cm_can_upload'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.upload', 'POST');
+		$data['cm_can_activate'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.activate', 'POST');
 		$data['cm_upload'] = $this->url->link('design/theme.upload', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_activate'] = $this->url->link('design/theme.activate', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_export_allowed'] = $this->user->hasActionPermission('design/theme.export', 'GET');
@@ -272,7 +274,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->load->language('design/theme');
 		$json = [];
 		$profile = $this->request->post['profile'] ?? '';
-		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic') || !$this->user->hasActionPermission('design/theme.activate', 'POST')) {
 			$json['error'] = $this->language->get('error_permission');
 		} elseif (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
 			$json['error'] = $this->language->get('error_cm_workspace');
@@ -305,7 +307,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$json = [];
 
 		try {
-			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic') || !$this->user->hasActionPermission('design/theme.upload', 'POST')) {
 				throw new \InvalidArgumentException('Permission denied.');
 			}
 			$file = $this->request->files['theme'] ?? [];

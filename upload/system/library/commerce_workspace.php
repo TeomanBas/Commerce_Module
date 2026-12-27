@@ -391,7 +391,9 @@ final class CommerceWorkspace {
 		return ['path' => $path, 'source' => $next, 'compiled' => $compiled, 'history' => $history, 'generation' => ($old['generation'] ?? 0) + 1];
 	}
 
-	/** Compile an isolated Sass entry; filesystem imports and modules are disabled. */
+	/**
+	 * Compile an isolated Sass entry; filesystem imports and modules are disabled.
+	 */
 	public static function compileScss(string $source): string {
 		if (strlen($source) > self::LIMIT || !preg_match('//u', $source) || str_contains($source, '\\') || preg_match('/@\s*(import|use|forward)\b/i', $source)) {
 			throw new \InvalidArgumentException('Sass file imports are disabled or source is invalid.');
