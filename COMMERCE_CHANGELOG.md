@@ -67,3 +67,4 @@ Bu kayıt yalnızca bağımsız Commerce_Module geliştirmelerini kapsar. Orijin
 - Tema editörü dosya bazlı taslak, açık yayınlama, discard, revision kontrolü ve kaydedilmiş taslakların atomik toplu yayını; canlı mağaza önizlemesi açık.
 - Tema ZIP kaynak/derleme ve bildirilen raster medya taşıma; tema etkinleştirme ve yükleme arayüzleri action izinleriyle sınırlandırıldı, eski ayar ekranında da aktivasyon izni aranır.
 - Tema yaşam döngüsü: özel paketlerin geri alınabilir arşivlenmesi, etkinleştirmeden geri yükleme, seçili ve yerleşik tema koruması; arşivli kimlik rezerve, kaynak geçmişi ve taslaklar korunur. Yeni işlem izinleri ve HTTP ret/başarı testleri.
+- Offline taşınabilir yedek paketinde arşiv işareti korunur; yalnız bilinen boş tema lock dosyaları atlanır.

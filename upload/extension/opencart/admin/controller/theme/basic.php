@@ -98,9 +98,7 @@ class Basic extends \Opencart\System\Engine\Controller {
 
 		if (!$json) {
 			try {
-				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(function() use ($store_id): array {
-					return $this->saveSettings($store_id);
-				});
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(fn (): array => $this->saveSettings($store_id));
 			} catch (\Throwable $error) {
 				$json['error'] = $this->language->get('error_options');
 			}
@@ -112,6 +110,7 @@ class Basic extends \Opencart\System\Engine\Controller {
 
 	/**
 	 * @param int $store_id
+	 *
 	 * @return array<string, mixed>
 	 */
 	private function saveSettings(int $store_id): array {

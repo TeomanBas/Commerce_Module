@@ -364,7 +364,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 	 */
 	private function themeManagerSuccess(): array {
 		return ['success' => $this->language->get('text_success'),
-			'redirect' => str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']))];
+			'redirect'       => str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']))];
 	}
 
 	/**

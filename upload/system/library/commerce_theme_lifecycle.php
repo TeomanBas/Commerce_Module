@@ -7,6 +7,7 @@ final class CommerceThemeLifecycle {
 	 * Serialize selection changes with archive/restore on shared local storage.
 	 *
 	 * @param callable(): array<string, mixed> $callback
+	 *
 	 * @return array<string, mixed>
 	 */
 	public static function locked(callable $callback): array {
@@ -14,7 +15,7 @@ final class CommerceThemeLifecycle {
 		if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
 			throw new \RuntimeException('Theme storage unavailable.');
 		}
-		$lock = fopen($directory . '.lifecycle.lock', 'c');
+		$lock = fopen($directory . 'lifecycle.lock', 'c');
 		if (!$lock) {
 			throw new \RuntimeException('Theme storage unavailable.');
 		}
@@ -42,7 +43,7 @@ final class CommerceThemeLifecycle {
 	}
 
 	private static function marker(string $profile): string {
-		return DIR_UPLOAD . 'theme-packages/' . $profile . '/.archived';
+		return DIR_UPLOAD . 'theme-packages/' . $profile . '/archive.state';
 	}
 
 	public static function archived(mixed $profile): bool {
