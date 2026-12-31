@@ -27,3 +27,5 @@ $_['error_cm_archive'] = 'Tema paketi yüklenemedi. Dosya boyutunu, v2 manifesti
 
 $_['error_cm_active_changed'] = 'Aktif tema değişti. Kaydedilmemiş kodunuzu kopyalayın ve tema düzenleyicisini yeniden açın.';
 $_['error_cm_export'] = 'Tema dışa aktarılamadı. Sürüm 2 sözleşmesi yalnız Twig, CSS, JS ve geçerli config/data JSON dosyalarını destekler; özel SCSS kaynakları varsa önce bunları değerlendirin.';
+
+$_['error_cm_lifecycle'] = 'Tema işlemi tamamlanamadı. Tema yayında, arşivde veya yerleşik olabilir. Tema yöneticisini yenileyin.';

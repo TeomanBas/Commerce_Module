@@ -608,6 +608,43 @@ def check_theme_workspace(client, user_token):
     require("cm-uploaded-js" in storefront.request("/index.php?" + urlencode(dict(route="common/theme_asset", language="tr-tr", asset="custom/scripts/example.js"))), "Installed JS missing.")
     installed = json.loads(client.request(url(profile=theme_id)))["files"]
     require("templates/sections/promo.twig" in installed and "templates/checkout/cart.twig" in installed, "Installed package sources absent.")
+    # Retirement is reversible, cannot touch built-ins or any selected theme,
+    # and must preserve live overrides and pending draft revisions.
+    def lifecycle(action, profile, post=True):
+        return json.loads(client.request(url(profile=profile, route="design/theme." + action),
+                                         form={"profile": profile} if post else None))
+    require(lifecycle("archive", theme_id).get("error"), "Active theme archived.")
+    require(lifecycle("archive", "classic").get("error"), "Built-in theme archived.")
+    require(lifecycle("archive", "../config.php").get("error"), "Invalid lifecycle path accepted.")
+    require(lifecycle("archive", copied, post=False).get("error"), "GET archive accepted.")
+    draft_url = url("data.json", theme_id, "design/theme.draft")
+    initial = json.loads(client.request(draft_url))["file"]
+    pending = json.loads(client.request(draft_url, form={
+        "action": "save", "source64": base64.b64encode(b'{"headline":"cm-archived-draft"}').decode(),
+        "draft_revision": initial["draft_revision"], "live_revision": initial["live_revision"]
+    }))["file"]
+    require(activate("classic").get("success"), "Could not switch before archiving.")
+    require(lifecycle("archive", theme_id).get("success"), "Inactive private theme not archived.")
+    require(lifecycle("archive", theme_id).get("error"), "Repeated archive accepted.")
+    require(activate(theme_id).get("error"), "Archived theme activated.")
+    legacy = "/admin/index.php?" + urlencode(dict(route="extension/opencart/theme/basic.save", user_token=user_token, store_id=0))
+    require(json.loads(client.request(legacy, form={"theme_basic_profile": theme_id})).get("error"),
+            "Legacy theme settings activated archived package.")
+    require(upload_theme().get("error"), "Archived package replaced by duplicate ZIP.")
+    manager = client.request(url(route="design/theme.manager"))
+    require("cm-restore-theme" in manager and theme_id in manager, "Archived theme restoration not offered.")
+    require("cm-uploaded-theme" not in storefront.request("/"), "Archive changed the active storefront.")
+    require(lifecycle("restore", theme_id, post=False).get("error"), "GET restore accepted.")
+    require(lifecycle("restore", theme_id).get("success"), "Archived theme not restored.")
+    require("cm-uploaded-theme" not in storefront.request("/"), "Restoration auto-activated theme.")
+    require(activate(theme_id).get("success") and "cm-exported-headline" in storefront.request("/"),
+            "Restored theme lost live override.")
+    check_media()
+    unchanged = json.loads(client.request(draft_url))["file"]
+    require(unchanged["draft_revision"] == pending["draft_revision"] and "cm-archived-draft" in unchanged["source"],
+            "Archive/restore lost pending draft.")
+    require(json.loads(client.request(draft_url, form={"action":"discard", "draft_revision":unchanged["draft_revision"]})).get("file"),
+            "Archived draft cleanup failed.")
     require(activate("studio").get("success"), "Studio Market activation failed.")
     require('data-cm-template="studio-home"' in storefront.request("/") and "cm-studio-lead" in storefront.request("/"),
             "Built-in Studio home dynamic catalogue unavailable.")
@@ -872,11 +909,14 @@ def check_commerce_cart(client, user_token):
         attempt = json.loads(operator.request(restricted("user/user_permission.save"), {"name":"CI blocked", "user_group_id":role_id}))
         require(attempt.get("error") and not attempt.get("success"), "Delegated role changed its own policy.")
         manager = operator.request(restricted("design/theme.manager"))
-        require('id="cm-theme-archive"' not in manager and "cm-activate-theme" not in manager,
+        require('id="cm-theme-archive"' not in manager and "cm-activate-theme" not in manager
+                and "cm-archive-theme" not in manager and "cm-restore-theme" not in manager,
                 "Theme manager offered unauthorized write actions.")
         current = scalar("SELECT COUNT(*) FROM cm_setting WHERE store_id=0 AND `key`='theme_basic_profile' AND value='modern'")
         alternate = "classic" if current else "modern"
         operator.request(restricted("design/theme.activate"), form={"profile": alternate}, expected=401)
+        operator.request(restricted("design/theme.archive"), form={"profile": alternate}, expected=401)
+        operator.request(restricted("design/theme.restore"), form={"profile": alternate}, expected=401)
         bypass = json.loads(operator.request(restricted("extension/opencart/theme/basic.save"),
                                               {"theme_basic_profile": alternate}))
         require(bypass.get("error") and not bypass.get("success"), "Legacy settings bypassed activation permission.")

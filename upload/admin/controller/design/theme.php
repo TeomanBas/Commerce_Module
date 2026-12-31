@@ -226,6 +226,15 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasPermission('modify', 'extension/opencart/theme/basic');
 		$data['cm_can_upload'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.upload', 'POST');
 		$data['cm_can_activate'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.activate', 'POST');
+		$data['cm_can_archive'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.archive', 'POST');
+		$data['cm_can_restore'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.restore', 'POST');
+		$data['cm_archive'] = $this->url->link('design/theme.archive', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_restore'] = $this->url->link('design/theme.restore', 'user_token=' . $this->session->data['user_token']);
+		foreach ($data['cm_profiles'] as $id => &$profile) {
+			$profile['archived'] = \Opencart\System\Library\CommerceThemeLifecycle::archived($id);
+			$profile['can_archive'] = \Opencart\System\Library\CommerceThemeLifecycle::manageable($id) && !$this->model_setting_setting->isThemeSelected($id);
+		}
+		unset($profile);
 		$data['cm_upload'] = $this->url->link('design/theme.upload', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_activate'] = $this->url->link('design/theme.activate', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_export_allowed'] = $this->user->hasActionPermission('design/theme.export', 'GET');
@@ -274,26 +283,94 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->load->language('design/theme');
 		$json = [];
 		$profile = $this->request->post['profile'] ?? '';
-		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic') || !$this->user->hasActionPermission('design/theme.activate', 'POST')) {
+		if (!$this->canManageTheme('design/theme.activate')) {
 			$json['error'] = $this->language->get('error_permission');
-		} elseif (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
-			$json['error'] = $this->language->get('error_cm_workspace');
 		} else {
-			$this->load->model('setting/setting');
-			$this->db->query("START TRANSACTION");
-
 			try {
-				$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
-				$settings['theme_basic_profile'] = $profile;
-				$this->model_setting_setting->editSetting('theme_basic', $settings, 0);
-				$this->db->query("COMMIT");
-				$json['success'] = $this->language->get('text_success');
-				$json['redirect'] = str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']));
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(function() use ($profile): array {
+					if (!\Opencart\System\Library\CommerceTheme::available($profile)) {
+						throw new \InvalidArgumentException('Theme unavailable.');
+					}
+					$this->load->model('setting/setting');
+					$this->db->query("START TRANSACTION");
+
+					try {
+						$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+						$settings['theme_basic_profile'] = $profile;
+						$this->model_setting_setting->editSetting('theme_basic', $settings, 0);
+						$this->db->query("COMMIT");
+					} catch (\Throwable $error) {
+						$this->db->query("ROLLBACK");
+
+						throw $error;
+					}
+
+					return $this->themeManagerSuccess();
+				});
 			} catch (\Throwable $error) {
-				$this->db->query("ROLLBACK");
-				$json['error'] = $this->language->get('error_cm_workspace');
+				$json['error'] = $this->language->get('error_cm_lifecycle');
 			}
 		}
+		$this->themeManagerResponse($json);
+	}
+
+	public function archive(): void {
+		$this->changeArchive(true);
+	}
+
+	public function restore(): void {
+		$this->changeArchive(false);
+	}
+
+	/**
+	 * @param bool $archive
+	 */
+	private function changeArchive(bool $archive): void {
+		$this->load->language('design/theme');
+		$json = [];
+		$profile = $this->request->post['profile'] ?? null;
+		if (!$this->canManageTheme($archive ? 'design/theme.archive' : 'design/theme.restore')) {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(function() use ($profile, $archive): array {
+					if (!is_string($profile) || !\Opencart\System\Library\CommerceThemeLifecycle::manageable($profile)) {
+						throw new \InvalidArgumentException('Invalid theme.');
+					}
+					$this->load->model('setting/setting');
+					if ($archive && $this->model_setting_setting->isThemeSelected($profile)) {
+						throw new \InvalidArgumentException('Theme in use.');
+					}
+					\Opencart\System\Library\CommerceThemeLifecycle::setArchived($profile, $archive);
+
+					return $this->themeManagerSuccess();
+				});
+			} catch (\Throwable $error) {
+				$json['error'] = $this->language->get('error_cm_lifecycle');
+			}
+		}
+		$this->themeManagerResponse($json);
+	}
+
+	private function canManageTheme(string $route): bool {
+		return ($this->request->server['REQUEST_METHOD'] ?? '') === 'POST'
+			&& $this->user->hasPermission('modify', 'design/theme')
+			&& $this->user->hasPermission('modify', 'extension/opencart/theme/basic')
+			&& $this->user->hasActionPermission($route, 'POST');
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function themeManagerSuccess(): array {
+		return ['success' => $this->language->get('text_success'),
+			'redirect' => str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']))];
+	}
+
+	/**
+	 * @param array<string, mixed> $json
+	 */
+	private function themeManagerResponse(array $json): void {
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->addHeader('Cache-Control: no-store');
 		$this->response->setOutput(json_encode($json));

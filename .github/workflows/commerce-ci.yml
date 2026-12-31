@@ -2,7 +2,7 @@ name: Commerce CI
 
 on:
   pull_request:
-    branches: [develop, main, "feature/cm-020-025-platform-foundation"]
+    branches: [develop, main, "feature/cm-020-025-platform-foundation", "feature/cm-platform-foundations-01-11"]
   push:
     branches: [develop, main]
   workflow_dispatch:
