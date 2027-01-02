@@ -35,3 +35,5 @@ $_['error_cm_archive'] = 'Archive de thème refusée. Vérifiez la taille, le ma
 
 $_['error_cm_active_changed'] = 'Le thème actif a changé. Copiez votre code non enregistré et rouvrez l’éditeur.';
 $_['error_cm_export'] = 'Export impossible. Le contrat v2 accepte Twig, CSS, JS et les documents JSON config/data valides ; vérifiez les sources SCSS personnalisées.';
+
+$_['error_cm_lifecycle'] = 'Action impossible. Le thème peut être actif, archivé ou intégré. Actualisez le gestionnaire de thèmes.';

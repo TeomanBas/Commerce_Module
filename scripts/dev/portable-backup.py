@@ -102,6 +102,13 @@ def collect(entries, directory, prefix, output):
             raise ValueError("Unsupported data entry")
         if path.is_file():
             name = prefix + "/" + path.relative_to(directory).as_posix()
+            # Theme lock files are empty process coordination files, never
+            # customer data. Restore recreates them on first use; archive.state
+            # remains part of the private package.
+
+            if name in ("storage/upload/theme-packages/.install.lock",
+                        "storage/upload/theme-packages/lifecycle.lock") and path.stat().st_size == 0:
+                continue
             if not safe_name(name):
                 raise ValueError("Unsupported data path")
             entries[name] = path

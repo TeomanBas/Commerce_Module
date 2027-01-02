@@ -6,6 +6,7 @@ define('DIR_UPLOAD', sys_get_temp_dir() . '/cm-platform-theme-' . bin2hex(random
 require DIR_OPENCART . 'system/library/commerce_access.php';
 require DIR_OPENCART . 'system/library/commerce_theme_data.php';
 require DIR_OPENCART . 'system/library/commerce_theme.php';
+require DIR_OPENCART . 'system/library/commerce_theme_lifecycle.php';
 require DIR_OPENCART . 'system/library/commerce_workspace.php';
 require DIR_OPENCART . 'system/library/commerce_settings.php';
 require DIR_OPENCART . 'system/library/commerce_health.php';

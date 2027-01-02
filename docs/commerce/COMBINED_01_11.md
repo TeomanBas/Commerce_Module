@@ -9,7 +9,7 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 | 03 Config/data | Tema public config.json/data.json, sınırlı site context | Merkezi mağaza ayarlarının tam tipli envanteri, import/export, secrets yönetimi ve migration |
 | 04 Theme package | V2 ZIP upload + public JSON, paket/override snapshot, declared raster media ve bağımsız SCSS kaynak/derleme taşınabilirliği | Bağımlılıklar, tüm yerleşik fallback dosya ağacı ve medya düzenleme UI |
 | 05 Draft | İzole per-file draft, ayrı publishAll izni, revision kontrollü tek dosya ve toplu yayın; tek immutable index geçişi | Gerçek storefront preview, draft backup/migration ve geçmiş nesnelerin offline bakımı |
-| 06 Lifecycle | Mevcut dosya restore/undo, paket media/ ve SCSS kaynak hiyerarşisi | Tema upgrade/delete, aktif tema koruması ve medya düzenleme UI |
+| 06 Lifecycle | Mevcut dosya restore/undo, paket media/ ve SCSS kaynak hiyerarşisi; özel paketler için geri alınabilir arşiv, seçili tema koruması ve ortak yaşam döngüsü kilidi | Tema upgrade, kalıcı silme politikası ve medya düzenleme UI |
 | 07 Storefront | Yeni bağımsız Studio Market ana sayfası ve ortak stil, üç dilli 4 yeni demo ürün ve 2 kategori, özgün görseller | Tüm storefront sayfalarında özel template, görsel QA ve erişilebilirlik |
 | 08 Extensions | Native manifest v1 isteğe bağlı namespaced HTTP action beyanı doğrulanır; otomatik yetki vermez | Bağımsız SDK, event/permissions/lifecycle/compatibility ve güvenli migrations |
 | 09 Critical port | Önceki yerleşik eklentiler korunur | Ödeme, kargo, totals, güvenlik/kur kritik işlevlerini sınıflandır ve port et |
@@ -40,3 +40,5 @@ Tek geliştirme dalı, tek draft PR, 11 kabul kapsamı. Base: develop 3c96511b34
 - Taslak kayıtları ayrı private theme-drafts dizininde tutulur. Yayınlanana kadar runtime ve ZIP dışa aktarımı yalnız live kaynakları okur. Tek dosya veya tüm kayıtlı taslaklar için doğrulama ve revision kontrolünden sonra tek published.json index atomik olarak değiştirilir. Önceki immutable kayıtlar ve eski workspace dosyaları okunabilir kalır; mağaza preview ve bakım/taşınabilir yedek kabulü açık.
 
 - Studio Market, yeni studio demo kurulumlarında seçilir. Classic ve Modern profilleri ve mevcut mağazaların kataloğu korunur. Dört özgün oluşturulmuş görsel demo amaçlıdır, gerçek markalı ürün iddiası yoktur.
+
+- Stack PR: theme lifecycle, #30 üstüne kurulur; yeni PR önce #30 dalına, #30 tüm kabul tamamlanınca develop dalına alınır. Arşiv yalnız geri alınabilir işaret, fiziksel silme değildir.

@@ -139,8 +139,12 @@ final class CommerceTheme {
 		return is_string($value) && array_key_exists($value, self::profiles());
 	}
 
+	public static function available(mixed $value): bool {
+		return self::valid($value) && !CommerceThemeLifecycle::archived($value);
+	}
+
 	public static function selected(mixed $value): string {
-		return self::valid($value) ? $value : 'classic';
+		return self::available($value) ? $value : 'classic';
 	}
 
 	public static function stylesheet(mixed $value): string {
