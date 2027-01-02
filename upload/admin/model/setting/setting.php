@@ -60,6 +60,17 @@ class Setting extends \Opencart\System\Engine\Model {
 	}
 
 	/**
+	 * Check every explicit store selection before retiring a theme package.
+	 *
+	 * @param string $profile
+	 */
+	public function isThemeSelected(string $profile): bool {
+		$query = $this->db->query("SELECT COUNT(*) AS total FROM `" . DB_PREFIX . "setting` WHERE `key` = 'theme_basic_profile' AND `value` = '" . $this->db->escape($profile) . "'");
+
+		return (int)$query->row['total'] > 0;
+	}
+
+	/**
 	 * Edit Setting
 	 *
 	 * @param string               $code

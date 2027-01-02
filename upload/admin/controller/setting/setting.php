@@ -386,6 +386,9 @@ class Setting extends \Opencart\System\Engine\Controller {
 		} else {
 			$data['logo'] = $data['placeholder'];
 		}
+		$data['config_admin_logo'] = $this->config->get('config_admin_logo') ?? '';
+		$data['admin_logo'] = \Opencart\System\Library\Product::adminLogo($data['config_admin_logo'], HTTP_CATALOG);
+
 		// Fav Icon
 		$data['config_icon'] = $this->config->get('config_icon');
 		$data['placeholder'] = $this->model_tool_image->resize('no_image.png', $this->config->get('config_image_default_width'), $this->config->get('config_image_default_height'));
@@ -509,6 +512,12 @@ class Setting extends \Opencart\System\Engine\Controller {
 
 		if (!$this->user->hasPermission('modify', 'setting/setting')) {
 			$json['error']['warning'] = $this->language->get('error_permission');
+		}
+
+		if (array_key_exists('config_admin_logo', $this->request->post)
+			&& $this->request->post['config_admin_logo'] !== ''
+			&& \Opencart\System\Library\Product::adminLogoPath($this->request->post['config_admin_logo']) === null) {
+			$json['error']['warning'] = $this->language->get('error_cm_admin_logo');
 		}
 
 		if (!$this->request->post['config_name']) {

@@ -24,3 +24,8 @@ $_['text_cm_role_catalog'] = 'Katalog yöneticisi';
 $_['text_cm_role_sales'] = 'Satış operatörü';
 $_['text_cm_role_read'] = 'Salt okunur satış';
 $_['help_cm_role'] = 'Şablon mevcut seçimleri değiştirir; kaydetmeden önce yetkileri inceleyin.';
+
+$_['entry_cm_action_policy'] = 'İşlem yetkileri';
+$_['text_cm_action_policy'] = 'Yalnız listelenen HTTP işlemlerine izin ver';
+$_['help_cm_action_policy'] = 'Her satıra yöntem ve route yazın (ör. GET catalog/product.index). Erişim/Değiştirme yetkileri ayrıca geçerlidir. Boş liste tüm korumalı işlemleri engeller. Hesap ve grup yönetimi yalnız yönetici grubuna aittir.';
+$_['error_cm_actions'] = 'İşlem listesi geçersiz veya erişim yetkisi olmayan bir route içeriyor.';

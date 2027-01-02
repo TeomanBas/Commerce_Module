@@ -59,6 +59,9 @@ class Basic extends \Opencart\System\Engine\Controller {
 		$options = $setting_info['theme_basic_options'] ?? [];
 
 		foreach (\Opencart\System\Library\CommerceTheme::profiles() as $id => $profile) {
+			if (!\Opencart\System\Library\CommerceTheme::available($id)) {
+				continue;
+			}
 			$data['profiles'][] = [
 				'id'         => $id,
 				'name'       => in_array($id, ['classic', 'modern'], true) ? $this->language->get('text_profile_' . $id) : $profile['name'],
@@ -89,13 +92,41 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$store_id = 0;
 		}
 
-		if (!$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 
-		$profile = $this->request->post['theme_basic_profile'] ?? 'classic';
+		if (!$json) {
+			try {
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(fn (): array => $this->saveSettings($store_id));
+			} catch (\Throwable $error) {
+				$json['error'] = $this->language->get('error_options');
+			}
+		}
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json));
+	}
 
-		if (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
+	/**
+	 * @param int $store_id
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function saveSettings(int $store_id): array {
+		$json = [];
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
+		$current = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+		$profile = $this->request->post['theme_basic_profile'] ?? $current;
+		$currentStatus = (int)($settings['theme_basic_status'] ?? 0);
+		$status = array_key_exists('theme_basic_status', $this->request->post) ? (int)(!empty($this->request->post['theme_basic_status'])) : $currentStatus;
+
+		if (($profile !== $current || $status !== $currentStatus) && (!$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasActionPermission('design/theme.activate', 'POST'))) {
+			$json['error'] = $this->language->get('error_permission');
+		}
+
+		if (!\Opencart\System\Library\CommerceTheme::available($profile)) {
 			$json['error'] = $this->language->get('error_profile');
 		}
 
@@ -105,7 +136,7 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$json['error'] = $this->language->get('error_options');
 		} else {
 			foreach ($options as $id => $appearance) {
-				if (!\Opencart\System\Library\CommerceTheme::valid($id) || !\Opencart\System\Library\CommerceTheme::validAppearance($appearance)) {
+				if (!\Opencart\System\Library\CommerceTheme::available($id) || !\Opencart\System\Library\CommerceTheme::validAppearance($appearance)) {
 					$json['error'] = $this->language->get('error_options');
 
 					break;
@@ -124,15 +155,13 @@ class Basic extends \Opencart\System\Engine\Controller {
 		}
 
 		if (!$json) {
-			$this->load->model('setting/setting');
-			$settings = $this->model_setting_setting->getSetting('theme_basic', $store_id);
 			$saved = is_array($settings['theme_basic_options'] ?? null) ? $settings['theme_basic_options'] : [];
 
 			foreach ($options as $id => $appearance) {
 				$saved[$id] = \Opencart\System\Library\CommerceTheme::appearance($appearance);
 			}
 
-			$settings['theme_basic_status'] = !empty($this->request->post['theme_basic_status']) ? 1 : 0;
+			$settings['theme_basic_status'] = $status;
 			$settings['theme_basic_profile'] = $profile;
 			$settings['theme_basic_options'] = $saved;
 
@@ -154,7 +183,6 @@ class Basic extends \Opencart\System\Engine\Controller {
 			$json['success'] = $this->language->get('text_success');
 		}
 
-		$this->response->addHeader('Content-Type: application/json');
-		$this->response->setOutput(json_encode($json));
+		return $json;
 	}
 }

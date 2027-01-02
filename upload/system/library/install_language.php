@@ -180,19 +180,38 @@ final class InstallLanguage {
 
 		if ($catalog === 'studio') {
 			$db->query("DELETE FROM `" . $prefix . "setting` WHERE `store_id` = 0 AND `key` = 'theme_basic_profile'");
-			$db->query("INSERT INTO `" . $prefix . "setting` SET `store_id` = 0, `code` = 'theme_basic', `key` = 'theme_basic_profile', `value` = 'modern', `serialized` = 0");
+			$db->query("INSERT INTO `" . $prefix . "setting` SET `store_id` = 0, `code` = 'theme_basic', `key` = 'theme_basic_profile', `value` = 'studio', `serialized` = 0");
 			$languages = $db->query("SELECT language_id, code FROM `" . $prefix . "language`")->rows;
 			$samples = [
-				['apple_cinema_30', 8400, 'Panorama ekran', 'Panorama display', 'Écran Panorama'],
-				['ipod_classic_1', 1250, 'Ritim müzik çalar', 'Rhythm player', 'Baladeur Rythme'],
-				['imac_1', 28000, 'Atlas masaüstü', 'Atlas desktop', 'Ordinateur Atlas'],
-				['canon_eos_5d_1', 16400, 'Odak fotoğraf makinesi', 'Focus camera', 'Appareil photo Focus']
+				['demo-0', 1290, 'Luna masa lambası', 'Luna desk lamp', 'Lampe de bureau Luna'],
+				['demo-1', 240, 'Ada çizgisiz defter', 'Ada notebook', 'Carnet Ada'],
+				['demo-2', 320, 'Kum seramik kupa', 'Sand ceramic mug', 'Tasse en céramique Sable'],
+				['demo-3', 490, 'Liman düzenleyici çanta', 'Harbor organizer pouch', 'Pochette de rangement Port']
 			];
 
+			$categories = [];
+			foreach ([['Çalışma Alanı', 'Workspace', 'Espace de travail'], ['Günlük Yaşam', 'Everyday', 'Quotidien']] as $index => $names) {
+				$db->query("INSERT INTO `" . $prefix . "category` SET image='', parent_id=0, sort_order=" . $index . ", status=1");
+				$category_id = (int)$db->getLastId();
+				$categories[] = $category_id;
+				$db->query("INSERT INTO `" . $prefix . "category_path` SET category_id=" . $category_id . ", path_id=" . $category_id . ", level=0");
+				$db->query("INSERT INTO `" . $prefix . "category_to_store` SET category_id=" . $category_id . ", store_id=0");
+
+				foreach ($languages as $language) {
+					$name = $db->escape($names[match ($language['code']) {
+						'tr-tr' => 0,
+						'fr-fr' => 2,
+						default => 1
+					}]);
+					$db->query("INSERT INTO `" . $prefix . "category_description` SET category_id=" . $category_id . ", language_id=" . (int)$language['language_id'] . ", name='" . $name . "', description='', meta_title='" . $name . "', meta_description='', meta_keyword=''");
+				}
+			}
+
 			foreach ($samples as $index => $sample) {
-				$db->query("INSERT INTO `" . $prefix . "product` SET model='STUDIO-" . $index . "', quantity=12, minimum=1, subtract=1, shipping=1, status=1, image='catalog/demo/" . $sample[0] . ".jpg', price=" . $sample[1] . ", cm_price_currency='TRY', cm_price_amount=" . $sample[1] . ", cm_price_rate=1, date_available=CURDATE(), date_added=DATE_SUB(NOW(), INTERVAL " . (3 - $index) . " MINUTE), date_modified=NOW()");
+				$db->query("INSERT INTO `" . $prefix . "product` SET model='STUDIO-" . $index . "', quantity=12, minimum=1, subtract=1, shipping=1, status=1, image='catalog/studio/" . $sample[0] . ".jpg', price=" . $sample[1] . ", cm_price_currency='TRY', cm_price_amount=" . $sample[1] . ", cm_price_rate=1, date_available=CURDATE(), date_added=DATE_SUB(NOW(), INTERVAL " . (3 - $index) . " MINUTE), date_modified=NOW()");
 				$id = (int)$db->getLastId();
 				$db->query("INSERT INTO `" . $prefix . "product_to_store` SET product_id=" . $id . ", store_id=0");
+				$db->query("INSERT INTO `" . $prefix . "product_to_category` SET product_id=" . $id . ", category_id=" . $categories[intdiv($index, 2)]);
 
 				foreach ($languages as $language) {
 					$name = $db->escape($sample[match ($language['code']) {

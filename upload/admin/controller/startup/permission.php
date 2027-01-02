@@ -13,6 +13,9 @@ class Permission extends \Opencart\System\Engine\Controller {
 	 */
 	public function index(): ?\Opencart\System\Engine\Action {
 		if (isset($this->request->get['route'])) {
+			if (!is_string($this->request->get['route'])) {
+				return new \Opencart\System\Engine\Action('error/permission');
+			}
 			$pos = strrpos($this->request->get['route'], '.');
 
 			if ($pos === false) {
@@ -33,7 +36,7 @@ class Permission extends \Opencart\System\Engine\Controller {
 				'error/permission'
 			];
 
-			if (!in_array($route, $ignore) && !$this->user->hasPermission('access', $route)) {
+			if (!in_array($route, $ignore) && !$this->user->hasActionPermission($this->request->get['route'], $this->request->server['REQUEST_METHOD'] ?? '')) {
 				return new \Opencart\System\Engine\Action('error/permission');
 			}
 		}

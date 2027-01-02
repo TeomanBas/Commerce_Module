@@ -13,11 +13,12 @@
     </div>
   </div>
   <div class="container-fluid">
-    <section id="cm-theme-studio" class="cm-studio" data-endpoint="{{ cm_endpoint|e('html_attr') }}" data-active="{{ cm_active|e('html_attr') }}" data-modify="{{ cm_modify ? '1' : '0' }}" data-locale="{{ cm_locale|e('html_attr') }}">
+    <section id="cm-theme-studio" class="cm-studio" data-endpoint="{{ cm_endpoint|e('html_attr') }}" data-draft-endpoint="{{ cm_draft_endpoint|e('html_attr') }}" data-publish-endpoint="{{ cm_publish_endpoint|e('html_attr') }}" data-batch-endpoint="{{ cm_batch_endpoint|e('html_attr') }}" data-can-publish-all="{{ cm_can_publish_all ? '1' : '0' }}" data-can-publish="{{ cm_can_publish ? '1' : '0' }}" data-active="{{ cm_active|e('html_attr') }}" data-modify="{{ cm_modify ? '1' : '0' }}" data-locale="{{ cm_locale|e('html_attr') }}">
       <div class="cm-studio-top">
         <span class="fw-semibold">{{ cm_active_name|e }}</span>
         <span id="cm-profile-state" class="cm-profile-state"></span>
         <span class="cm-spacer"></span>
+        <button id="cm-publish-all" type="button" class="btn btn-sm btn-success" disabled></button>
         <span id="cm-studio-status" role="status" aria-live="polite"></span>
       </div>
       <div class="cm-studio-grid">
@@ -38,6 +39,8 @@
             <button id="cm-blank" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
             <button id="cm-undo" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
             <button id="cm-restore" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
+            <button id="cm-discard-draft" type="button" class="btn btn-sm btn-outline-secondary" disabled></button>
+            <button id="cm-publish-draft" type="button" class="btn btn-sm btn-success" disabled></button>
             <button id="cm-save" type="button" class="btn btn-sm btn-primary" disabled><i class="fa-solid fa-floppy-disk me-1"></i><span></span></button>
           </div>
           <label for="cm-source" class="visually-hidden">Source</label>
@@ -61,3 +64,4 @@
 <script src="view/javascript/codemirror/addon/edit/matchbrackets.js"></script>
 <script defer src="view/javascript/theme-workspace.js"></script>
 {{ footer }}
+

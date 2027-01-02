@@ -33,4 +33,8 @@ foreach (['../test.cmext.zip', 'test.ocmod.zip', '.cmext.zip', 'bad.name.cmext.z
 ensure(ExtensionPackage::modificationCode('modifications/test.cm.xml') === 'test', 'Native modification invalid.');
 ensure(ExtensionPackage::modificationCode('ocmod/test.ocmod.xml') === 'test', 'Legacy modification compatibility lost.');
 ensure(ExtensionPackage::modificationCode('modifications/../test.cm.xml') === null, 'Traversal modification accepted.');
+ensure(Product::adminLogoPath('../config.php') === null, 'Traversal logo accepted.');
+ensure(Product::adminLogoPath('https://example.test/logo.png') === null, 'External logo accepted.');
+ensure(Product::adminLogo('', 'https://example.test/sub/') === Product::asset('logo', 'https://example.test/sub/'), 'Default admin logo missing.');
 echo "Release identity, local assets, package naming and licence copy OK.\n";
+

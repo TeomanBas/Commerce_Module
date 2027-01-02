@@ -67,7 +67,8 @@ class User {
 
 				$user_group_query = $this->db->query("SELECT `permission` FROM `" . DB_PREFIX . "user_group` WHERE `user_group_id` = '" . (int)$user_query->row['user_group_id'] . "'");
 
-				$permissions = json_decode($user_group_query->row['permission'], true);
+				$this->permission = [];
+				$permissions = json_decode($user_group_query->row['permission'] ?? '', true);
 
 				if (is_array($permissions)) {
 					foreach ($permissions as $key => $value) {
@@ -121,7 +122,8 @@ class User {
 
 			$user_group_query = $this->db->query("SELECT `permission` FROM `" . DB_PREFIX . "user_group` WHERE `user_group_id` = '" . (int)$user_query->row['user_group_id'] . "'");
 
-			$permissions = json_decode($user_group_query->row['permission'], true);
+			$this->permission = [];
+			$permissions = json_decode($user_group_query->row['permission'] ?? '', true);
 
 			if (is_array($permissions)) {
 				foreach ($permissions as $key => $value) {
@@ -153,6 +155,7 @@ class User {
 		$this->lastname = '';
 		$this->email = '';
 		$this->user_group_id = 0;
+		$this->permission = [];
 	}
 
 	/**
@@ -168,11 +171,21 @@ class User {
 	 * $permission = $this->user->hasPermission();
 	 */
 	public function hasPermission(string $key, string $value): bool {
-		if (isset($this->permission[$key])) {
-			return in_array($value, $this->permission[$key]);
+		if ($this->isLogged() && is_array($this->permission[$key] ?? null)) {
+			return in_array($value, $this->permission[$key], true);
 		} else {
 			return false;
 		}
+	}
+
+	/**
+	 * Check an external HTTP action without bypassing existing controller checks.
+	 *
+	 * @param string $route
+	 * @param string $method
+	 */
+	public function hasActionPermission(string $route, string $method): bool {
+		return $this->isLogged() && \Opencart\System\Library\CommerceAccess::allows($this->permission, $route, $method);
 	}
 
 	/**

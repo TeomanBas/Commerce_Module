@@ -64,10 +64,10 @@ class Header extends \Opencart\System\Engine\Controller {
 					$data['stylesheet'] = $link;
 					break;
 				case 'storefront.js':
-					$data['cm_storefront_js'] = $link;
+					$data['cm_storefront_js'] = str_replace('&amp;', '&', $link);
 					break;
 				case 'theme.css':
-					$data['commerce_theme_stylesheet'] = $link;
+					$data['commerce_theme_stylesheet'] = str_replace('&amp;', '&', $link);
 					break;
 				case 'custom.js':
 					$data['cm_custom_scripts'][] = $link;

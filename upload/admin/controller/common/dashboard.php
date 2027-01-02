@@ -40,7 +40,11 @@ class Dashboard extends \Opencart\System\Engine\Controller {
 
 		// Add all the modules which have multiple settings for each module
 		foreach ($extensions as $extension) {
-			if ($this->config->get('dashboard_' . $extension['code'] . '_status') && $this->user->hasPermission('access', 'extension/' . $extension['extension'] . '/dashboard/' . $extension['code'])) {
+			// The built-in geographic widget is no longer part of the admin dashboard.
+			if ($extension['extension'] === 'opencart' && $extension['code'] === 'map') {
+				continue;
+			}
+			if ($this->config->get('dashboard_' . $extension['code'] . '_status') && $this->user->hasActionPermission('extension/' . $extension['extension'] . '/dashboard/' . $extension['code'] . '.dashboard', 'GET')) {
 				$output = $this->load->controller('extension/' . $extension['extension'] . '/dashboard/' . $extension['code'] . '.dashboard');
 
 				if (!$output instanceof \Exception) {

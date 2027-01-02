@@ -1,0 +1,46 @@
+:root{--studio-paper:#f7f5ef;--studio-ink:#242c27;--studio-green:#345348;--studio-line:#d9ded5;--studio-accent:#9b442c}
+body{background:var(--studio-paper);color:var(--studio-ink);font:15px/1.6 system-ui,sans-serif}
+a{color:var(--studio-green)}
+#top{background:#e7ebe3;color:var(--studio-ink);font-size:13px;padding:8px 0;border:0;margin-bottom:24px}
+#top a,#top .btn-link{color:var(--studio-ink);text-shadow:none}
+#logo h1{font-family:Georgia,serif;font-weight:400;letter-spacing:-.05em}
+#logo img{max-height:58px}
+#search input,#search button,#cart>.btn{min-height:46px;border:1px solid var(--studio-line);box-shadow:none;text-shadow:none}
+#cart>.btn{background:var(--studio-green);color:white;border-radius:5px}
+#menu{background:var(--studio-green);border:0;box-shadow:none;border-radius:4px;padding-inline:10px}
+#menu .nav-link,#menu .nav>li>a{font-weight:550;letter-spacing:.025em;padding:15px;text-shadow:none}
+#content{min-width:0}
+.cm-studio-home{padding-bottom:48px}
+.cm-studio-showcase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:40px}
+.cm-studio-lead{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;background:#e1e7dd;overflow:hidden;min-width:0}
+.cm-studio-copy{padding:clamp(22px,5vw,70px)}
+.cm-studio-copy p{font-size:13px;color:#42594e;font-weight:650}
+.cm-studio-copy h1{font:400 clamp(32px,5vw,72px)/1.04 Georgia,serif;letter-spacing:-.045em;overflow-wrap:anywhere;margin:18px 0 28px;color:var(--studio-ink)}
+.cm-studio-cta{display:inline-flex;align-items:center;gap:20px;min-height:48px;background:var(--studio-green);color:white;text-decoration:none;padding:12px 22px;font-weight:600;border-radius:3px}
+.cm-studio-cta:hover{background:#243e33;color:white}
+.cm-studio-photo{display:block;min-width:0;align-self:stretch;background:#deded3}
+.cm-studio-photo img{display:block;width:100%;height:100%;max-height:460px;object-fit:cover}
+.cm-studio-section-title{grid-column:1/-1;margin:30px 0 0;font:400 clamp(26px,3vw,38px)/1.2 Georgia,serif}
+.cm-studio-item{display:block;background:white;border:1px solid var(--studio-line);text-decoration:none;color:var(--studio-ink);min-width:0}
+.cm-studio-item img{display:block;width:100%;height:auto;aspect-ratio:5/4;object-fit:cover}
+.cm-studio-item div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px;min-height:58px}
+.cm-studio-item strong{font-size:16px;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.cm-studio-item:hover{border-color:var(--studio-green);color:var(--studio-green)}
+.cm-studio-content{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.product-thumb,.card,.list-group,.accordion-item{background:white;border:1px solid var(--studio-line);border-radius:5px;box-shadow:none;overflow:hidden}
+.product-thumb .image{background:#e8e8df;padding:12px}
+.product-thumb .description{padding:18px}
+.product-thumb .description h4 a{color:var(--studio-ink);font-weight:650}
+.product-thumb .price-new{font-size:19px;font-weight:700;color:var(--studio-green)}
+.product-thumb .button button,#button-cart,#button-confirm{min-height:46px}
+#product-info h1{font:400 clamp(28px,3.5vw,48px)/1.15 Georgia,serif;letter-spacing:-.04em}
+#product-info .img-thumbnail,.form-control,.btn{border-radius:4px}
+.btn-primary{background:var(--studio-green);border-color:var(--studio-green);color:white;text-shadow:none}
+.btn-primary:hover{background:#233c32;border-color:#233c32}
+#checkout-checkout .accordion-button{background:#e7ebe3;color:var(--studio-ink);font-weight:650}
+#checkout-cart .table>:not(caption)>*>*{padding:14px;vertical-align:middle}
+footer{background:#263d33;color:#f7f5ef;padding-block:40px}
+footer a{color:#f7f5ef}
+:focus-visible{outline:3px solid var(--studio-accent)!important;outline-offset:3px}
+@media(max-width:767px){.cm-studio-showcase,.cm-studio-lead{grid-template-columns:minmax(0,1fr)}.cm-studio-photo{order:-1}.cm-studio-photo img{height:auto;max-height:275px;object-fit:contain}.cm-studio-copy{padding:22px}.cm-studio-copy h1{margin:12px 0 20px}.cm-studio-item{display:grid;grid-template-columns:37% minmax(0,1fr);align-items:center}.cm-studio-item div{padding:12px}.cm-studio-section-title{margin:14px 0 0}#top .list-inline-item{margin:0!important}#top .list-inline-item>a{padding:5px}#logo{text-align:center}#search{margin-bottom:10px}#cart>.btn{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

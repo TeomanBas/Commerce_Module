@@ -23,7 +23,7 @@ class Home extends \Opencart\System\Engine\Controller {
 			$this->document->setKeywords($description[$language_id]['meta_keyword']);
 		}
 
-		if ($this->config->get('theme_basic_profile') === 'modern') {
+		if (\Opencart\System\Library\CommerceTheme::selected($this->config->get('theme_basic_profile')) !== 'classic') {
 			$data['cm_blocks'] = array_unique(array_intersect(explode(',', (string)$this->config->get('theme_basic_layout')), ['focus', 'top', 'bottom'])) ?: ['focus', 'top', 'bottom'];
 			$data['cm_lang'] = substr((string)$this->config->get('config_language'), 0, 2);
 			$data['cm_store'] = $this->config->get('config_name');

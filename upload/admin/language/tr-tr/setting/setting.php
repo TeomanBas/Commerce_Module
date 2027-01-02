@@ -313,3 +313,7 @@ $_['error_cm_sale_currency'] = 'Satış para birimi etkin olmalı ve geçerli bi
 $_['entry_cm_currency_update_time'] = 'Günlük kur güncelleme saati';
 $_['help_cm_currency_update_time'] = 'Otomatik kur güncellemeleri açıkken sistem bu saatten sonra günlük güncellemeyi yapar.';
 $_['error_cm_currency_update_time'] = 'Geçerli bir saat girin (SS:DD).';
+
+$_['entry_cm_admin_logo'] = 'Yönetim paneli logosu';
+$_['help_cm_admin_logo'] = 'Site logosundan bağımsızdır. PNG, JPEG, WebP veya GIF; en fazla 5 MB. Temizlerseniz varsayılan ürün logosu kullanılır.';
+$_['error_cm_admin_logo'] = 'Geçerli bir yönetim paneli logosu seçin.';

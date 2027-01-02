@@ -40,13 +40,12 @@
       {% if logged %}<button type="button" id="button-menu" class="btn cm-icon-button d-inline-flex d-lg-none" aria-label="{{ text_cm_menu|e('html_attr') }}" aria-controls="column-left" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>{% endif %}
       {% if logged %}<button type="button" id="cm-menu-collapse" class="btn cm-icon-button d-none d-lg-inline-flex" aria-controls="column-left" aria-expanded="true"><i class="fa-solid fa-bars-staggered"></i></button>{% endif %}
       <a href="{{ home }}" class="navbar-brand product-brand me-auto" aria-label="{{ product_name|e('html_attr') }}">
-        {% if product_logo_compact %}<img src="{{ product_logo_compact|e('html_attr') }}" alt="" class="cm-brand-icon"/>{% endif %}
-        <span class="cm-brand-name">{{ product_name|e }}</span>
+        {% if admin_logo %}<img src="{{ admin_logo|e('html_attr') }}" alt="{{ product_name|e('html_attr') }}" class="cm-brand-icon"/>{% endif %}
       </a>
       <ul class="nav navbar-nav flex-nowrap ms-auto">
         <li class="nav-item cm-mode-nav"><button type="button" id="cm-mode-toggle" class="btn cm-icon-button" aria-pressed="false"><i class="fa-regular fa-moon"></i></button></li>
         {% if logged %}
-          <li id="nav-notification" class="nav-item dropdown">
+          {% if notification_allowed %}<li id="nav-notification" class="nav-item dropdown">
             <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle"><i class="fa-regular fa-bell"></i>{% if notification_total %} <span class="badge bg-danger">{{ notification_total }}</span>{% endif %}</a>
             <div class="dropdown-menu dropdown-menu-end">
               {% if notifications %}
@@ -59,7 +58,7 @@
               {% endif %}
             </div>
           </li>
-          <li id="nav-language" class="nav-item dropdown">{{ language }}</li>
+          {% endif %}<li id="nav-language" class="nav-item dropdown">{{ language }}</li>
           <li id="nav-profile" class="nav-item dropdown">
             <a href="#" data-bs-toggle="dropdown" class="nav-link dropdown-toggle cm-profile-link" aria-expanded="false" aria-label="{{ text_profile|e('html_attr') }}">
               <img src="{{ image }}" alt="" class="rounded-circle"/><span class="cm-profile-name">{{ firstname|e }} {{ lastname|e }}</span><i class="fa-solid fa-chevron-down cm-profile-caret" aria-hidden="true"></i>
@@ -78,3 +77,4 @@
       </ul>
     </div>
   </header>
+

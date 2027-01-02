@@ -20,7 +20,12 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
 		$data['cm_active_name'] = \Opencart\System\Library\CommerceTheme::profiles()[$data['cm_active']]['name'];
 		$data['cm_manager'] = $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']);
-		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme');
+		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.draft', 'POST') && $this->user->hasActionPermission('design/theme.draft', 'GET');
+		$data['cm_can_publish'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.publish', 'POST');
+		$data['cm_draft_endpoint'] = $this->user->hasActionPermission('design/theme.draft', 'GET') ? $this->url->link('design/theme.draft', 'user_token=' . $this->session->data['user_token']) : '';
+		$data['cm_can_publish_all'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasActionPermission('design/theme.publishAll', 'POST') && $this->user->hasActionPermission('design/theme.draft', 'GET');
+		$data['cm_batch_endpoint'] = $this->url->link('design/theme.publishAll', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_publish_endpoint'] = $this->url->link('design/theme.publish', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_endpoint'] = $this->url->link('design/theme.workspace', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_storefront'] = HTTP_CATALOG;
@@ -61,7 +66,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 			$workspace = new \Opencart\System\Library\CommerceWorkspace($profile, 0);
 
 			if ($this->request->server['REQUEST_METHOD'] === 'POST') {
-				if (!$this->user->hasPermission('modify', 'design/theme')) {
+				if (!$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasActionPermission('design/theme.publish', 'POST')) {
 					$json['error'] = $this->language->get('error_permission');
 				} else {
 					$encoded = $this->request->post['source64'] ?? '';
@@ -98,6 +103,118 @@ class Theme extends \Opencart\System\Engine\Controller {
 	}
 
 	/**
+	 * Unpublished theme drafts, distinct from the live workspace API.
+	 */
+	public function draft(): void {
+		$this->load->language('design/theme');
+		$json = [];
+
+		try {
+			$draft = $this->activeDraft();
+			$path = $this->request->get['path'] ?? '';
+			$method = $this->request->server['REQUEST_METHOD'] ?? '';
+			if (!is_string($path) || !in_array($method, ['GET', 'POST'], true)) {
+				throw new \InvalidArgumentException('Invalid draft request.');
+			}
+
+			if ($method === 'GET') {
+				$json = $path === '' ? ['files' => $draft->files(), 'active' => $this->request->get['profile'], 'batch' => $draft->summary()] : ['file' => $draft->read($path)];
+			} elseif ($this->user->hasPermission('modify', 'design/theme')) {
+				$revision = $this->request->post['draft_revision'] ?? null;
+				$action = $this->request->post['action'] ?? '';
+				if (!is_string($revision)) {
+					throw new \InvalidArgumentException('Invalid draft revision.');
+				}
+
+				if ($action === 'discard') {
+					$json['file'] = $draft->discard($path, $revision);
+				} elseif ($action === 'save') {
+					$encoded = $this->request->post['source64'] ?? null;
+					$liveRevision = $this->request->post['live_revision'] ?? null;
+					if (!is_string($encoded) || strlen($encoded) > 350000 || !is_string($liveRevision)) {
+						throw new \InvalidArgumentException('Invalid draft source.');
+					}
+					$source = base64_decode($encoded, true);
+					if ($source === false) {
+						throw new \InvalidArgumentException('Invalid draft source.');
+					}
+					$json['file'] = $draft->save($path, $source, $revision, $liveRevision);
+				} else {
+					throw new \InvalidArgumentException('Invalid draft action.');
+				}
+			} else {
+				$json['error'] = $this->language->get('error_permission');
+			}
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	public function publish(): void {
+		$this->load->language('design/theme');
+		$json = [];
+
+		try {
+			$path = $this->request->get['path'] ?? null;
+			$revision = $this->request->post['draft_revision'] ?? null;
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme')
+				|| !is_string($path) || !is_string($revision)) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+
+			$json['file'] = $this->activeDraft()->publish($path, $revision);
+		} catch (\Twig\Error\Error $error) {
+			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	public function publishAll(): void {
+		$this->load->language('design/theme');
+		$json = [];
+
+		try {
+			$revision = $this->request->post['revision'] ?? null;
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST'
+				|| !$this->user->hasPermission('modify', 'design/theme')
+				|| !$this->user->hasActionPermission('design/theme.publishAll', 'POST')
+				|| !is_string($revision) || !preg_match('/^[a-f0-9]{64}$/D', $revision)) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+
+			$json = $this->activeDraft()->publishAll($revision);
+		} catch (\Twig\Error\Error $error) {
+			$json['error'] = $this->language->get('error_cm_syntax') . ' (' . max(0, $error->getTemplateLine()) . ')';
+		} catch (\Throwable $error) {
+			$json['error'] = $this->language->get('error_cm_workspace');
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json, JSON_INVALID_UTF8_SUBSTITUTE));
+	}
+
+	private function activeDraft(): \Opencart\System\Library\CommerceThemeDraft {
+		$this->load->model('setting/setting');
+		$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+		$profile = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
+		if (($this->request->get['profile'] ?? null) !== $profile || !$this->user->hasPermission('access', 'design/theme')) {
+			throw new \InvalidArgumentException('Invalid active theme.');
+		}
+
+		return new \Opencart\System\Library\CommerceThemeDraft($profile, 0);
+	}
+
+	/**
 	 * Storefront theme selection is deliberately separate from source editing.
 	 */
 	public function manager(): void {
@@ -107,8 +224,24 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$data['cm_active'] = \Opencart\System\Library\CommerceTheme::selected($settings['theme_basic_profile'] ?? '');
 		$data['cm_profiles'] = \Opencart\System\Library\CommerceTheme::profiles();
 		$data['cm_modify'] = $this->user->hasPermission('modify', 'design/theme') && $this->user->hasPermission('modify', 'extension/opencart/theme/basic');
+		$data['cm_can_upload'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.upload', 'POST');
+		$data['cm_can_activate'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.activate', 'POST');
+		$data['cm_can_archive'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.archive', 'POST');
+		$data['cm_can_restore'] = $data['cm_modify'] && $this->user->hasActionPermission('design/theme.restore', 'POST');
+		$data['cm_archive'] = $this->url->link('design/theme.archive', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_restore'] = $this->url->link('design/theme.restore', 'user_token=' . $this->session->data['user_token']);
+		foreach ($data['cm_profiles'] as $id => &$profile) {
+			$profile['archived'] = \Opencart\System\Library\CommerceThemeLifecycle::archived($id);
+			$profile['can_archive'] = \Opencart\System\Library\CommerceThemeLifecycle::manageable($id) && !$this->model_setting_setting->isThemeSelected($id);
+		}
+		unset($profile);
 		$data['cm_upload'] = $this->url->link('design/theme.upload', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_activate'] = $this->url->link('design/theme.activate', 'user_token=' . $this->session->data['user_token']);
+		$data['cm_export_allowed'] = $this->user->hasActionPermission('design/theme.export', 'GET');
+		$data['cm_exports'] = [];
+		foreach (array_keys($data['cm_profiles']) as $id) {
+			$data['cm_exports'][$id] = str_replace('&amp;', '&', $this->url->link('design/theme.export', 'user_token=' . $this->session->data['user_token'] . '&profile=' . rawurlencode($id)));
+		}
 		$data['cm_editor'] = $this->url->link('design/theme', 'user_token=' . $this->session->data['user_token']);
 		$data['cm_options'] = $this->user->hasPermission('access', 'extension/opencart/theme/basic') ? $this->url->link('extension/opencart/theme/basic', 'user_token=' . $this->session->data['user_token'] . '&store_id=0') : '';
 		$data['cm_legacy'] = $this->url->link('design/theme.legacy', 'user_token=' . $this->session->data['user_token']);
@@ -121,30 +254,123 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput($this->load->view('design/theme_manager', $data));
 	}
 
+	public function export(): void {
+		$this->load->language('design/theme');
+		$profile = $this->request->get['profile'] ?? '';
+
+		try {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'GET'
+				|| !$this->user->hasActionPermission('design/theme.export', 'GET')
+				|| !is_string($profile)) {
+				throw new \InvalidArgumentException('Permission denied.');
+			}
+
+			$payload = \Opencart\System\Library\CommerceThemeArchive::export($profile, 0);
+			$this->response->addHeader('Content-Type: application/zip');
+			$this->response->addHeader('Content-Disposition: attachment; filename="' . $profile . '-theme.zip"');
+			$this->response->addHeader('X-Content-Type-Options: nosniff');
+			$this->response->addHeader('Cache-Control: no-store');
+			$this->response->setOutput($payload);
+		} catch (\Throwable $error) {
+			$this->response->addHeader('HTTP/1.1 400 Bad Request');
+			$this->response->addHeader('Content-Type: text/plain; charset=UTF-8');
+			$this->response->addHeader('Cache-Control: no-store');
+			$this->response->setOutput($this->language->get('error_cm_export'));
+		}
+	}
+
 	public function activate(): void {
 		$this->load->language('design/theme');
 		$json = [];
 		$profile = $this->request->post['profile'] ?? '';
-		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+		if (!$this->canManageTheme('design/theme.activate')) {
 			$json['error'] = $this->language->get('error_permission');
-		} elseif (!\Opencart\System\Library\CommerceTheme::valid($profile)) {
-			$json['error'] = $this->language->get('error_cm_workspace');
 		} else {
-			$this->load->model('setting/setting');
-			$this->db->query("START TRANSACTION");
-
 			try {
-				$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
-				$settings['theme_basic_profile'] = $profile;
-				$this->model_setting_setting->editSetting('theme_basic', $settings, 0);
-				$this->db->query("COMMIT");
-				$json['success'] = $this->language->get('text_success');
-				$json['redirect'] = str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']));
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(function() use ($profile): array {
+					if (!\Opencart\System\Library\CommerceTheme::available($profile)) {
+						throw new \InvalidArgumentException('Theme unavailable.');
+					}
+					$this->load->model('setting/setting');
+					$this->db->query("START TRANSACTION");
+
+					try {
+						$settings = $this->model_setting_setting->getSetting('theme_basic', 0);
+						$settings['theme_basic_profile'] = $profile;
+						$this->model_setting_setting->editSetting('theme_basic', $settings, 0);
+						$this->db->query("COMMIT");
+					} catch (\Throwable $error) {
+						$this->db->query("ROLLBACK");
+
+						throw $error;
+					}
+
+					return $this->themeManagerSuccess();
+				});
 			} catch (\Throwable $error) {
-				$this->db->query("ROLLBACK");
-				$json['error'] = $this->language->get('error_cm_workspace');
+				$json['error'] = $this->language->get('error_cm_lifecycle');
 			}
 		}
+		$this->themeManagerResponse($json);
+	}
+
+	public function archive(): void {
+		$this->changeArchive(true);
+	}
+
+	public function restore(): void {
+		$this->changeArchive(false);
+	}
+
+	/**
+	 * @param bool $archive
+	 */
+	private function changeArchive(bool $archive): void {
+		$this->load->language('design/theme');
+		$json = [];
+		$profile = $this->request->post['profile'] ?? null;
+		if (!$this->canManageTheme($archive ? 'design/theme.archive' : 'design/theme.restore')) {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			try {
+				$json = \Opencart\System\Library\CommerceThemeLifecycle::locked(function() use ($profile, $archive): array {
+					if (!is_string($profile) || !\Opencart\System\Library\CommerceThemeLifecycle::manageable($profile)) {
+						throw new \InvalidArgumentException('Invalid theme.');
+					}
+					$this->load->model('setting/setting');
+					if ($archive && $this->model_setting_setting->isThemeSelected($profile)) {
+						throw new \InvalidArgumentException('Theme in use.');
+					}
+					\Opencart\System\Library\CommerceThemeLifecycle::setArchived($profile, $archive);
+
+					return $this->themeManagerSuccess();
+				});
+			} catch (\Throwable $error) {
+				$json['error'] = $this->language->get('error_cm_lifecycle');
+			}
+		}
+		$this->themeManagerResponse($json);
+	}
+
+	private function canManageTheme(string $route): bool {
+		return ($this->request->server['REQUEST_METHOD'] ?? '') === 'POST'
+			&& $this->user->hasPermission('modify', 'design/theme')
+			&& $this->user->hasPermission('modify', 'extension/opencart/theme/basic')
+			&& $this->user->hasActionPermission($route, 'POST');
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function themeManagerSuccess(): array {
+		return ['success' => $this->language->get('text_success'),
+			'redirect'       => str_replace('&amp;', '&', $this->url->link('design/theme.manager', 'user_token=' . $this->session->data['user_token']))];
+	}
+
+	/**
+	 * @param array<string, mixed> $json
+	 */
+	private function themeManagerResponse(array $json): void {
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->addHeader('Cache-Control: no-store');
 		$this->response->setOutput(json_encode($json));
@@ -158,7 +384,7 @@ class Theme extends \Opencart\System\Engine\Controller {
 		$json = [];
 
 		try {
-			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic')) {
+			if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'design/theme') || !$this->user->hasPermission('modify', 'extension/opencart/theme/basic') || !$this->user->hasActionPermission('design/theme.upload', 'POST')) {
 				throw new \InvalidArgumentException('Permission denied.');
 			}
 			$file = $this->request->files['theme'] ?? [];

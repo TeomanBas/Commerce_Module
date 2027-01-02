@@ -32,3 +32,8 @@ $_['text_cm_role_catalog'] = 'Gestionnaire catalogue';
 $_['text_cm_role_sales'] = 'Opérateur ventes';
 $_['text_cm_role_read'] = 'Ventes en lecture seule';
 $_['help_cm_role'] = 'Le modèle remplace les sélections ; vérifiez les droits avant enregistrement.';
+
+$_['entry_cm_action_policy'] = 'Autorisations des actions';
+$_['text_cm_action_policy'] = 'Autoriser uniquement les actions HTTP listées';
+$_['help_cm_action_policy'] = 'Une méthode et une route par ligne (ex. GET catalog/product.index). Les permissions de lecture et de modification restent requises. Une liste vide bloque les actions protégées. La gestion des comptes et groupes est réservée au groupe propriétaire.';
+$_['error_cm_actions'] = 'Liste invalide ou route non autorisée.';

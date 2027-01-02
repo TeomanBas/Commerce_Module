@@ -34,6 +34,9 @@ class Weight extends \Opencart\System\Engine\Controller {
 		];
 
 		$data['save'] = $this->url->link('extension/opencart/shipping/weight.save', 'user_token=' . $this->session->data['user_token']);
+		$data['preview_allowed'] = $this->user->hasActionPermission('extension/opencart/shipping/weight.preview', 'POST');
+		$data['preview_url'] = str_replace('&amp;', '&', $this->url->link('extension/opencart/shipping/weight.preview', 'user_token=' . $this->session->data['user_token']));
+		$data['reference_currency'] = (string)$this->config->get('config_currency');
 		$data['back'] = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=shipping');
 
 		// Geo Zone
@@ -67,6 +70,31 @@ class Weight extends \Opencart\System\Engine\Controller {
 	}
 
 	/**
+	 * Preview the unsaved tariff table without changing the shipping configuration.
+	 */
+	public function preview(): void {
+		$this->load->language('extension/opencart/shipping/weight');
+		$json = [];
+
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST'
+			|| !$this->user->hasActionPermission('extension/opencart/shipping/weight.preview', 'POST')) {
+			$json['error'] = $this->language->get('error_permission');
+		} else {
+			$result = \Opencart\System\Library\CommerceShipping::preview($this->request->post['rate'] ?? null, $this->request->post['weight'] ?? null);
+			if ($result === null) {
+				$json['error'] = $this->language->get('error_preview');
+			} else {
+				$json['result'] = $result;
+				$json['currency'] = (string)$this->config->get('config_currency');
+			}
+		}
+
+		$this->response->addHeader('Content-Type: application/json');
+		$this->response->addHeader('Cache-Control: no-store');
+		$this->response->setOutput(json_encode($json));
+	}
+
+	/**
 	 * Save
 	 *
 	 * @return void
@@ -76,7 +104,7 @@ class Weight extends \Opencart\System\Engine\Controller {
 
 		$json = [];
 
-		if (!$this->user->hasPermission('modify', 'extension/opencart/shipping/weight')) {
+		if (($this->request->server['REQUEST_METHOD'] ?? '') !== 'POST' || !$this->user->hasPermission('modify', 'extension/opencart/shipping/weight')) {
 			$json['error'] = $this->language->get('error_permission');
 		}
 

@@ -82,8 +82,52 @@
             {% endfor %}
           </div>
         </form>
+        {% if preview_allowed and geo_zones %}
+          <div id="cm-weight-preview" class="border-top mt-4 pt-3" data-endpoint="{{ preview_url|e('html_attr') }}">
+            <h2 class="h5">{{ text_preview }}</h2>
+            <p class="text-muted">{{ help_preview }} <strong>{{ reference_currency|e }}</strong></p>
+            <div class="row g-3 align-items-end">
+              <div class="col-md-5">
+                <label for="cm-preview-zone" class="form-label">{{ entry_preview_zone }}</label>
+                <select id="cm-preview-zone" class="form-select">
+                  {% for geo_zone in geo_zones %}<option value="{{ geo_zone.geo_zone_id }}">{{ geo_zone.name|e }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label for="cm-preview-weight" class="form-label">{{ entry_preview_weight }}</label>
+                <input type="number" min="0" step="any" id="cm-preview-weight" class="form-control" value="1"/>
+              </div>
+              <div class="col-md-3"><button type="button" id="cm-preview-button" class="btn btn-outline-primary w-100">{{ button_preview_tariff }}</button></div>
+            </div>
+            <div id="cm-preview-result" role="status" aria-live="polite" class="mt-3" data-uncovered="{{ text_preview_uncovered|e('html_attr') }}" data-error="{{ error_preview|e('html_attr') }}"></div>
+          </div>
+          <script>
+          (() => {
+            const root = document.querySelector('#cm-weight-preview');
+            const button = root.querySelector('#cm-preview-button');
+            const result = root.querySelector('#cm-preview-result');
+            button.addEventListener('click', async () => {
+              const zone = root.querySelector('#cm-preview-zone').value;
+              const weight = root.querySelector('#cm-preview-weight').value;
+              const rate = document.getElementById('input-rate-' + zone)?.value || '';
+              button.disabled = true;
+              result.textContent = '';
+              try {
+                const response = await fetch(root.dataset.endpoint, {method:'POST', body:new URLSearchParams({rate,weight}),credentials:'same-origin',cache:'no-store'});
+                const data = await response.json();
+                if (!response.ok || data.error) throw new Error(data.error || result.dataset.error);
+                result.textContent = data.result.covered
+                  ? new Intl.NumberFormat(document.documentElement.lang, {style:'currency',currency:data.currency}).format(data.result.cost)
+                  : result.dataset.uncovered;
+              } catch (error) { result.textContent = error.message || result.dataset.error; }
+              finally { button.disabled = false; }
+            });
+          })();
+          </script>
+        {% endif %}
       </div>
     </div>
   </div>
 </div>
 {{ footer }}
+

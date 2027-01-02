@@ -167,6 +167,36 @@ final class ExtensionPackage {
 			return false;
 		}
 
+		// Optional native SDK action declarations are metadata, not grants.
+		// A package must not declare another extension's or a core controller's permissions.
+		if (array_key_exists('permissions', $data)) {
+			$permissions = $data['permissions'];
+			if (!is_array($permissions) || !array_is_list($permissions) || count($permissions) > 256) {
+				return false;
+			}
+
+			$actions = [];
+			$prefix = 'extension/' . $data['id'] . '/';
+			foreach ($permissions as $permission) {
+				if (!is_string($permission)) {
+					return false;
+				}
+
+				$parts = explode(' ', $permission, 2);
+				$key = count($parts) === 2 ? CommerceAccess::key($parts[1], $parts[0]) : null;
+				if ($key === null || isset($actions[$key])) {
+					return false;
+				}
+
+				$controller = CommerceAccess::controller($key);
+				if (!str_starts_with($controller, $prefix) || ($seen['admin/controller/' . substr($controller, strlen($prefix)) . '.php'] ?? true) !== false) {
+					return false;
+				}
+
+				$actions[$key] = true;
+			}
+		}
+
 		foreach ($seen as $path => $directory) {
 			if (str_starts_with($path, 'system/storage') || (!in_array($path, ['install.json', 'extension.json'], true)
 				&& !preg_match('~^(?:admin|catalog|system)(?:/|$)~D', $path))) {
